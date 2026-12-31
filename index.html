@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Braun Fighter</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0a0d; }
+  body { display: grid; place-items: center; overflow: hidden; }
+  canvas { width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; image-rendering: pixelated; display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="480" height="270" role="img" aria-label="Braun Fighter: bijatyka. Strzałki lub WASD ruch, J gaśnica, I piana, K laser, L lub spacja skok, P pauza, M dźwięk, Enter start."></canvas>
+<script src="assets.js"></script>
+<script src="logic.js"></script>
+<script src="sprites.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+services:
+  braun-fighter:
+    build: .
+    image: braun-fighter:latest
+    pull_policy: build  # Portainer: zawsze przebuduj z repo przy redeployu
+    restart: unless-stopped
+    ports:
+      - "8082:80"
