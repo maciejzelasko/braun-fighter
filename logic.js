@@ -2,17 +2,17 @@
 const W = 480, H = 270, FLOOR_TOP = 186, FLOOR_BOT = 260;
 const LASER_COST = 35, LASER_TIME = 32, LASER_ON = 10;
 const WAVES = [
-  { at: 60, foes: ['dres', 'dres', 'dres'] },
-  { at: 480, foes: ['dres', 'palkarz', 'dres', 'palkarz'] },
-  { at: 900, foes: ['palkarz', 'dres', 'palkarz', 'dres', 'palkarz'] },
-  { at: 1340, foes: ['dres', 'palkarz', 'palkarz', 'dres', 'dres', 'palkarz', 'dres'] },
-  { at: 1780, foes: ['szef', 'dres', 'palkarz', 'dres', 'palkarz'] },
+  { at: 60, foes: ['eurokrata', 'eurokrata', 'eurokrata'] },
+  { at: 480, foes: ['eurokrata', 'komisarz', 'eurokrata', 'komisarz'] },
+  { at: 900, foes: ['komisarz', 'eurokrata', 'komisarz', 'eurokrata', 'komisarz'] },
+  { at: 1340, foes: ['eurokrata', 'komisarz', 'komisarz', 'eurokrata', 'eurokrata', 'komisarz', 'eurokrata'] },
+  { at: 1780, foes: ['marszalek', 'eurokrata', 'komisarz', 'eurokrata', 'komisarz'] },
 ];
 const LEVEL = 1780 + W;
 const KINDS = {
-  dres: { hp: 32, speed: 0.95, dmg: 6, reach: 40, windup: 20, score: 100, blind: 80 },
-  palkarz: { hp: 46, speed: 0.75, dmg: 10, reach: 56, windup: 26, score: 200, blind: 80 },
-  szef: { hp: 230, speed: 0.7, dmg: 16, reach: 54, windup: 30, score: 1000, armor: true, blind: 25 },
+  eurokrata: { hp: 32, speed: 0.95, dmg: 6, reach: 40, windup: 20, score: 100, blind: 80 },
+  komisarz: { hp: 46, speed: 0.75, dmg: 10, reach: 56, windup: 26, score: 200, blind: 80 },
+  marszalek: { hp: 230, speed: 0.7, dmg: 16, reach: 64, windup: 30, score: 1000, armor: true, blind: 25 },
 };
 // Trzy ciosy gaśnicą; ostatni przewraca.
 const COMBO = [
@@ -48,7 +48,7 @@ function damage(g, f, dmg, dir, knock) {
   } else if (!armor || knock) {
     setState(f, 'hurt'); f.vx = dir * 1.6;
   }
-  if (f.hp === 0 && f.kind !== 'hero') g.score += KINDS[f.kind].score;
+  if (f.hp === 0 && f.kind !== 'hero') { g.score += KINDS[f.kind].score; g.events.push({ type: 'quip', kind: f.kind, x: f.x, y: f.y }); }
   g.events.push({ type: 'hit', x: f.x, y: f.y, dir, knock: !!knock, hero: f.kind === 'hero' });
   return true;
 }
@@ -157,7 +157,7 @@ function stepFoe(g, f, i) {
   if (!stunned(g, f)) {
     const dx = p.x - f.x, dy = p.y - f.y;
     if (f.state === 'attack') {
-      if (f.t === k.windup && dx * f.face > -10 && dx * f.face < k.reach + 6 && Math.abs(dy) < 13 && p.z < DODGE_Z) damage(g, p, k.dmg, f.face, f.kind === 'szef');
+      if (f.t === k.windup && dx * f.face > -10 && dx * f.face < k.reach + 6 && Math.abs(dy) < 13 && p.z < DODGE_Z) damage(g, p, k.dmg, f.face, f.kind === 'marszalek');
       if (f.t > k.windup + 18) { setState(f, 'idle'); f.cd = 45 + Math.random() * 60; }
     } else {
       f.face = dx < 0 ? -1 : 1;
@@ -189,7 +189,7 @@ function stepLevel(g) {
         const side = i % 2 ? -1 : 1;
         g.foes.push(fighter(kind, side > 0 ? g.cam + W + 30 + i * 12 : g.cam - 30 - i * 10, FLOOR_TOP + 12 + (i * 29) % 60));
       });
-      if (wave.foes.includes('szef')) g.events.push({ type: 'boss' });
+      if (wave.foes.includes('marszalek')) g.events.push({ type: 'boss' });
     }
   }
   const last = g.foes[g.foes.length - 1];

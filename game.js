@@ -26,7 +26,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (KEYS[e.code]) held[KEYS[e.code]] = false; });
 addEventListener('blur', () => { for (const k in held) held[k] = false; if (mode === 'play' && g.state === 'play') mode = 'pause'; });
 
-function start() { g = newGame(); fx = []; mode = 'play'; shake = 0; say('BIJ!', 60); }
+function start() { g = newGame(); fx = []; mode = 'play'; shake = 0; say('OTWIERAM OBRADY!', 80); }
 function say(s, t) { banner = { s, t }; }
 
 // --- dźwięk ---
@@ -58,7 +58,7 @@ let step = 0, nextStep = 0;
 function music() {
   if (!audio || mode === 'pause' || g.state !== 'play') return;
   nextStep = Math.max(nextStep, audio.currentTime);
-  const len = g.foes.some(f => f.kind === 'szef') ? 0.095 : 0.115; // szef przyspiesza tempo
+  const len = g.foes.some(f => f.kind === 'marszalek') ? 0.095 : 0.115; // marszałek przyspiesza tempo
   while (nextStep < audio.currentTime + 0.15) {
     const d = nextStep - audio.currentTime, s = step % 16, hz = (base, n) => base * 2 ** (n / 12);
     const b = hz(110, BASS[step >> 4] + (s % 4 === 2 ? 12 : 0));
@@ -78,17 +78,26 @@ function music() {
 function spray(n, x, y, floor, dir, cols, power) {
   for (let i = 0; i < n; i++) fx.push({ x, y, floor, vx: dir * Math.random() * power + (Math.random() - 0.5) * 2, vy: -Math.random() * 3, t: 30 + Math.random() * 40, col: cols[i % cols.length], size: 1 + (i % 3) });
 }
+const QUIPS = {
+  eurokrata: ['ZŁOŻĘ REZOLUCJĘ!', 'BEZ DYREKTYWY?!', 'WYRAŻAM ZANIEPOKOJENIE!', 'TO NIE PO PROCEDURZE!'],
+  komisarz: ['MÓJ ŚLAD WĘGLOWY!', 'TO NIEEKOLOGICZNE!', 'A GDZIE KAUCJA?!'],
+  marszalek: ['ZAMYKAM POSIEDZENIE!'],
+};
 const EVENTS = {
   swing(e) { noise(0.12, 900, 0.12); if (e.foam) { noise(0.4, 5000, 0.15); spray(26, e.x, e.y - 40, e.y, e.dir, ['#fff', '#d8e4ec'], 4); } },
   hit(e) {
     noise(0.15, 1400, 0.4); tone(e.hero ? 150 : 420, 60, 0.18, 'square', 0.15);
-    spray(e.knock ? 22 : 10, e.x, e.y - 72, e.y, e.dir, ['#c01820', '#e83038', '#800c14'], 3.5);
+    spray(e.knock ? 22 : 10, e.x, e.y - 72, e.y, e.dir, e.hero ? ['#c01820', '#e83038'] : ['#fff', '#e8e0c8', '#c8d4e8'], 3.5);
     fx.push({ word: e.hero ? 'AŁA!' : ['ŁUP!', 'BACH!', 'GONG!', 'TRZASK!'][g.t % 4], x: e.x, y: e.y - 105, t: 26, col: e.hero ? '#ff6058' : '#ffd840' });
     if (e.knock) shake = 8;
   },
   foam(e) {
     if (e.t % 4 === 0) noise(0.12, 6000, 0.1);
     for (let i = 0; i < 4; i++) fx.push({ x: e.x + e.dir * NOZZLE.x, y: e.y + NOZZLE.y, floor: e.y + (Math.random() - 0.5) * 16, vx: e.dir * (2.5 + Math.random() * 2.5), vy: (Math.random() - 0.6) * 1.6, t: 24 + Math.random() * 40, col: i % 3 ? '#fff' : '#c4d4e0', size: 2 + i % 4 });
+  },
+  quip(e) {
+    const q = QUIPS[e.kind];
+    fx.push({ word: q[Math.floor(Math.random() * q.length)], x: clamp(e.x, g.cam + 90, g.cam + W - 90), y: e.y - 128, t: 75, col: '#fff', size: 10 });
   },
   thud() { tone(90, 35, 0.2, 'sine', 0.4); shake = Math.max(shake, 5); },
   laser() { tone(1800, 120, 0.4, 'sawtooth', 0.14); tone(900, 90, 0.4, 'square', 0.08); shake = 8; },
@@ -97,7 +106,7 @@ const EVENTS = {
   eat(e) { [440, 550, 660].forEach((f, i) => tone(f, f, 0.08, 'square', 0.1, i * 0.07)); fx.push({ word: 'MNIAM!', x: e.x, y: e.y - 105, t: 40, col: '#80e070' }); },
   doused(e) { noise(0.6, 4000, 0.2); [440, 660].forEach((f, i) => tone(f, f, 0.1, 'square', 0.1, i * 0.08)); fx.push({ word: 'UGASZONE!', x: e.x, y: e.y - 75, t: 45, col: '#80e070' }); },
   go() { say('NAPRZÓD! >>>', 110); tone(520, 780, 0.2); },
-  boss() { say('SZEF OSIEDLA', 130); tone(80, 50, 0.9, 'sawtooth', 0.25); },
+  boss() { say('WIELKI MARSZAŁEK', 130); tone(80, 50, 0.9, 'sawtooth', 0.25); },
   win() { [392, 523, 659, 784].forEach((f, i) => tone(f, f, 0.22, 'square', 0.12, i * 0.16)); },
   over() { tone(300, 50, 1, 'sawtooth', 0.2); },
 };
@@ -151,8 +160,8 @@ function drawHud() {
   bar(50, 27, 120, g.energy / 100, ready ? '#ff3030' : '#803038', '#201418'); text(ctx, 'LASER', 174, 22, ready ? '#ff8070' : '#a09090', 8);
   bar(50, 41, 120, g.foam / 100, g.foam >= FOAM.min ? '#e8f0f8' : '#707880', '#1c2430'); text(ctx, 'PIANA', 174, 36, '#d8e8f8', 8);
   text(ctx, String(g.score).padStart(6, '0'), W - 8, 6, '#ffd840', 13, 'right');
-  const boss = g.foes.find(f => f.kind === 'szef');
-  if (boss) { text(ctx, 'SZEF OSIEDLA', W / 2, 243, '#fff', 8, 'center'); bar(140, 258, 200, boss.hp / boss.maxHp, '#d02838'); }
+  const boss = g.foes.find(f => f.kind === 'marszalek');
+  if (boss) { text(ctx, 'WIELKI MARSZAŁEK', W / 2, 243, '#fff', 8, 'center'); bar(140, 258, 200, boss.hp / boss.maxHp, '#d02838'); }
 }
 function shade(a) { ctx.fillStyle = `rgba(8,6,12,${a})`; ctx.fillRect(0, 0, W, H); }
 
@@ -180,6 +189,7 @@ function draw() {
   const cam = Math.round(g.cam);
   ctx.save();
   if (shake > 0 && !calm) ctx.translate(Math.round((Math.random() - 0.5) * shake), Math.round((Math.random() - 0.5) * shake));
+  ctx.fillStyle = '#322c46'; ctx.fillRect(-8, -8, W + 16, 40);
   ctx.drawImage(far, -Math.round(cam * 0.4), 22); ctx.drawImage(near, -cam, 0);
   for (const it of g.items) {
     const x = Math.round(it.x) - cam, y = Math.round(it.y - 4 - Math.abs(Math.sin(clock / 15)) * 4);
@@ -190,7 +200,7 @@ function draw() {
   for (const o of [g.player, ...g.foes, ...g.bins].sort((a, b) => a.y - b.y)) o.kind ? drawFighter(o) : drawBin(o);
   drawLaser(g.player);
   for (const p of fx) {
-    if (p.word) text(ctx, p.word, p.x - cam, p.y, p.col, 14, 'center');
+    if (p.word) text(ctx, p.word, p.x - cam, p.y, p.col, p.size ?? 14, 'center');
     else { ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x) - cam, Math.round(p.y), p.size, p.size); }
   }
   ctx.restore();
@@ -200,7 +210,7 @@ function draw() {
   if (g.state !== 'play') {
     shade(Math.min(0.72, g.endT / 60));
     const won = g.state === 'win';
-    text(ctx, won ? 'OSIEDLE UGASZONE!' : 'KONIEC GRY', W / 2, 78, won ? '#80e070' : '#e83038', 30, 'center');
+    text(ctx, won ? 'OBRADY ZAKOŃCZONE!' : 'KONIEC GRY', W / 2, 78, won ? '#80e070' : '#e83038', 30, 'center');
     text(ctx, 'PUNKTY: ' + g.score, W / 2, 128, '#fff', 14, 'center');
     if (g.endT > 40) text(ctx, 'ENTER - JESZCZE RAZ', W / 2, 162, '#ffd840', 12, 'center');
   }

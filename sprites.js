@@ -4,10 +4,10 @@ const headImg = new Image();
 headImg.src = HEAD_SRC;
 
 const LOOKS = {
-  hero: { leg: 25, torso: 37, arm: 17, wide: 19, limb: 9, coat: '#26242b', coat2: '#45434d', pants: '#1c1b21', pants2: '#33313a', shoe: '#0d0c10', skin: '#e08a58', weapon: 'gasnica' },
-  dres: { leg: 24, torso: 34, arm: 16, wide: 18, limb: 9, coat: '#2456a8', coat2: '#4d82d6', pants: '#1d4488', pants2: '#e8e8e8', shoe: '#e8e8e8', skin: '#e2a077', cap: '#d8d4c8' },
-  palkarz: { leg: 24, torso: 35, arm: 16, wide: 20, limb: 9, coat: '#4d5a30', coat2: '#75864a', pants: '#3a4a6b', pants2: '#5a6f9c', shoe: '#3b1d14', skin: '#d99468', weapon: 'palka' },
-  szef: { leg: 27, torso: 43, arm: 20, wide: 31, limb: 13, coat: '#5e1c24', coat2: '#96343c', pants: '#2a2a2e', pants2: '#e8e8e8', shoe: '#e8e8e8', skin: '#cf8258', boss: true },
+  hero: { leg: 25, torso: 37, arm: 17, wide: 19, limb: 9, tie: '#a01828', coat: '#26242b', coat2: '#45434d', pants: '#1c1b21', pants2: '#33313a', shoe: '#0d0c10', skin: '#e08a58', weapon: 'gasnica' },
+  eurokrata: { leg: 24, torso: 34, arm: 16, wide: 18, limb: 9, coat: '#1c3c94', coat2: '#4468cc', pants: '#182c6c', pants2: '#2c4694', shoe: '#14121a', skin: '#e2a077', tie: '#f4c820', hair: '#6a4426', glasses: true, weapon: 'teczka' },
+  komisarz: { leg: 24, torso: 35, arm: 16, wide: 20, limb: 9, coat: '#2c7a3c', coat2: '#5cb45c', pants: '#6c5c40', pants2: '#8c7a58', shoe: '#3b1d14', skin: '#d99468', tie: '#a4d844', hair: '#c87030', weapon: 'wiatrak' },
+  marszalek: { leg: 27, torso: 43, arm: 20, wide: 31, limb: 13, coat: '#5e1c34', coat2: '#a03c5c', pants: '#2a2a2e', pants2: '#48484e', shoe: '#14121a', skin: '#dc9468', tie: '#f2c230', wig: true, boss: true, weapon: 'laska' },
 };
 
 // Kąty od pionu w dół, dodatnie do przodu: [udo, łydka], [ramię, przedramię], broń.
@@ -32,7 +32,7 @@ const POSES = {
 function poseOf(f) {
   const hero = f.kind === 'hero', base = hero ? REST : GUARD;
   if (f.state === 'attack') {
-    const name = hero ? 'swing' + f.combo : f.kind === 'palkarz' ? 'bat' : 'foe';
+    const name = hero ? 'swing' + f.combo : f.kind === 'eurokrata' ? 'foe' : 'bat';
     const at = hero ? COMBO[f.combo].hit : KINDS[f.kind].windup;
     const i = f.t < at - 3 ? 0 : f.t < at + 10 ? 1 : -1;
     return i < 0 ? ['base0', base] : [name + i, { ...base, ...POSES[name][i] }];
@@ -83,17 +83,11 @@ function drawBody(c, L, p) {
   const nozzle = arm(p.arm2, 0.5, true);
   leg(p.back, -3, true);
   leg(p.front, 3, false);
-  if (L.weapon === 'gasnica') { // marynarka, koszula, krawat
-    poly([at(-0.9, 1), at(0.8, 1), at(1.1, 0.5), at(1.05, -0.25), at(-1.15, -0.3), at(-1.1, 0.5)], L.coat);
-    poly([at(0.05, 1), at(0.85, 1), at(0.95, 0.75), at(0.75, 0.3)], '#eceaf2');
-    poly([at(0.4, 1), at(0.7, 1), at(0.85, 0.55), at(0.72, 0.3), at(0.55, 0.55)], '#a01828');
-    line([at(0, 0.98), at(0.65, 0.3), at(0.7, -0.2)], 1.4, L.coat2);
-  } else {
-    poly([at(-0.9, 1), at(0.8, 1), at(1.1, 0.6), at(0.9, -0.08), at(-0.9, -0.08), at(-1.1, 0.6)], L.coat);
-    line([at(0.45, 1), at(0.6, 0)], 1.4, L.coat2);
-    line([at(-0.9, 0), at(0.9, 0)], 3, L.coat2);
-    if (L.boss) line([at(-0.1, 0.98), at(0.5, 0.68), at(0.85, 0.95)], 2.6, '#f2c230');
-  }
+  poly([at(-0.9, 1), at(0.8, 1), at(1.1, 0.5), at(1.05, -0.25), at(-1.15, -0.3), at(-1.1, 0.5)], L.coat);
+  poly([at(0.05, 1), at(0.85, 1), at(0.95, 0.75), at(0.75, 0.3)], '#eceaf2');
+  poly([at(0.4, 1), at(0.7, 1), at(0.85, 0.55), at(0.72, 0.3), at(0.55, 0.55)], L.tie);
+  line([at(0, 0.98), at(0.65, 0.3), at(0.7, -0.2)], 1.4, L.coat2);
+  if (L.boss) { line([at(-0.7, 0.95), at(0.95, 0.1)], 6, '#f0ece0'); line([at(-0.75, 0.86), at(0.95, 0.01)], 3, '#d02838'); } // szarfa
 
   const hx = Math.round(neck[0] + Math.sin(p.lean) * 8 + 1), hy = Math.round(neck[1] + 5);
   if (L.weapon === 'gasnica') {
@@ -109,9 +103,14 @@ function drawBody(c, L, p) {
     r(4, -19, 8, 3, '#4a2a1c'); r(5, -16, 3, 3, '#fff'); r(7, -16, 2, 3, '#111'); // brew, oko
     r(11 + s, -16, 3, 6, L.skin); r(11 + s, -11, 3, 1, '#b8704a');
     r(5, -7, 7, 2, '#5c1a18');
-    if (L.cap) { r(-11, -31, 23, 9, L.cap); r(8, -24, 11, 3, '#a8a498'); r(-11, -24, 19, 2, '#a8a498'); }
-    else r(-9, -30, 16, 3, '#9c6a50');
-    if (L.boss) { r(3, -10, 12, 3, '#2a1a14'); r(3, -7, 2, 3, '#2a1a14'); r(3, -18, 12, 4, '#111'); r(5, -17, 3, 1, '#889'); }
+    if (L.hair) { r(-12, -31, 22, 7, L.hair); r(-12, -26, 7, 11, L.hair); r(8, -28, 4, 4, L.hair); }
+    if (L.glasses) { r(3, -18, 9, 7, '#111'); r(4, -17, 7, 5, '#a8d8f0'); r(7, -16, 2, 3, '#111'); r(-4, -17, 7, 1, '#111'); }
+    if (L.wig) { // peruka z lokami
+      r(-15, -36, 27, 9, '#e8e4d8'); r(-17, -30, 13, 28, '#e8e4d8');
+      for (let y = -28; y < 0; y += 6) r(-17, y, 12, 2, '#a8a498');
+      for (let x = -12; x < 10; x += 6) r(x, -35, 2, 7, '#b8b4a8');
+      r(3, -10, 13, 3, '#e8e4d8'); r(12, -9, 5, 4, '#e8e4d8');
+    }
   }
 
   const hand = arm(p.arm, -0.35, false);
@@ -123,7 +122,17 @@ function drawBody(c, L, p) {
       c.fillStyle = '#c8141c'; c.beginPath(); c.roundRect(-6, 3, 12, 27, 4); c.fill();
       r(2, 6, 2, 20, '#ff5a50'); r(-6, 12, 12, 8, '#f0ece0'); r(-4, 14, 7, 1, '#c8141c'); r(-4, 17, 5, 1, '#333');
       line([[4, -2], [9, 4], [8, 14]], 2, '#111');
-    } else { line([[0, -5], [0, 12]], 4, '#7a4a22'); line([[0, 12], [0, 29]], 6, '#b87a3c'); line([[1, 13], [1, 28]], 2, '#dca45e'); }
+    } else if (L.weapon === 'teczka') {
+      r(-2, -1, 4, 5, '#2b2b30'); r(-10, 4, 20, 15, '#24489c'); r(-10, 4, 20, 2, '#5c84dc');
+      for (const [x, y] of [[-1, 7], [4, 9], [4, 13], [-1, 15], [-6, 13], [-6, 9]]) r(x, y, 2, 2, '#ffd830');
+    } else if (L.weapon === 'wiatrak') {
+      line([[0, -5], [0, 24]], 4, '#e8ecec');
+      for (const a of [0.4, 2.5, 4.6]) line([[0, 24], [Math.sin(a) * 13, 24 + Math.cos(a) * 13]], 4, '#f8fafa');
+      r(-2, 22, 4, 4, '#c83c3c');
+    } else {
+      line([[0, -12], [0, 28]], 5, '#6a3c1c'); line([[1, -10], [1, 26]], 1.5, '#a86c38');
+      r(-4, 24, 8, 3, '#f2c230'); c.fillStyle = '#f2c230'; c.beginPath(); c.arc(0, 31, 5, 0, 7); c.fill();
+    }
     c.restore();
     line([hand, hand], L.limb - 1, L.skin);
   }
@@ -184,7 +193,7 @@ function text(c, s, x, y, col = '#fff', size = 10, align = 'left') {
   c.drawImage(cv, Math.round(x - (align === 'center' ? cv.width / 2 : align === 'right' ? cv.width : 0)), Math.round(y));
 }
 
-// Osiedle: daleka warstwa (paralaksa) i bliska z chodnikiem.
+// Ulica: daleka warstwa (paralaksa) i bliska z chodnikiem.
 function buildFar() {
   const cv = canvas(1400, 150), c = cv.getContext('2d');
   ['#3b3450', '#544058', '#75505c', '#99655c', '#b87f62'].forEach((col, i) => { c.fillStyle = col; c.fillRect(0, i * 30, 1400, 30); });
@@ -196,6 +205,11 @@ function buildFar() {
       c.fillStyle = (wx * 7 + wy * 13) % 11 < 3 ? '#d8a850' : '#2c2735'; c.fillRect(wx, wy, 4, 5);
     }
     x += w + 12 + (i * 29) % 30;
+  }
+  // Pałac Kultury na horyzoncie
+  for (const px of [330, 960]) for (const [w, h] of [[90, 48], [54, 74], [30, 112], [18, 122], [8, 130], [2, 148]]) {
+    c.fillStyle = '#2e2838'; c.fillRect(px - w / 2, 150 - h, w, h);
+    if (w > 8) { c.fillStyle = '#d8a850'; for (let y = 156 - h; y < 146; y += 9) for (let x = px - w / 2 + 4; x < px + w / 2 - 3; x += 9) if ((x * 5 + y) % 4 < 2) c.fillRect(x, y, 2, 4); }
   }
   return cv;
 }
@@ -218,24 +232,39 @@ function buildNear() {
     r(x, G - 12, w, 12, '#4a4648');
   };
   const door = x => { r(x, G - 44, 34, 44, '#2a2628'); r(x + 3, G - 41, 13, 41, '#5a7078'); r(x + 18, G - 41, 13, 41, '#4a5e66'); r(x - 6, G - 50, 46, 6, '#8a8680'); };
+  const stars = (x, y, rad, size) => { for (let i = 0; i < 12; i++) r(Math.round(x + Math.sin(i * Math.PI / 6) * rad), Math.round(y - Math.cos(i * Math.PI / 6) * rad), size, size, '#ffd830'); };
+  const sign = (s, x, y, bg, col, size = 9) => { const w = s.length * size * 0.86 + 10; r(x - w / 2 - 1, y - 1, w + 2, size + 11, '#111'); r(x - w / 2, y, w, size + 9, bg); text(c, s, x, y + 1, col, size, 'center'); };
   block(0, 340, '#8d8579', '#5f7f6c'); door(150);
-  text(c, 'DRESY NIE WCHODZĄ', 215, G - 34, '#d03c3c', 9);
-  block(420, 420, '#94866c', '#a05c3c'); door(620);
-  text(c, 'FRANKO 4EVER', 470, G - 36, '#4cb46c', 13);
-  // garaże
-  for (let i = 0; i < 6; i++) { const x = 850 + i * 62; r(x, G - 64, 62, 64, '#6a6462'); r(x + 5, G - 54, 52, 54, ['#4e6a4c', '#7c4436', '#465c78'][i % 3]); for (let y = G - 50; y < G; y += 6) r(x + 5, y, 52, 1, '#00000048'); r(x + 28, G - 26, 7, 3, '#222'); r(x, G - 68, 62, 4, '#3c3838'); }
-  text(c, 'ZAKAZ GRY W PIŁKĘ', 960, G - 46, '#f0ece0', 10);
+  sign('URZĄD DO SPRAW URZĘDÓW', 170, G - 72, '#a01828', '#fff', 9);
+  text(c, 'PRZERWA 8-16', 215, G - 34, '#fff', 9);
+  // szklane Biuro Dyrektyw
+  r(420, 0, 420, G, '#28407c');
+  for (let y = 4; y < G - 34; y += 22) for (let x = 424; x < 836; x += 26) { r(x, y, 23, 19, (x * 3 + y) % 5 ? '#4c74b4' : '#7ca4d4'); r(x + 2, y + 2, 5, 12, '#90b8e0'); }
+  r(556, 28, 104, 88, '#1c3490'); stars(607, 71, 34, 5);
+  r(420, G - 34, 420, 34, '#1c2848'); door(620);
+  sign('BIURO DYREKTYW', 520, G - 28, '#1c3490', '#ffd830', 10);
+  text(c, 'NORMA BANANA: 14 CM', 740, G - 30, '#ffd830', 8, 'center');
+  // garaże na limuzyny
+  for (let i = 0; i < 6; i++) { const x = 850 + i * 62; r(x, G - 64, 62, 64, '#6a6462'); r(x + 5, G - 54, 52, 54, '#34343c'); for (let y = G - 50; y < G; y += 6) r(x + 5, y, 52, 1, '#00000070'); r(x + 28, G - 26, 7, 3, '#c8c4bc'); r(x, G - 68, 62, 4, '#3c3838'); }
+  sign('TYLKO LIMUZYNY SŁUŻBOWE', 1035, G - 88, '#f0ece0', '#ffd840', 9);
   block(1290, 380, '#7f8488', '#4c6488'); door(1450);
-  text(c, 'WINDA NIE DZIAŁA', 1500, G - 34, '#e0c040', 9);
-  block(1740, 520, '#8c7a78', '#74506c'); door(1960);
-  text(c, 'REWIR SZEFA', 2030, G - 38, '#e04848', 15);
+  sign('MINISTERSTWO ZAKAZÓW', 1467, G - 72, '#2c2c34', '#fff', 10);
+  text(c, 'ZAKAZ ZAKAZYWANIA', 1510, G - 34, '#ff8070', 9);
+  // gmach obrad: kolumny, schody, fryz
+  r(1740, 24, 520, G - 24, '#b8ac94'); r(1730, 14, 540, 12, '#d8ccb0'); r(1740, 26, 520, 22, '#c8bca0'); r(1740, 48, 520, 3, '#786c5c');
+  sign('IZBA WIECZNYCH OBRAD', 2100, 28, '#5e1c34', '#f2c230', 10);
+  r(1740, 51, 520, G - 63, '#5c5048');
+  for (let x = 1752; x < 2250; x += 46) { r(x + 26, 66, 14, 62, '#e8b850'); r(x + 32, 66, 2, 62, '#5c5048'); r(x, 51, 18, G - 63, '#e0d4b8'); r(x + 3, 54, 2, G - 66, '#f4ecd8'); r(x + 13, 54, 3, G - 66, '#a89c84'); r(x - 3, 51, 24, 5, '#f0e4c8'); r(x - 3, G - 17, 24, 5, '#f0e4c8'); }
+  r(1735, G - 12, 530, 12, '#a49880'); r(1735, G - 12, 530, 2, '#d0c4a8'); r(1735, G - 6, 530, 1, '#7c705c');
   // kiosk
   r(345, G - 66, 72, 66, '#3c7048'); r(340, G - 72, 82, 9, '#e8dcc0'); r(352, G - 48, 58, 24, '#1c2430'); r(352, G - 24, 58, 3, '#d8d0c0');
   for (let i = 0; i < 6; i++) r(355 + i * 9, G - 44, 7, 10, ['#d84848', '#e8c848', '#58a0d8'][i % 3]);
   text(c, 'KIOSK', 381, G - 76, '#c02828', 9, 'center');
-  // trzepak
-  r(1232, G - 44, 3, 44, '#b8b0a4'); r(1278, G - 44, 3, 44, '#b8b0a4'); r(1232, G - 44, 49, 3, '#b8b0a4'); r(1232, G - 24, 49, 2, '#b8b0a4');
-  r(1240, G - 43, 28, 30, '#8c2c34'); r(1243, G - 40, 22, 24, '#c89444'); r(1248, G - 35, 12, 14, '#8c2c34');
+  // maszty
+  for (const [x, eu] of [[1240, false], [1264, true]]) {
+    r(x, G - 130, 2, 130, '#c8c4bc');
+    if (eu) { r(x + 2, G - 128, 24, 16, '#1c3490'); stars(x + 13, G - 121, 5, 1); } else { r(x + 2, G - 128, 20, 7, '#f0ece0'); r(x + 2, G - 121, 20, 7, '#d02838'); }
+  }
   // chodnik i jezdnia
   r(0, G, LEVEL, H - G, '#77726e'); r(0, G, LEVEL, 2, '#48444a');
   for (let y = G + 14, d = 14; y < 236; d += 5, y += d) r(0, y, LEVEL, 1, '#5a5558');
@@ -252,6 +281,6 @@ function buildNear() {
     r(x, y - 12, 92, 2, dark); r(x + 48, y - 25, 1, 17, dark); r(x - 2, y - 9, 96, 3, '#c8c4bc'); r(x + 88, y - 19, 4, 5, '#ffe8a0'); r(x, y - 19, 3, 5, '#d02020');
     for (const w of [x + 18, x + 74]) { c.fillStyle = '#141216'; c.beginPath(); c.arc(w, y - 5, 8, 0, 7); c.fill(); c.fillStyle = '#b8b4ac'; c.beginPath(); c.arc(w, y - 5, 3, 0, 7); c.fill(); }
   };
-  car(715, '#c83028', '#80181c'); car(1330, '#e0b838', '#94721c'); car(1840, '#4c8cb0', '#2c5870');
+  car(985, '#5a1824', '#2c0a10'); car(1330, '#e0b838', '#94721c'); car(1840, '#4c8cb0', '#2c5870');
   return cv;
 }

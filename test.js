@@ -7,7 +7,7 @@ const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes
 
 // Laser przebija cały rząd z przodu, kosztuje energię, nie rusza tych z tyłu ani z innego rzędu.
 {
-  const a = fighter('szef', 200, 222), b = fighter('szef', 400, 222), back = fighter('szef', 20, 222), off = fighter('szef', 300, 260);
+  const a = fighter('marszalek', 200, 222), b = fighter('marszalek', 400, 222), back = fighter('marszalek', 20, 222), off = fighter('marszalek', 300, 260);
   const g = arena(a, b, back, off);
   update(g, { ...NONE, laser: true });
   assert(g.energy < 100 - LASER_COST + 1);
@@ -16,16 +16,16 @@ const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes
   assert(back.hp === back.maxHp && off.hp === off.maxHp);
 }
 // Bez energii laser nie odpala.
-{ const g = arena(fighter('szef', 400, 222)); g.energy = 5; update(g, { ...NONE, laser: true }); assert.notEqual(g.player.state, 'laser'); }
-// Trzy ciosy gaśnicą kładą dresa.
+{ const g = arena(fighter('marszalek', 400, 222)); g.energy = 5; update(g, { ...NONE, laser: true }); assert.notEqual(g.player.state, 'laser'); }
+// Trzy ciosy gaśnicą kładą eurokratę.
 {
-  const f = fighter('dres', 110, 222), g = arena(f, fighter('dres', 460, 190));
+  const f = fighter('eurokrata', 110, 222), g = arena(f, fighter('eurokrata', 460, 190));
   for (let i = 0; i < 60; i++) update(g, { ...NONE, hit: i % 6 === 0 });
   assert(f.hp <= 0);
 }
 // Skok: unik nad ciosem, powrót na ziemię, cios z powietrza przewraca raz.
 {
-  const f = fighter('dres', 100, 222), g = arena(f);
+  const f = fighter('eurokrata', 100, 222), g = arena(f);
   f.state = 'attack'; f.face = -1;
   update(g, { ...NONE, jump: true });
   run(g, 25);
@@ -34,7 +34,7 @@ const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes
   assert(g.player.z === 0 && g.player.state === 'idle');
 }
 {
-  const f = fighter('szef', 120, 222), g = arena(f);
+  const f = fighter('marszalek', 120, 222), g = arena(f);
   update(g, { ...NONE, jump: true, x: 1 });
   run(g, 8);
   update(g, { ...NONE, hit: true });
@@ -43,12 +43,12 @@ const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes
 }
 // Piana: oślepia grupę i przerywa cios, nie zabija, nie działa za plecami, kończy się i odnawia.
 {
-  const a = fighter('dres', 130, 222), b = fighter('palkarz', 170, 226), back = fighter('szef', 20, 222), g = arena(a, b, back);
+  const a = fighter('eurokrata', 130, 222), b = fighter('komisarz', 170, 226), back = fighter('marszalek', 20, 222), g = arena(a, b, back);
   a.state = 'attack'; a.face = -1; a.hp = 2; back.cd = 999;
   run(g, 15, { ...NONE, foam: true });
   assert(a.state === 'foamed' && b.state === 'foamed' && a.x > 130);
   assert(a.hp === 1 && back.hp === back.maxHp);
-  g.foes = [fighter('dres', 460, 190)];
+  g.foes = [fighter('eurokrata', 460, 190)];
   run(g, 90, { ...NONE, foam: true });
   assert(g.foam < 5 && g.player.state !== 'foam');
   run(g, 60);
@@ -56,10 +56,10 @@ const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes
   run(g, 60);
   assert.notEqual(a.state, 'attack');
 }
-{ const f = fighter('dres', 130, 222), g = arena(f); run(g, 15, { ...NONE, foam: true }); run(g, 90); assert.notEqual(f.state, 'foamed'); }
+{ const f = fighter('eurokrata', 130, 222), g = arena(f); run(g, 15, { ...NONE, foam: true }); run(g, 90); assert.notEqual(f.state, 'foamed'); }
 // Ugaszony śmietnik leczy raz.
 {
-  const g = arena(fighter('dres', 460, 260)); g.foes[0].cd = 999; g.player.hp = 50;
+  const g = arena(fighter('eurokrata', 460, 260)); g.foes[0].cd = 999; g.player.hp = 50;
   g.bins = [{ x: 140, y: 222, fire: 6 }];
   run(g, 95, { ...NONE, foam: true });
   assert(g.bins[0].fire === 0 && g.player.hp === 70);

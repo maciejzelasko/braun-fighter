@@ -1,6 +1,6 @@
 # Braun Fighter
 
-Satyryczna bijatyka przeglądarkowa w stylu Franko. Bez zależności: otwórz `index.html`.
+Satyryczna bijatyka przeglądarkowa w stylu Franko: gaśnicą przez ulicę urzędów, eurokratów i komisarzy, aż do Wielkiego Marszałka. Wrogowie to fikcyjne karykatury instytucji, nie konkretne osoby. Bez zależności: otwórz `index.html`.
 
 | Klawisz | Akcja |
 |---|---|
