@@ -68,6 +68,8 @@ function drawThing(o) {
   const bob = Math.round(Math.sin(clock / 10) * 2);
   if (o.kind === 'pacholek') { r(-11, -5, 22, 6, '#111'); r(-10, -4, 20, 4, '#e86818'); r(-7, -12, 14, 8, '#e86818'); r(-5, -17, 10, 5, '#fff'); r(-3, -22, 6, 5, '#e86818'); }
   if (o.kind === 'barierka') { r(-12, -38, 24, 13, '#111'); for (let i = 0; i < 4; i++) r(-11 + i * 6, -37, 5, 11, i % 2 ? '#fff' : '#d02828'); r(-9, -25, 4, 26, '#888'); r(6, -25, 4, 26, '#888'); r(-3, -44, 7, 6, clock % 20 < 10 ? '#ffd040' : '#806020'); }
+  if (o.kind === 'rolka') { const a = -o.x / 9; disc(0, -9, 10, '#111'); disc(0, -9, 8, '#f0ece0'); disc(0, -9, 3, '#a87848'); r(Math.round(Math.cos(a) * 6) - 1, Math.round(Math.sin(a) * 6) - 10, 3, 3, '#d02838'); r(6, -3, 12, 3, '#f0ece0'); }
+  if (o.kind === 'smog') { for (const [dx, dy, rad] of [[-14, -12, 11], [0, -17, 13], [14, -12, 11], [0, -9, 12]]) disc(dx, dy, rad, '#111'); for (const [dx, dy, rad] of [[-14, -12, 9], [0, -17, 11], [14, -12, 9], [0, -9, 10]]) disc(dx, dy, rad, o.hp < 16 ? '#a8a4b0' : '#6c6878'); text(ctx, 'ETS', x, y - 21, '#ffe8a0', 9, 'center'); }
   if (o.kind === 'skuter') {
     ctx.save(); ctx.translate(x - 2, y - 9); ctx.scale(-1, 1); ctx.drawImage(sprite({ ...fighter('eurokrata', 0, 0), t: o.t }), -FX, -FY); ctx.restore();
     r(-16, -10, 32, 4, '#26262c'); r(-15, -52, 3, 44, '#26262c'); r(-21, -53, 12, 3, '#48c070'); disc(-14, -4, 5, '#111'); disc(14, -4, 5, '#111');
@@ -97,6 +99,17 @@ function drawRideBoss(b) {
     if (b.warn) text(ctx, 'COFA!', x - 30, y - 82, '#ff5040', 14, 'center');
     return;
   }
+  if (b.kind !== 'konkrety') { // szefowie z bijatyki w pojeździe
+    const fly = g.ride.fly, disc = (dx, dy, rad, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + dx, y + dy, rad, 0, 7); ctx.fill(); };
+    if (fly) for (let i = 0; i < 5; i++) { const k = (clock * 3 + i * 13) % 50; disc(-20 + i * 10, 2 + k * 0.6, 7 - k / 10, k < 20 ? '#f8a020' : '#ffffff60'); }
+    drawSmall({ ...fighter(b.kind, 0, 0), variant: b.variant, flash: b.flash > 2 ? 6 : 0 }, x, y - (fly ? 0 : b.kind === 'zus' ? 10 : 34), -1, 0.95);
+    if (b.kind === 'zus') { r(-44, -14, 88, 7, '#111'); r(-42, -13, 84, 4, '#888'); for (const w of [-32, 0, 32]) { disc(w, -5, 7, '#111'); disc(w, -5, 3, '#aaa'); } }
+    if (b.kind === 'marszalek') { // walec drogowy
+      r(-34, -44, 80, 12, '#111'); r(-32, -42, 76, 8, '#e8a820'); r(4, -34, 42, 22, '#111'); r(6, -32, 38, 18, '#c88818'); disc(-28, -18, 20, '#111'); disc(-28, -18, 17, '#888890'); disc(-28 + Math.cos(-clock / 9) * 10, -18 + Math.sin(-clock / 9) * 10, 3, '#444'); disc(30, -12, 13, '#111'); disc(30, -12, 6, '#aaa');
+    }
+    if (b.warn) text(ctx, fly ? 'SZARŻA!' : 'COFA!', x - 20, y - b.h - 26, '#ff5040', 14, 'center');
+    return;
+  }
   r(-48, -118, 96, 120, '#111'); r(-46, -116, 92, 116, '#f4f0e0'); r(-46, -116, 92, 22, '#c02838');
   text(ctx, 'KONKRETY', x, y - 117, '#fff', 11, 'center');
   text(ctx, String(Math.ceil(b.hp)), x, y - 94, b.hp > 33 ? '#ffd840' : '#ff5040', 26, 'center');
@@ -108,11 +121,13 @@ function drawRideBoss(b) {
 function drawRide() {
   const r = g.ride, p = g.player;
   if (r.fly) {
-    ['#2c2c54', '#44406c', '#6c5480', '#a06c80', '#d08c78'].forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(-8, i * 50 - 8, W + 16, 66); });
+    [['#2c2c54', '#44406c', '#6c5480', '#a06c80', '#d08c78'], ['#1c3c4c', '#2c5c5c', '#4c7c64', '#80a06c', '#b8c080'], ['#180c20', '#341428', '#5c1c2c', '#8c3030', '#c05c30']][g.level].forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(-8, i * 50 - 8, W + 16, 66); });
     for (let i = 0; i < 7; i++) { const cx = ((i * 97 - r.dist * (0.3 + i % 3 * 0.15)) % 600 + 600) % 600 - 60, cy = 50 + (i * 41) % 110; ctx.fillStyle = '#ffffff22'; for (const [dx, dy, w, h] of [[0, 0, 70, 9], [12, -7, 42, 8], [-10, 6, 84, 6]]) ctx.fillRect(Math.round(cx + dx), cy + dy, w, h); }
     ctx.save(); ctx.beginPath(); ctx.rect(-8, 176, W + 16, H); ctx.clip(); loopImage(far, r.dist * 0.5, 126); ctx.restore();
   } else {
     ctx.fillStyle = '#322c46'; ctx.fillRect(-8, -8, W + 16, 40); loopImage(far, r.dist * 0.3, 22); loopImage(near, r.dist, 0);
+    if (g.level) { ctx.fillStyle = ['', '#10186060', '#50200c60'][g.level]; ctx.fillRect(-8, -8, W + 16, H + 16); }
+    if (g.level === 1) { ctx.fillStyle = '#a0b8e060'; for (let i = 0; i < 50; i++) ctx.fillRect((i * 67 + 480 - clock * 3 % 480) % 480, (i * 41 + clock * 9) % 270, 1, 9); } // deszcz
     ctx.fillStyle = '#00000060'; ctx.beginPath(); ctx.ellipse(p.x, GROUND, 26, 5, 0, 0, 7); ctx.fill();
   }
   if (r.boss) drawRideBoss(r.boss);

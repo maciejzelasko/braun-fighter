@@ -4,7 +4,7 @@ Satyryczna bijatyka przeglądarkowa w stylu Franko. Bez zależności: otwórz `i
 
 Etapy: Ulica Urzędów (bijatyka), Pościg za Kolumną (bieg z przeszkodami), Centrala ZUS, Płonący Budżet (gaszenie na czas), Lot nad Przepisami (strzelanka), Skarbiec Fiskusa oraz Obrady bez Końca (fale na rekord). Po każdym etapie wybierasz ulepszenie. Postęp zapisuje się w przeglądarce.
 
-Gry do wyboru w menu, każda ma swój adres: `#/campaign/1`…`6`, `#/platformer` (3 poziomy), `#/3d` (labirynt widziany z oczu), `#/breakout` (arkanoid z podatkami), `#/queue` (wąż: kolejka do okienka), `#/endless`, `#/chase`, `#/flight`. Etap kampanii, którego jeszcze nie odblokowano, cofa do najdalszego dostępnego.
+Gry do wyboru w menu, każda ma swój adres z numerem poziomu: `#/campaign/1`…`6`, `#/platformer/1`…`6`, `#/3d/1`…`4` (labirynt widziany z oczu), `#/breakout/1`…`8` (arkanoid z podatkami), `#/queue/1`…`5` (wąż: kolejka do okienka), `#/chase/1`…`3`, `#/flight/1`…`3` i `#/endless`. Poziom, którego jeszcze nie odblokowano, cofa do najdalszego dostępnego.
 
 Superstrażak: po zjedzeniu grochówki albo ugaszeniu kilku pożarów w bijatyce Braun na 15 sekund dostaje hełm, strój i pelerynę. Strój przyjmuje ciosy zamiast życia (każdy skraca go o 5 sekund), piana się nie kończy, a resztę mocy ustala tryb: taranowanie, potrójny strzał, sikawka albo topór.
 

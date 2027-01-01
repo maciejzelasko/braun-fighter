@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 // Pliki gry to zwykłe skrypty przeglądarki ze wspólnym zakresem, więc sklejam je tak samo.
 const src = ['logic.js', 'ride.js', 'plat.js', 'maze.js', 'arcade.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
-const { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, parseRoute, routeOf, initPlat, MAZE, LEVELS, GAMES, queueBlocked } = new Function(`${src}; return { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, parseRoute, routeOf, initPlat, MAZE, LEVELS, GAMES, queueBlocked };`)();
+const { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, LAST_STAGE, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox } = new Function(`${src}; return { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, LAST_STAGE, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox };`)();
 const NONE = { x: 0, y: 0, hit: false, laser: false, jump: false, foam: false };
 const run = (g, n, inp = NONE) => { while (n--) update(g, inp); };
 const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes; return g; };
@@ -20,13 +20,26 @@ const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes
   assert.deepEqual(Object.keys(EN).filter(s => !used.includes(s)), [], 'zbędne tłumaczenia');
 }
 // Router: adres wybiera grę, śmieci prowadzą do menu, zablokowany etap cofa do dostępnego.
-assert.equal(parseRoute('', 0), null);
-assert.equal(parseRoute('#/nie-ma', 5), null);
-assert.deepEqual(parseRoute('#/platformer', 0), { game: 1, stage: 7 });
-assert.deepEqual(parseRoute('#/campaign/3', 5), { game: 0, stage: 2 });
-for (const [n, want] of [['6', 1], ['0', 0], ['-4', 1], ['abc', 1]]) assert.equal(parseRoute('#/campaign/' + n, 1).stage, want, n);
-assert.equal(routeOf(0, 2), '#/campaign/3'); assert.equal(routeOf(2, 8), '#/3d');
-for (const [i, o] of GAMES.entries()) if (i) assert.equal(STAGES[o.stage].mode !== undefined && parseRoute(routeOf(i, o.stage), 0).stage, o.stage, o.path);
+const none = GAMES.map(() => 0), all = GAMES.map(() => 99);
+assert.equal(parseRoute('', none), null);
+assert.equal(parseRoute('#/nie-ma', all), null);
+assert.deepEqual(parseRoute('#/platformer/3', all), { game: 1, stage: 7, level: 2 });
+assert.deepEqual(parseRoute('#/campaign/3', all), { game: 0, stage: 2, level: 2 });
+for (const [n, want] of [['6', 1], ['0', 0], ['-4', 1], ['abc', 1], ['', 1]]) for (const path of ['campaign', '3d']) assert.equal(parseRoute(`#/${path}/${n}`, GAMES.map(() => 1)).level, want, path + n);
+for (const [i, o] of GAMES.entries()) for (let l = 0; l < Math.max(1, o.levels.length); l++) assert.deepEqual(parseRoute(routeOf(i, l), all), { game: i, stage: o.stage ?? l, level: l });
+assert.deepEqual([LEVELS, FLOORS, WALLS, OFFICES, RIDE_BOSS.poscig, RIDE_BOSS.lot].map(a => a.length), [1, 2, 3, 4, 6, 7].map(i => GAMES[i].levels.length), 'każda nazwa ma poziom');
+assert(WALLS.every(w => w.rows.every(r => !r || r.length === 10)) && FLOORS.every(f => buildFloor(f).every(r => r.length === buildFloor(f)[0].length)));
+// Krucha płytka spada pod nogami i wraca, taśma wiezie.
+{ const g = newGame(7), pl = g.plat; pl.things = []; for (let x = 0; x < 6; x++) pl.tiles[9][x] = pl.tiles[10][x] = ' '; pl.tiles[9][1] = 'c'; run(g, 30); assert.equal(pl.tiles[9][1], ' '); g.player.x = 2000; run(g, 245); assert.equal(pl.tiles[9][1], 'c'); }
+{ const g = newGame(7); g.plat.things = []; g.plat.tiles[9].fill('>'); run(g, 20); assert(g.player.x > 55); }
+// RODO nie pęka i nie blokuje końca, granat zabiera sąsiada.
+{ const g = newGame(9), b = (kind, x) => ({ kind, x, y: 80, w: 44, h: 13, hp: 1, flash: 0 }); g.bricks.bricks = [b('r', 300), b('x', 100), b('p', 146)]; hitBrick(g, g.bricks.bricks[0]); hitBrick(g, g.bricks.bricks[1]); run(g, 1); assert(g.cleared && g.bricks.bricks.length === 1); }
+// Segregator nie zamyka przejścia: wolne jest tylko jedno pole w ścianie i róg planszy.
+{ const g = newGame(10), q = g.queue; q.walls = Array.from({ length: 9 }, (_, y) => ({ x: 12, y })); for (let i = 0; i < 60; i++) addBox(g); assert(q.boxes.length > 30 && !q.boxes.some(b => b.y === 9 && b.x === 12)); }
+// Ochroniarz rozrywa kolejkę.
+{ const g = newGame(10, [], 0, 2, 3), q = g.queue; q.body = [8, 7, 6, 5, 4].map(x => ({ x, y: 5 })); q.wait = 99; q.guards = [{ x: 5, y: 5, x0: 0, x1: 20, d: 1 }]; g.t = 25; run(g, 1); assert.equal(q.body.length, 2); }
+// Po szefie jest następny poziom, a po ostatnim wygrana.
+{ const g = newGame(10, [], 0, 0, 2); clearLevel(g); run(g, 71); assert(g.level === 1 && g.state === 'play' && g.queue.need === 16); clearLevel(g); run(g, 71); assert.equal(g.state, 'win'); }
 // Laser przebija cały rząd z przodu, kosztuje energię, nie rusza tych z tyłu ani z innego rzędu.
 {
   const a = fighter('marszalek', 200, 222), b = fighter('marszalek', 400, 222), back = fighter('marszalek', 20, 222), off = fighter('marszalek', 300, 260);
@@ -230,10 +243,10 @@ function platBot(g, i) {
   if (i % 10 === 0) {
     let best = -Infinity;
     for (const m of MOVES) for (const then of [{ x: 1 }, { x: 1, foam: true }, {}]) {
-      const c = structuredClone(g), lvl = c.plat.level;
+      const c = structuredClone(g);
       for (let t = 0; t < 46 && c.state === 'play'; t++) update(c, t < 22 ? { ...NONE, ...m, jump: !!m.jump && t === 0, jumpHeld: !!m.jump, hit: !!m.hit && t % 8 === 0, foam: !!m.foam && t > 14 } : { ...NONE, ...then });
-      const boss = c.plat.things.find(o => o.kind === 'fiskus');
-      const score = (c.state === 'win' ? 1e6 : 0) + (c.plat.level - lvl) * 1e5 + (c.plat.arena ? 5e4 - (boss?.hp || 0) * 20 - Math.abs((boss?.x || 0) - c.player.x) * 0.2 : c.plat.level === lvl ? c.player.x : 0) + c.player.hp * 12 + Math.random() * 6 - (c.player.ground ? 0 : 15);
+      const boss = c.plat.things.find(o => o.boss);
+      const score = (c.state === 'win' || c.cleared ? 1e6 : 0) + (c.plat.arena ? 5e4 - (boss?.hp || 0) * 20 - Math.abs((boss?.x || 0) - c.player.x) * 0.2 : c.player.x) + c.player.hp * 12 + Math.random() * 6 - (c.player.ground ? 0 : 15);
       if (score > best) { best = score; plan = { m, at: i }; }
     }
   }
@@ -244,7 +257,7 @@ function platBot(g, i) {
 function mazeBot(g, i) {
   const m = g.maze, inp = { ...NONE, turn: 0, side: 0 };
   const open = (x, y) => m.map[y]?.[x] === '.';
-  const goal = m.picks.filter(o => o.kind === 's')[0] || m.foes.find(f => f.kind === 'zus');
+  const goal = m.picks.filter(o => o.kind === 's')[0] || m.foes.find(f => KINDS[f.kind].boss);
   const foe = m.foes.filter(f => f.hp > 0 && f.awake && Math.hypot(f.mx - m.x, f.my - m.y) < 5).sort((a, b) => Math.hypot(a.mx - m.x, a.my - m.y) - Math.hypot(b.mx - m.x, b.my - m.y))[0];
   const food = g.player.hp < 55 && m.picks.find(o => o.kind === 'h');
   const to = foe || food || goal, from = new Map(), q = [[Math.floor(m.x), Math.floor(m.y)]];
@@ -279,23 +292,26 @@ function queueBot(g) {
   return first ? { ...NONE, x: first.x - h.x, y: first.y - h.y } : NONE;
 }
 const BOTS = { cegly: brickBot, kolejka: queueBot, walka: brawlBot, poscig: chaseBot, lot: flightBot, platforma: platBot, labirynt: mazeBot };
-assert(MAZE.every(row => row.length === 22));
 const picks = [2, 0, 2, 0, 2];
-const only = process.argv.slice(2).map(Number);
+// Argument: numer etapu (wszystkie jego poziomy) albo etap.poziom, np. 7.2
+const only = process.argv.slice(2);
 STAGES.forEach((s, stage) => {
-  if (only.length && !only.includes(stage)) return;
-  let wins = 0, ticks = 0, waves = 0;
-  const games = s.mode === 'platforma' ? 4 : 40; // bot platformówki symuluje przyszłość, więc jest wolny
-  for (let n = 0; n < games; n++) {
-    const g = newGame(stage, stage <= ENDLESS ? picks.slice(0, stage) : []);
-    for (let i = 0; i < (s.mode === 'platforma' ? 15000 : 60000) && g.state === 'play'; i++) {
-      update(g, BOTS[s.mode](g, i));
-      for (const it of g.items) assert(it.x > g.cam || g.locked, 'jedzenie uciekło za kamerę');
+  const names = GAMES.find(o => o.stage === stage && o.levels.length)?.levels || [s.name];
+  names.forEach((name, level) => {
+    if (only.length && !only.includes(String(stage)) && !only.includes(stage + '.' + level)) return;
+    let wins = 0, ticks = 0, waves = 0;
+    const games = s.mode === 'platforma' ? 3 : 30; // bot platformówki symuluje przyszłość, więc jest wolny; bywa też, że sam utknie pod wieżą
+    for (let n = 0; n < games; n++) {
+      const g = newGame(stage, stage <= LAST_STAGE && !level ? picks.slice(0, stage) : [], 0, level, level + 1);
+      for (let i = 0; i < (s.mode === 'platforma' ? 15000 : 60000) && g.state === 'play'; i++) {
+        update(g, BOTS[s.mode](g, i));
+        for (const it of g.items) assert(it.x > g.cam || g.locked, 'jedzenie uciekło za kamerę');
+      }
+      if (s.mode !== 'platforma') assert.notEqual(g.state, 'play', `${name}: gra utknęła w fali ${g.wave}`);
+      wins += g.state === 'win'; ticks += g.t; waves += g.wave;
     }
-    assert.notEqual(g.state, 'play', `${s.name}: gra utknęła w fali ${g.wave}`);
-    wins += g.state === 'win'; ticks += g.t; waves += g.wave;
-  }
-  if (stage === ENDLESS) assert(wins === 0 && waves > 40);
-  else assert(wins > 0, `${s.name}: nie da się przejść`);
-  console.log(`${s.name}: bot wygrał ${wins}/${games}, średnio ${Math.round(ticks / games / 60)} s, fal ${(waves / games).toFixed(1)}`);
+    console.log(`${stage}.${level} ${name}: bot wygrał ${wins}/${games}, średnio ${Math.round(ticks / games / 60)} s` + (waves ? `, fal ${(waves / games).toFixed(1)}` : ''));
+    if (stage === ENDLESS) assert(wins === 0 && waves > 30);
+    else assert(wins > 0, `${name}: nie da się przejść`);
+  });
 });

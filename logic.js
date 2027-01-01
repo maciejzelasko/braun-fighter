@@ -37,25 +37,25 @@ const STAGES = [
   { name: 'KOLEJKA DO OKIENKA', hint: 'ZBIERAJ NUMERKI, PROWADŹ KOLEJKĘ DO OKIENKA, LASER [K]', mode: 'kolejka' },
 ];
 const LAST_STAGE = 5, ENDLESS = 6;
-// Gry do wyboru w menu; path to adres po #/ (kampania ma jeszcze numer etapu).
+// Gry do wyboru w menu; path to adres po #/, levels to nazwy poziomów (w kampanii poziomem jest etap).
 const GAMES = [
-  { path: 'campaign', name: 'KAMPANIA' },
-  { path: 'platformer', name: 'PLATFORMÓWKA', stage: 7 },
-  { path: '3d', name: 'GABINETY 3D', stage: 8 },
-  { path: 'breakout', name: 'ZBIJANIE PODATKÓW', stage: 9 },
-  { path: 'queue', name: 'KOLEJKA DO OKIENKA', stage: 10 },
-  { path: 'endless', name: 'BIJATYKA BEZ KOŃCA', stage: ENDLESS },
-  { path: 'chase', name: 'POŚCIG', stage: 1 },
-  { path: 'flight', name: 'LOT', stage: 4 },
+  { path: 'campaign', name: 'KAMPANIA', levels: STAGES.slice(0, LAST_STAGE + 1).map(s => s.name) },
+  { path: 'platformer', name: 'PLATFORMÓWKA', stage: 7, levels: ['NOCNA ZMIANA', 'KANAŁY MINISTERSTWA', 'SZKLARNIA DYREKTYW', 'DACHY STOLICY', 'FABRYKA PRZEPISÓW', 'SKARBIEC FISKUSA'] },
+  { path: '3d', name: 'GABINETY 3D', stage: 8, levels: ['CENTRALA ZUS', 'ARCHIWUM PODATKOWE', 'MINISTERSTWO KLIMATU', 'PODZIEMIA IZBY'] },
+  { path: 'breakout', name: 'ZBIJANIE PODATKÓW', stage: 9, levels: ['PIERWSZY PIT', 'MUR Z FAKTUR', 'SZACHOWNICA', 'SKŁADKA ZUS', 'HANDEL EMISJAMI', 'PRZEPISY NIE DO RUSZENIA', 'TWIERDZA', 'SKARBIEC FISKUSA'] },
+  { path: 'queue', name: 'KOLEJKA DO OKIENKA', stage: 10, levels: ['POCZTA', 'URZĄD GMINY', 'WYDZIAŁ KOMUNIKACJI', 'URZĄD SKARBOWY', 'MINISTERSTWO KOLEJEK'] },
+  { path: 'endless', name: 'BIJATYKA BEZ KOŃCA', stage: ENDLESS, levels: [] },
+  { path: 'chase', name: 'POŚCIG', stage: 1, levels: ['KOLUMNA RZĄDOWA', 'ZUS NA KÓŁKACH', 'WALEC MARSZAŁKA'] },
+  { path: 'flight', name: 'LOT', stage: 4, levels: ['STO KONKRETÓW', 'ZIELONY ŁAD', 'FISKUS W CHMURACH'] },
 ];
-// Adres -> { game, stage } albo null (menu). Zablokowany etap kampanii cofa do najdalszego dostępnego.
+// Adres -> { game, stage, level } albo null (menu); unlocked: najdalszy dostępny poziom każdej gry. Zablokowany albo brakujący numer cofa do niego.
 function parseRoute(hash, unlocked) {
   const [path, n] = hash.replace(/^#?\/?/, '').split('/'), game = GAMES.findIndex(o => o.path === path);
   if (game < 0) return null;
-  const want = /^\d+$/.test(n || '') ? n - 1 : unlocked;
-  return { game, stage: GAMES[game].stage ?? clamp(want, 0, Math.min(unlocked, LAST_STAGE)) };
+  const level = clamp(/^\d+$/.test(n || '') ? n - 1 : unlocked[game], 0, Math.max(0, Math.min(unlocked[game], GAMES[game].levels.length - 1)));
+  return { game, stage: GAMES[game].stage ?? level, level };
 }
-const routeOf = (game, stage) => '#/' + GAMES[game].path + (GAMES[game].stage === undefined ? '/' + (stage + 1) : '');
+const routeOf = (game, level) => '#/' + GAMES[game].path + (GAMES[game].levels.length ? '/' + (level + 1) : '');
 const levelLength = s => (s.waves.length ? s.waves[s.waves.length - 1].at : 0) + W;
 // Ulepszenia wybierane po etapie; każde można brać wielokrotnie.
 const PERKS = ['gasnica', 'laser', 'pancerz', 'piana'];
@@ -111,18 +111,26 @@ function fighter(kind, x, y) {
   return { kind, x, y, z: 0, vx: 0, vz: 0, face: 1, hp, maxHp: hp, state: 'idle', t: 0, combo: 0, queued: false, cd: 40, safe: 0, flash: 0, walk: 0, variant: 0, side: 1, warp: 100, clock: 0 };
 }
 
-// picks: numery ulepszeń z PERKS wybranych po poprzednich etapach
-function newGame(stage = 0, picks = [], score = 0) {
+const MODE_INIT = { platforma: g => initPlat(g), labirynt: g => initMaze(g), cegly: g => initBricks(g), kolejka: g => initQueue(g), poscig: g => initRide(g), lot: g => initRide(g) };
+// Koniec poziomu: chwila na wybuchy, potem następny poziom albo wygrana.
+function clearLevel(g) { if (!g.cleared) { g.cleared = 70; g.events.push({ type: 'cleared' }); } }
+function nextLevel(g) {
+  const p = g.player;
+  if (g.level + 1 >= g.levels) return finish(g);
+  g.level++; g.boss = null;
+  Object.assign(p, { hp: Math.min(p.maxHp, p.hp + 40), z: 0, vx: 0, vy: 0, vz: 0, push: 0, safe: 60, flash: 0 });
+  MODE_INIT[STAGES[g.stage].mode](g);
+  g.events.push({ type: 'level' });
+}
+
+// picks: numery ulepszeń z PERKS wybranych po poprzednich etapach; level..levels: od którego poziomu i ile ich jest (kampania gra tylko pierwszy)
+function newGame(stage = 0, picks = [], score = 0, level = 0, levels = 1) {
   const s = STAGES[stage], perks = Object.fromEntries(PERKS.map((name, i) => [name, picks.filter(n => n === i).length]));
-  const g = { stage, perks, t: 0, cam: 0, wave: 0, locked: false, rest: 0, score, energy: 100, foam: 100, state: 'play', endT: 0, margin: 0, hot: 0, doused: 0,
+  const g = { stage, level, levels, cleared: 0, perks, t: 0, cam: 0, wave: 0, locked: false, rest: 0, score, energy: 100, foam: 100, state: 'play', endT: 0, margin: 0, hot: 0, doused: 0,
     player: fighter('hero', 70, 222), foes: [], items: [], shots: [], bins: (s.bins || []).map(([x, y]) => ({ x, y, fire: s.budget ? 0 : BIN_FIRE })), events: [] };
   g.player.hp = g.player.maxHp = 100 + 25 * perks.pancerz;
   if (s.budget) Object.assign(g, { budget: 100, time: s.time, nextFire: 60, nextFoe: 200, bossOut: false });
-  if (s.mode === 'platforma') initPlat(g);
-  else if (s.mode === 'labirynt') initMaze(g);
-  else if (s.mode === 'cegly') initBricks(g);
-  else if (s.mode === 'kolejka') initQueue(g);
-  else if (s.mode !== 'walka') initRide(g);
+  MODE_INIT[s.mode]?.(g);
   return g;
 }
 
@@ -431,6 +439,7 @@ function stepLevel(g) {
 function update(g, inp) {
   g.t++;
   if (g.state !== 'play') { g.endT++; return; }
+  if (g.cleared) { if (--g.cleared === 0) nextLevel(g); return; }
   if (g.hot) { g.foam = 100; if (--g.hot === 0) g.events.push({ type: 'suitoff' }); }
   if (g.plat) return stepPlat(g, inp);
   if (g.maze) return stepMaze(g, inp);

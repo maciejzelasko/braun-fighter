@@ -9,11 +9,19 @@ const THINGS = {
   koperta: { w: 20, h: 14, dmg: 7, hp: 6, score: 30 },
   dron: { w: 28, h: 16, dmg: 10, hp: 18, score: 80 },
   kula: { w: 9, h: 9, dmg: 7, hp: 1, score: 0 },
+  rolka: { w: 18, h: 18, dmg: 10, hp: 6, score: 50, bounce: true },
+  smog: { w: 46, h: 28, dmg: 12, hp: 30, score: 150 },
   wiatrak: { w: 14, h: 120, dmg: 15 },
   kielbasa: { w: 26, h: 20, heal: 25 },
   bateria: { w: 20, h: 22, charge: 40 },
   grochowka: { w: 26, h: 20, heal: 25, soup: true },
 };
+// Szefowie kolejnych poziomów.
+const RIDE_BOSS = {
+  poscig: [{ kind: 'limuzyna', w: 120, h: 46, hp: 240 }, { kind: 'zus', w: 84, h: 112, hp: 200 }, { kind: 'marszalek', w: 90, h: 120, hp: 300 }],
+  lot: [{ kind: 'konkrety', w: 92, h: 116, hp: 100 }, { kind: 'zielony', w: 78, h: 110, hp: 110 }, { kind: 'fiskus', w: 76, h: 120, hp: 130 }],
+};
+const rideLen = g => g.level ? 2400 : RIDE_LEN;
 const EYE_FLY = { x: 34, y: -26 };
 
 function initRide(g) {
@@ -49,14 +57,16 @@ function hitThing(g, o, dmg) {
 function hitRideBoss(g, dmg) {
   const b = g.ride.boss;
   if (!b || b.hp <= 0 || b.t < 60) return;
+  if (b.kind === 'zus' && !b.variant) { dmg *= 0.25; g.events.push({ type: 'clank', x: b.x, y: b.y }); }
   b.hp = Math.max(0, b.hp - dmg); b.flash = 5;
   g.events.push({ type: 'bosshit', x: b.x - 30, y: b.y - b.h / 2 });
-  if (b.hp === 0) { g.score += 1500; g.events.push({ type: 'boom', x: b.x, y: b.y }); finish(g); }
+  if (b.hp === 0) { g.score += 1500; g.events.push({ type: 'boom', x: b.x, y: b.y }); clearLevel(g); }
 }
 
 function spawnChase(g, k) {
-  const r = Math.random(), speed = -(4 + k * 1.4);
-  if (r < 0.32) addThing(g, 'pacholek', W + 30, GROUND, speed);
+  const r = Math.random(), speed = -(4 + k * 1.4 + g.level * 0.3);
+  if (g.level && Math.random() < 0.3) addThing(g, 'rolka', W + 30, GROUND, speed, -3);
+  else   if (r < 0.32) addThing(g, 'pacholek', W + 30, GROUND, speed);
   else if (r < 0.52) addThing(g, 'barierka', W + 30, GROUND, speed);
   else if (r < 0.74) addThing(g, 'skuter', W + 30, GROUND, speed - 0.5);
   else if (r < 0.88) addThing(g, 'teczka', W + 30, GROUND - 114, speed - 1); // nad głową: nie skacz
@@ -66,11 +76,12 @@ function spawnChase(g, k) {
 
 function spawnFlight(g, k) {
   const r = Math.random(), y = 70 + Math.random() * 140;
-  if (r < 0.42) for (let i = 0; i < 5; i++) addThing(g, 'koperta', W + 20 + i * 24, y, -2.4 - k, 0, { wave: y });
+  if (g.level && Math.random() < 0.3) addThing(g, 'smog', W + 30, y, -1.4 - g.level * 0.2);
+  else   if (r < 0.42) for (let i = 0; i < 5; i++) addThing(g, 'koperta', W + 20 + i * 24, y, -2.4 - k, 0, { wave: y });
   else if (r < 0.68) addThing(g, 'dron', W + 20, y, -1.5);
   else if (r < 0.84) addThing(g, 'wiatrak', W + 40, 262, -2, 0, { h: 90 + Math.random() * 60 });
   else addThing(g, r < 0.93 ? 'kielbasa' : 'bateria', W + 20, y, -2);
-  g.ride.next = 88 - k * 30;
+  g.ride.next = 88 - k * 30 - g.level * 6;
 }
 
 function aimed(g, x, y, speed, spread = 0) {
@@ -80,13 +91,14 @@ function aimed(g, x, y, speed, spread = 0) {
 
 // Kolumna rządowa: rzuca teczkami (odbij!) i pachołkami, co jakiś czas cofa na gracza.
 function stepLimo(g, b) {
-  const c = b.t % 480;
+  const c = b.t % 480, every = 68 - g.level * 8;
+  if (b.kind === 'zus') { const open = b.t % 300 < 190 ? 1 : 0; if (open !== b.variant) { b.variant = open; g.events.push({ type: 'lock', open, x: b.x, y: b.y }); } }
   if (b.t < 60) { b.x -= 2.4; return; }
   const target = c >= 400 && c < 450 ? 185 : 405;
   b.warn = c >= 350 && c < 400;
   b.x += clamp(target - b.x, -7, 3);
-  if (c < 340 && c % 68 === 30) {
-    if (Math.floor(b.t / 68) % 3 === 2) addThing(g, 'pacholek', b.x - 50, GROUND, -4.6);
+  if (c < 340 && c % every === 30) {
+    if (Math.floor(b.t / every) % 3 === 2) { if (g.level) addThing(g, 'rolka', b.x - 50, GROUND, -4.4, -3); else addThing(g, 'pacholek', b.x - 50, GROUND, -4.6); }
     else addThing(g, 'teczka', b.x - 50, GROUND - 34, -4.2);
   }
 }
@@ -104,8 +116,28 @@ function stepPromises(g, b) {
   } else if (b.t % 100 === 50) aimed(g, x, y, 3);
 }
 
+// Zielony Ład w locie: wachlarz kolców i deszcz z góry.
+function stepGreen(g, b) {
+  if (b.t < 60) { b.x -= 2; return; }
+  b.y = 190 + Math.sin(b.t / 60) * 30;
+  if (b.t % 110 === 0) for (const s of [-0.4, -0.13, 0.13, 0.4]) aimed(g, b.x - 36, b.y - 70, 2.3, s);
+  if (b.t % (b.hp < b.maxHp / 2 ? 38 : 60) === 0) addThing(g, 'kula', 40 + Math.random() * 280, 50, 0, 1.9);
+  if (b.t % 260 === 130) addThing(g, 'wiatrak', W + 40, 262, -2, 0, { h: 90 + Math.random() * 40 });
+}
+// Fiskus w chmurach: spirala pocisków, drony i szarża na wysokości gracza.
+function stepTaxman(g, b) {
+  if (b.t < 60) { b.x -= 2; return; }
+  const c = b.t % 520;
+  b.warn = c > 360 && c < 410;
+  if (c < 410) { b.x += clamp(420 - b.x, -3, 3); b.y += clamp((b.warn ? g.player.y + b.h / 2 : 190 + Math.sin(b.t / 50) * 40) - b.y, -2, 2); }
+  else b.x += clamp((c < 455 ? 230 : 420) - b.x, -6, 4);
+  if (c < 340 && b.t % (b.hp < b.maxHp / 2 ? 11 : 16) === 0) { const a = Math.PI + Math.sin(b.t / 37) * 1.2; addThing(g, 'kula', b.x - 36, b.y - b.h / 2, Math.cos(a) * 2.4, Math.sin(a) * 2.4); }
+  if (c === 200) addThing(g, 'dron', W + 20, 70 + Math.random() * 120, -1.5);
+}
+const RIDE_STEP = { konkrety: stepPromises, zielony: stepGreen, fiskus: stepTaxman };
+
 function stepRide(g, inp) {
-  const p = g.player, r = g.ride, k = Math.min(1, r.t / RIDE_LEN);
+  const p = g.player, r = g.ride, k = Math.min(1, r.t / rideLen(g));
   r.t++; p.t++;
   r.dist += r.boss ? 5 : 4 + k * 1.4;
   p.safe = Math.max(0, p.safe - 1); p.flash = Math.max(0, p.flash - 1);
@@ -149,21 +181,23 @@ function stepRide(g, inp) {
   // świat
   if (b) {
     b.t++; b.flash = Math.max(0, b.flash - 1);
-    (r.fly ? stepPromises : stepLimo)(g, b);
+    (RIDE_STEP[b.kind] || stepLimo)(g, b);
     if (b.t >= 60 && touches(box, b)) hurtRider(g, 16);
     if (b.t % 420 === 0) addThing(g, b.t % 840 ? 'bateria' : 'kielbasa', W + 20, r.fly ? 150 : GROUND - 40, -3);
-  } else if (r.t > RIDE_LEN) {
+  } else if (r.t > rideLen(g)) {
     if (!r.objs.length) {
-      r.boss = r.fly ? { kind: 'konkrety', x: W + 60, y: 190, w: 92, h: 116, hp: 100, maxHp: 100, t: 0, flash: 0 }
-        : { kind: 'limuzyna', x: W + 90, y: GROUND, w: 120, h: 46, hp: 240, maxHp: 240, t: 0, flash: 0 };
+      const boss = RIDE_BOSS[STAGES[g.stage].mode][g.level];
+      r.boss = { ...boss, maxHp: boss.hp, x: W + (r.fly ? 60 : 90), y: r.fly ? 190 : GROUND, t: 0, flash: 0, variant: 1 };
       g.events.push({ type: 'boss', kind: r.boss.kind });
     }
   } else if (--r.next <= 0) (r.fly ? spawnFlight : spawnChase)(g, k);
 
-  if (b ? b.t % 900 === 300 : r.t < RIDE_LEN - 200 && r.t % 1200 === 600) addThing(g, 'grochowka', W + 30, r.fly ? 140 : GROUND - 20, -3);
+  if (b ? b.t % 900 === 300 : r.t < rideLen(g) - 200 && r.t % 1200 === 600) addThing(g, 'grochowka', W + 30, r.fly ? 140 : GROUND - 20, -3);
 
   for (const o of r.objs) {
     o.t++; o.x += o.vx; o.y += o.vy;
+    if (o.bounce) { o.vy += 0.22; if (o.y >= GROUND) { o.y = GROUND; o.vy = -3.4; } }
+    if (o.kind === 'smog') o.y += clamp(g.player.y + 14 - o.y, -0.5, 0.5);
     if (o.wave) o.y = o.wave + Math.sin(o.x / 38) * 30;
     if (o.kind === 'dron' && o.t % 90 === 50) aimed(g, o.x, o.y, 2.4);
     if (o.back) { if (b && o.x > b.x - 40) { o.dead = true; hitRideBoss(g, 16 * meleeMul(g)); } continue; }

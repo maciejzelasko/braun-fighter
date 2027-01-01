@@ -28,11 +28,41 @@ const MAZE = [
   '#....................#',
   '########W###P###W#####',
 ];
-const MAZE_FOES = { e: 'eurokrata', k: 'ksef', t: 'ets', c: 'komisarz', z: 'zus' };
+// Piętra: pierwsze ręczne, kolejne z ziarna (zawsze takie same). Szef czeka w sali za drzwiami X.
+const FLOORS = [
+  { map: MAZE },
+  { seed: 11, foes: 'eekkkppl', boss: 'f' },
+  { seed: 23, foes: 'ccctttllkp', boss: 'y' },
+  { seed: 37, foes: 'iiiippllkkct', boss: 'm' },
+];
+function buildFloor({ map, seed, foes, boss }) {
+  if (map) return map;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, int = n => Math.floor(rnd() * n);
+  const w = 21, h = 19, m = Array.from({ length: h }, () => Array(w).fill('#')), stack = [[1, 1]];
+  m[1][1] = '.';
+  while (stack.length) { // korytarze: przeszukiwanie w głąb po nieparzystych polach
+    const [x, y] = stack.at(-1), next = [[2, 0], [-2, 0], [0, 2], [0, -2]].filter(([a, b]) => m[y + b]?.[x + a] === '#' && x + a > 0 && x + a < w - 1);
+    if (!next.length) { stack.pop(); continue; }
+    const [a, b] = next[int(next.length)];
+    m[y + b / 2][x + a / 2] = m[y + b][x + a] = '.'; stack.push([x + a, y + b]);
+  }
+  for (let i = 0; i < 70; i++) { const x = 1 + int(w - 2), y = 1 + int(h - 2); if ((x + y) % 2) m[y][x] = '.'; } // pętle, żeby dało się obejść wroga
+  for (let i = 0; i < 4; i++) { const x = 3 + int(7) * 2, y = 3 + int(6) * 2; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) m[y + b][x + a] = '.'; }
+  const put = (ch, far) => { for (;;) { const x = 1 + int(w - 2), y = 1 + int(h - 2); if (m[y][x] === '.' && x + y > far) { m[y][x] = ch; return; } } };
+  m[1][1] = 'S'; m[1][w - 2] = m[h - 2][1] = m[h - 2][w - 2] = 's';
+  for (const ch of foes) put(ch, 9);
+  for (const ch of 'hhbbg') put(ch, 6);
+  m.forEach(row => row.forEach((ch, x) => { if (ch === '#' && rnd() < 0.14) row[x] = rnd() < 0.5 ? 'W' : 'P'; }));
+  m[h - 1][9] = 'X'; // pole nad drzwiami jest nieparzyste, więc zawsze wolne
+  const room = ['.'.repeat(w - 2), '.'.repeat(9) + boss + '.'.repeat(w - 12), '.h' + '.'.repeat(w - 6) + 'b.', 'g' + '.'.repeat(w - 3)];
+  return [...m.map(r => r.join('')), ...room.map(r => '#' + r + '#'), '###W###P###W###P#####'];
+}
+const MAZE_FAN = { zus: [-0.25, 0, 0.25], fiskus: [0, 1, 2, 3, 4, 5, 6, 7].map(i => i * Math.PI / 4), zielony: [-0.5, -0.25, 0, 0.25, 0.5], marszalek: [-0.12, 0.12] }; // rozrzut strzałów szefa
+const MAZE_FOES = { p: 'posel', i: 'sledczy', l: 'lad', f: 'fiskus', y: 'zielony', m: 'marszalek', e: 'eurokrata', k: 'ksef', t: 'ets', c: 'komisarz', z: 'zus' };
 const STAMPS = 3;
 
 function initMaze(g) {
-  const m = { map: MAZE.map(r => [...r]), x: 1.5, y: 1.5, a: 0.3, foes: [], picks: [], shots: [], stamps: 0, swing: 0, beam: 0, bob: 0, foaming: false };
+  const m = { map: buildFloor(FLOORS[g.level]).map(r => [...r]), x: 1.5, y: 1.5, a: 0.3, foes: [], picks: [], shots: [], stamps: 0, swing: 0, beam: 0, bob: 0, foaming: false };
   m.map.forEach((row, y) => row.forEach((ch, x) => {
     const at = { mx: x + 0.5, my: y + 0.5 };
     if (ch === 'S') Object.assign(m, { x: at.mx, y: at.my });
@@ -41,6 +71,8 @@ function initMaze(g) {
     else return;
     row[x] = '.';
   }));
+  for (const f of m.foes) f.hp = f.maxHp = Math.min(f.hp, 280);
+  m.a = m.map[1][2] === '.' ? 0.2 : Math.PI / 2; // twarzą do korytarza
   g.maze = m;
 }
 const wallAt = (m, x, y) => m.map[Math.floor(y)]?.[Math.floor(x)] !== '.';
@@ -93,22 +125,27 @@ function hitMazeFoe(g, f, dmg, laser) {
   if (f.hp === 0) {
     setState(f, 'down'); g.score += KINDS[f.kind].score;
     g.events.push({ type: 'quip', kind: f.kind, x: W / 2, y: 215 });
-    if (f.kind === 'zus') { g.events.push({ type: 'boom', x: W / 2, y: 190 }); finish(g); }
+    if (KINDS[f.kind].boss) { g.events.push({ type: 'boom', x: W / 2, y: 190 }); clearLevel(g); }
   } else if (!KINDS[f.kind].armor) setState(f, 'hurt');
 }
 
 function stepMazeFoe(g, f) {
-  const m = g.maze, k = KINDS[f.kind], boss = f.kind === 'zus';
+  const m = g.maze, k = KINDS[f.kind], boss = !!k.boss;
   f.t++; f.flash = Math.max(0, f.flash - 1); f.cd--;
   if (f.hp <= 0) return;
-  if (boss) { f.clock++; f.variant = f.clock % LOCK_CYCLE >= LOCK_SHUT ? 1 : 0; }
+  if (f.kind === 'zielony') f.hp = Math.min(f.maxHp, f.hp + 0.05);
+  if (f.kind === 'marszalek' && f.hp < f.maxHp / 2 && !f.called) { // wzywa posiłki
+    f.called = true;
+    for (const d of [-1, 1]) m.foes.push(Object.assign(fighter('eurokrata', 0, 0), { mx: 10.5 + d * 6, my: m.map.length - 2.5, awake: true }));
+  }
+  if (f.kind === 'zus') { f.clock++; f.variant = f.clock % LOCK_CYCLE >= LOCK_SHUT ? 1 : 0; }
   if (f.state === 'foamed') { if (f.t > k.blind) setState(f, 'idle'); return; }
   if (f.state === 'hurt') { if (f.t > 16) setState(f, 'idle'); return; }
   const dx = m.x - f.mx, dy = m.y - f.my, d = Math.hypot(dx, dy), see = d < 11 && sees(m, f);
-  if (see) { if (!f.awake && boss) { g.boss = f; g.events.push({ type: 'boss', kind: 'zus' }); } f.awake = true; f.lastX = m.x; f.lastY = m.y; }
+  if (see) { if (!f.awake && boss) { g.boss = f; g.events.push({ type: 'boss', kind: f.kind }); } f.awake = true; f.lastX = m.x; f.lastY = m.y; }
   if (f.state === 'attack') {
     if (f.t === k.windup) {
-      if (f.ranged) for (const a of boss ? [-0.25, 0, 0.25] : [0]) {
+      if (f.ranged) for (const a of MAZE_FAN[f.kind] || [0]) {
         const b = Math.atan2(dy, dx) + a; m.shots.push({ mx: f.mx, my: f.my, vx: Math.cos(b) * 0.07, vy: Math.sin(b) * 0.07, t: 0, dmg: k.dmg });
       } else if (d < 1.5 && see) hurtMaze(g, k.dmg, f);
     }
