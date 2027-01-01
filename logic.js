@@ -50,13 +50,20 @@ const STAGES = [
       { at: 980, foes: ['komisarz', 'lad', 'ets', 'agitator', 'agitator', 'granatnik'] },
       { at: 1440, foes: ['spinelli', 'eurokrata', 'eurokrata'] },
     ] },
+  { name: 'WITTENBERGA', hint: 'ROZBIJ DRZWI Z TEZAMI: DOPÓKI STOJĄ, LUTER ZDROWIEJE', mode: 'walka', scene: 'wittenberga',
+    bins: [[340, 200], [780, 206], [1220, 198]], waves: [
+      { at: 60, foes: ['rys', 'agitator', 'posel', 'rys'] },
+      { at: 520, foes: ['ksef', 'granatnik', 'komisarz', 'rys', 'ets'] },
+      { at: 980, foes: ['sledczy', 'sledczy', 'sledczy', 'lad', 'rys'] },
+      { at: 1440, foes: ['luter', 'agitator', 'rys'] },
+    ] },
 ];
-const ENDLESS = 6, CAMPAIGN = [0, 1, 2, 3, 4, 5, 11, 12]; // etapy kampanii po kolei
+const ENDLESS = 6, CAMPAIGN = [0, 1, 2, 3, 4, 5, 11, 12, 13]; // etapy kampanii po kolei
 // Gry do wyboru w menu; path to adres po #/, levels to nazwy poziomów (w kampanii poziomem jest etap).
 const GAMES = [
   { path: 'campaign', name: 'KAMPANIA', par: 120, levels: CAMPAIGN.map(i => STAGES[i].name) },
   { path: 'platformer', name: 'PLATFORMÓWKA', stage: 7, par: 80, levels: ['NOCNA ZMIANA', 'KANAŁY MINISTERSTWA', 'SZKLARNIA DYREKTYW', 'DACHY STOLICY', 'FABRYKA PRZEPISÓW', 'SKARBIEC FISKUSA', 'BARYKADA TROCKIEGO', 'MOST VENTOTENE'] },
-  { path: '3d', name: 'GABINETY 3D', stage: 8, par: 110, levels: ['CENTRALA ZUS', 'ARCHIWUM PODATKOWE', 'MINISTERSTWO KLIMATU', 'PODZIEMIA IZBY', 'MAUZOLEUM', 'BIBLIOTEKA MARKSA'] },
+  { path: '3d', name: 'GABINETY 3D', stage: 8, par: 110, levels: ['CENTRALA ZUS', 'ARCHIWUM PODATKOWE', 'MINISTERSTWO KLIMATU', 'PODZIEMIA IZBY', 'MAUZOLEUM', 'BIBLIOTEKA MARKSA', 'WITTENBERGA'] },
   { path: 'breakout', name: 'ZBIJANIE PODATKÓW', stage: 9, par: 150, levels: ['PIERWSZY PIT', 'MUR Z FAKTUR', 'SZACHOWNICA', 'SKŁADKA ZUS', 'HANDEL EMISJAMI', 'PRZEPISY NIE DO RUSZENIA', 'TWIERDZA', 'SKARBIEC FISKUSA', 'PLAN PIĘCIOLETNI', 'KAPITAŁ'] },
   { path: 'queue', name: 'KOLEJKA DO OKIENKA', stage: 10, par: 70, levels: ['POCZTA', 'URZĄD GMINY', 'WYDZIAŁ KOMUNIKACJI', 'URZĄD SKARBOWY', 'MINISTERSTWO KOLEJEK', 'KOLEJKA PO WSZYSTKO', 'BIURO POLITYCZNE'] },
   { path: 'endless', name: 'BIJATYKA BEZ KOŃCA', stage: ENDLESS, levels: [] },
@@ -103,6 +110,8 @@ const KINDS = {
   lenin: { boss: true, hp: 200, speed: 0.6, dmg: 15, reach: 62, windup: 30, score: 3000, armor: true, eager: true, blind: 12 },
   trocki: { boss: true, hp: 170, speed: 0.9, dmg: 11, reach: 56, windup: 24, score: 2500, armor: true, eager: true, blind: 25 },
   spinelli: { boss: true, hp: 210, speed: 0.7, dmg: 13, reach: 60, windup: 28, score: 3000, armor: true, eager: true, blind: 25 },
+  luter: { boss: true, hp: 240, speed: 0.7, dmg: 12, reach: 60, windup: 28, score: 3000, armor: true, eager: true, blind: 25 },
+  drzwi: { hp: 32, speed: 0, dmg: 0, reach: 0, windup: 1, score: 95, armor: true, blind: 20 }, // stoją, dopóki ktoś ich nie rozbije
   marszalek: { boss: true, hp: 230, speed: 0.7, dmg: 16, reach: 64, windup: 30, score: 1000, armor: true, blind: 25 },
 };
 // Trzy ciosy gaśnicą; ostatni przewraca.
@@ -375,6 +384,15 @@ function stepBoss(g, f) {
     if (g.t % 620 === 0 && g.foes.length < 4) for (const i of [0, 1]) spawn(g, 'agitator', i);
   }
   if (f.kind === 'spinelli' && f.clock % 700 === 0 && g.foes.length < 3) for (const i of [0, 1]) spawn(g, 'eurokrata', i);
+  if (f.kind === 'luter') { // przybija tezy do drzwi; każde stojące drzwi go leczą
+    const doors = g.foes.filter(o => o.kind === 'drzwi' && o.hp > 0).length;
+    f.hp = Math.min(f.maxHp, f.hp + doors * 0.05);
+    if (f.clock % 420 === 90 && doors < 2) {
+      g.foes.push(Object.assign(fighter('drzwi', clamp(f.x - f.face * 46, g.cam + 40, g.cam + W - 40), f.y), { face: f.face }));
+      g.events.push({ type: 'nail', n: ++f.theses || (f.theses = 1), x: f.x, y: f.y });
+    }
+    if (f.clock % 200 === 150 && idle) { for (const d of [-26, 0, 26]) g.shots.push({ x: f.x + f.face * 24, y: f.y + d, vx: f.face * 2.8, paper: true }); g.events.push({ type: 'whoosh' }); }
+  }
   if (f.kind === 'zielony') f.hp = Math.min(f.maxHp, f.hp + 0.1);
   if (f.kind === 'fiskus') {
     if (f.state === 'stomp') {
@@ -391,6 +409,12 @@ function stepBoss(g, f) {
 }
 
 function stepFoe(g, f, i) {
+  if (f.kind === 'drzwi') { // bez Lutra padają same
+    f.t++; f.flash = Math.max(0, f.flash - 1);
+    if (f.hp > 0 && !g.foes.some(o => o.kind === 'luter' && o.hp > 0)) { f.hp = 0; setState(f, 'down'); }
+    else if (f.hp > 0 && f.state !== 'idle' && f.t > 20) setState(f, 'idle');
+    return;
+  }
   const p = g.player, k = stats(f);
   if (!stunned(g, f) && !(k.boss && stepBoss(g, f))) {
     const dx = p.x - f.x, dy = p.y - f.y;
@@ -446,7 +470,7 @@ function spawn(g, kind, i) {
 function endlessWave(n) {
   const pool = ['eurokrata', 'agitator', 'komisarz', 'posel', 'granatnik', 'rys', 'ksef', 'ets', 'lad', 'sledczy'].slice(0, 2 + n);
   const foes = Array.from({ length: Math.min(8, 3 + Math.floor(n / 2)) }, () => pool[Math.floor(Math.random() * pool.length)]);
-  if (n % 5 === 4) foes.splice(0, 3, ['marszalek', 'zus', 'marks', 'zielony', 'trocki', 'fiskus', 'lenin', 'spinelli'][Math.floor(n / 5) % 8]);
+  if (n % 5 === 4) foes.splice(0, 3, ['marszalek', 'zus', 'marks', 'zielony', 'trocki', 'fiskus', 'lenin', 'spinelli', 'luter'][Math.floor(n / 5) % 9]);
   return { at: 0, foes };
 }
 

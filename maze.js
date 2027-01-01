@@ -37,6 +37,7 @@ const FLOORS = [
   { seed: 37, foes: 'iiiippjjkkct', boss: 'm' },
   { seed: 41, foes: 'aaaaaakkpl', boss: 'n' },
   { seed: 59, foes: 'aaaaiiccllpt', boss: 'r' },
+  { seed: 73, foes: 'jjjjaappkklt', boss: 'u' },
 ];
 function buildFloor({ map, seed, foes, boss }) {
   if (map) return map;
@@ -60,8 +61,8 @@ function buildFloor({ map, seed, foes, boss }) {
   const room = ['.'.repeat(w - 2), '.'.repeat(9) + boss + '.'.repeat(w - 12), '.h' + '.'.repeat(w - 6) + 'b.', 'g' + '.'.repeat(w - 3)];
   return [...m.map(r => r.join('')), ...room.map(r => '#' + r + '#'), '###W###P###W###P#####'];
 }
-const MAZE_FAN = { zus: [-0.25, 0, 0.25], fiskus: [0, 1, 2, 3, 4, 5, 6, 7].map(i => i * Math.PI / 4), zielony: [-0.5, -0.25, 0, 0.25, 0.5], marszalek: [-0.12, 0.12], lenin: [-0.3, 0, 0.3], marks: [-0.1, 0.1] }; // rozrzut strzałów szefa
-const MAZE_FOES = { j: 'rys', a: 'agitator', n: 'lenin', r: 'marks', p: 'posel', i: 'sledczy', l: 'lad', f: 'fiskus', y: 'zielony', m: 'marszalek', e: 'eurokrata', k: 'ksef', t: 'ets', c: 'komisarz', z: 'zus' };
+const MAZE_FAN = { zus: [-0.25, 0, 0.25], fiskus: [0, 1, 2, 3, 4, 5, 6, 7].map(i => i * Math.PI / 4), zielony: [-0.5, -0.25, 0, 0.25, 0.5], marszalek: [-0.12, 0.12], lenin: [-0.3, 0, 0.3], marks: [-0.1, 0.1], luter: [-0.22, 0, 0.22] }; // rozrzut strzałów szefa
+const MAZE_FOES = { u: 'luter', j: 'rys', a: 'agitator', n: 'lenin', r: 'marks', p: 'posel', i: 'sledczy', l: 'lad', f: 'fiskus', y: 'zielony', m: 'marszalek', e: 'eurokrata', k: 'ksef', t: 'ets', c: 'komisarz', z: 'zus' };
 const STAMPS = 3;
 
 function initMaze(g) {

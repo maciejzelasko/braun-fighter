@@ -14,6 +14,7 @@ const LOOKS = {
   lenin: { leg: 25, torso: 38, arm: 18, wide: 25, limb: 11, coat: '#3c342c', coat2: '#6c5c4c', pants: '#2c2824', pants2: '#4c443c', shoe: '#14121a', skin: '#dca07c', tie: '#4c5c8c', beard: 'goatee', beardCol: '#8c5028', boss: true, sash: false, weapon: 'czapka' },
   trocki: { leg: 25, torso: 37, arm: 18, wide: 24, limb: 10, coat: '#50301c', coat2: '#8c5c38', pants: '#3c4030', pants2: '#5c6048', shoe: '#14121a', skin: '#dca07c', tie: '#34383c', hair: '#30261f', tall: true, beard: 'goatee', beardCol: '#30261f', glasses: true, boss: true, sash: false, weapon: 'megafon' },
   spinelli: { leg: 26, torso: 39, arm: 18, wide: 25, limb: 11, coat: '#24489c', coat2: '#5c84dc', pants: '#1c2c5c', pants2: '#34488c', shoe: '#14121a', skin: '#e0a880', tie: '#f4c820', hair: '#d0ccc4', beard: 'full', boss: true, sash: false, weapon: 'zwoj' },
+  luter: { leg: 25, torso: 39, arm: 18, wide: 28, limb: 11, coat: '#24222a', coat2: '#4c4854', pants: '#1c1a20', pants2: '#38343e', shoe: '#14121a', skin: '#e0a07c', tie: '#eceaf2', hair: '#4c3020', robe: true, beret: true, boss: true, sash: false, weapon: 'mlotek' },
   marszalek: { leg: 27, torso: 43, arm: 20, wide: 31, limb: 13, coat: '#5e1c34', coat2: '#a03c5c', pants: '#2a2a2e', pants2: '#48484e', shoe: '#14121a', skin: '#dc9468', tie: '#f2c230', wig: true, boss: true, weapon: 'laska' },
 };
 
@@ -118,6 +119,7 @@ function drawBody(c, L, p) {
   const nozzle = arm(p.arm2, 0.5, true);
   leg(p.back, -3, true);
   leg(p.front, 3, false);
+  if (L.robe) { const s = (p.front[0] - p.back[0]) * 5; poly([at(-1.15, 0.2), at(1.1, 0.2), [hip[0] + 17 + s, FY - 9], [hip[0] - 18 - s, FY - 9]], L.coat); line([[hip[0] + 3, hip[1]], [hip[0] + 5 + s / 2, FY - 12]], 1.5, L.coat2); } // toga do ziemi
   poly([at(-0.9, 1), at(0.8, 1), at(1.1, 0.5), at(1.05, -0.25), at(-1.15, -0.3), at(-1.1, 0.5)], L.coat);
   poly([at(0.05, 1), at(0.85, 1), at(0.95, 0.75), at(0.75, 0.3)], '#eceaf2');
   poly([at(0.4, 1), at(0.7, 1), at(0.85, 0.55), at(0.72, 0.3), at(0.55, 0.55)], L.tie);
@@ -152,6 +154,7 @@ function drawBody(c, L, p) {
       else { r(3, -11, 11, 3, col); r(5, -4, 9, 5, col); r(7, 0, 6, 4, col); }
     }
     if (L.hat) { r(-10, -36, 19, 11, L.hat); r(-16, -27, 32, 4, L.hat); r(-10, -29, 19, 2, '#111'); r(9, -8, 6, 3, '#4a2a1c'); }
+    if (L.beret) { r(-17, -37, 33, 9, '#1c1a20'); r(-13, -41, 24, 6, '#1c1a20'); r(-13, -40, 20, 2, '#4c4854'); r(-15, -28, 7, 16, L.hair); }
     if (L.glasses) { r(3, -18, 9, 7, '#111'); r(4, -17, 7, 5, '#a8d8f0'); r(7, -16, 2, 3, '#111'); r(-4, -17, 7, 1, '#111'); }
     if (L.wig) { // peruka z lokami
       r(-15, -36, 27, 9, '#e8e4d8'); r(-17, -30, 13, 28, '#e8e4d8');
@@ -180,6 +183,8 @@ function drawBody(c, L, p) {
       c.fillStyle = '#b8e4f4'; c.beginPath(); c.arc(0, 22, 7, 0, 7); c.fill(); r(-4, 18, 3, 4, '#fff');
     } else if (L.weapon === 'ksiega') {
       r(-9, -1, 19, 24, '#8c1018'); r(-9, -1, 4, 24, '#5c0810'); r(8, 1, 3, 20, '#f0ece0'); r(-2, 5, 8, 2, '#f2c230'); r(-2, 9, 8, 2, '#f2c230');
+    } else if (L.weapon === 'mlotek') {
+      line([[0, -6], [0, 26]], 4, '#a8743c'); r(-10, 22, 20, 10, '#70747c'); r(-10, 22, 20, 3, '#b0b4bc'); r(8, 21, 4, 12, '#50545c');
     } else if (L.weapon === 'czapka') {
       r(-9, 2, 19, 8, L.coat); r(-9, 2, 19, 2, L.coat2); r(8, 7, 7, 3, L.shoe);
     } else if (L.weapon === 'megafon') {
@@ -326,6 +331,11 @@ const MONSTERS = {
     ball(x + 7, y + 7, 6, '#fff4e0'); r(x + 7, y + 3, 5, 3, '#a03c3c');
     if (v) { r(x + 2, y + 8, 11, hit ? 7 : 4, '#601018'); r(x + 3, y + 8, 2, 4, '#fff'); r(x + 10, y + 8, 2, 4, '#fff'); for (let i = 0; i < 3; i++) ball(x - 15 - i * 5, y + 5 - i * 2, 7, i % 2 ? shade : wool); }
     else { r(x + 4, y + 9, 7, 1, '#601018'); for (const [a, b] of [[-12, 2], [-12, -6], [-7, -12], [1, -13], [8, -11]]) ball(x + a, y + b, 6, wool); r(x - 21, y - 6, 11, 6, shade); r(x - 20, y - 5, 8, 3, '#e8a8a0'); } // kaptur z owczym uchem
+  },
+  drzwi(c, r, ball) { // kościelne drzwi z tezami
+    ball(0, -66, 25, '#4c5864'); r(-25, -66, 50, 66, '#4c5864'); ball(0, -65, 20, '#8c5830'); r(-20, -65, 40, 65, '#8c5830');
+    for (const x of [-11, -1, 9]) r(x, -82, 2, 82, '#5c3818'); for (const y of [-62, -14]) r(-20, y, 40, 4, '#30343c'); ball(15, -34, 3, '#f2c230');
+    r(-13, -56, 25, 34, '#f4ecd0'); r(-2, -57, 4, 4, '#30343c'); for (let y = -49; y < -25; y += 4) r(-10, y, 19 - (y % 3) * -3, 1, '#706850');
   },
   granatnik(c, r, ball, hit, v, pose) {
     const k = Math.round(pose.front[0] * 8);

@@ -146,6 +146,14 @@ for (const jump of [false, true]) {
   assert.equal(f.variant, 1); assert.equal(g.player.hp, jump ? 100 : 90);
 }
 { const f = fighter('rys', 120, 222), g = arena(f); update(g, { ...NONE, hit: true }); run(g, 12); assert.equal(f.variant, 1); }
+// Luter: przybija drzwi z tezami, które go leczą; bez niego padają same.
+{
+  const f = fighter('luter', 400, 222), g = arena(f); g.player.safe = 9999; f.hp = 100;
+  run(g, 95); const door = g.foes.find(o => o.kind === 'drzwi'); assert(door);
+  const hp = f.hp; run(g, 60); assert(f.hp > hp + 2);
+  door.hp = 0; door.t = 0; const now = f.hp; run(g, 60); assert.equal(f.hp, now);
+  run(g, 420); assert(g.foes.some(o => o.kind === 'drzwi' && o.hp > 0)); f.hp = 0; f.state = 'down'; run(g, 90); assert(!g.foes.some(o => o.kind === 'drzwi'));
+}
 // Granatnik: wybuch rani gracza i wrogów obok, skok ratuje, piana przerywa odliczanie.
 for (const save of ['nic', 'skok', 'piana']) {
   const f = fighter('granatnik', 100, 222), o = fighter('marszalek', 140, 230), g = arena(f, o);

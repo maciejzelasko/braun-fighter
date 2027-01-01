@@ -77,7 +77,7 @@ function drawCritter(o, x, y) {
 // --- 3D ---
 const COLS = 2, FOV = 0.66, SPAN = 140; // szerokość paska ekranu, płaszczyzna rzutu, piksele postaci na jedno pole
 // barwa piętra: nakładka na ściany i kolor mroku
-const FLOOR_TINT = [[null, '10,8,16'], ['#a0283840', '26,6,10'], ['#28a04848', '4,22,10'], ['#5038a048', '12,8,34'], ['#c0181850', '34,4,6'], ['#70481840', '24,14,6']];
+const FLOOR_TINT = [[null, '10,8,16'], ['#a0283840', '26,6,10'], ['#28a04848', '4,22,10'], ['#5038a048', '12,8,34'], ['#c0181850', '34,4,6'], ['#70481840', '24,14,6'], ['#48484840', '12,12,16']];
 function wallTexture(kind) {
   const cv = canvas(64, 64), c = cv.getContext('2d', { willReadFrequently: true }), r = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
   if (kind === '#') {

@@ -9,6 +9,7 @@ function buildHall(scene, len) {
     skarbiec: { wall: '#4c5464', dark: '#363c4a', floor: ['#5c6474', '#505868'] },
     muzeum: { wall: '#6c2428', dark: '#481418', floor: ['#8c7458', '#7c6448'] },
     wyspa: { wall: '#78b0d8', dark: '#5898c8', floor: ['#c8b080', '#b89c6c'] },
+    wittenberga: { wall: '#8c98a8', dark: '#5c6878', floor: ['#8c8478', '#7c7468'] },
     sala: { wall: '#6c3c30', dark: '#4c2820', floor: ['#7c3038', '#6c2830'] },
   }[scene];
   r(0, 0, len, G, T.wall); r(0, 0, len, 12, T.dark); r(0, G - 14, len, 14, T.dark);
@@ -61,6 +62,23 @@ function buildHall(scene, len) {
       r(x + 246, 96, 5, 76, '#8c6438'); for (const [dx, dy] of [[-26, 6], [-20, -6], [8, -6], [14, 6]]) { c.strokeStyle = '#38803c'; c.lineWidth = 6; c.beginPath(); c.moveTo(x + 248, 96); c.lineTo(x + 254 + dx, 96 + dy); c.stroke(); }
     }
     r(0, G, len, 3, '#e8d8a8');
+  } else if (scene === 'wittenberga') { // domy z muru pruskiego i kościół z drzwiami pełnymi kartek
+    const lines = ['TEZY 1-95: WEWNĄTRZ', 'NIE PRZYBIJAĆ OGŁOSZEŃ', 'MŁOTKI I GWOŹDZIE', 'NAPRAWA DRZWI'], tri = (x, y, w, h, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w / 2, y - h); c.fill(); };
+    r(0, 0, len, G, '#a8b4c4'); for (let x = 30; x < len; x += 170) { disc(x, 30, 12, '#d0d8e0'); disc(x + 16, 26, 16, '#d0d8e0'); disc(x + 34, 32, 10, '#d0d8e0'); }
+    for (let x = 0, i = 0; x < len; x += 360, i++) {
+      for (const hx of [0, 84]) { // dwa domy
+        r(x + hx, 76, 80, G - 76, '#ece0c4'); tri(x + hx - 6, 78, 92, 52, '#a04830'); tri(x + hx + 6, 76, 68, 38, '#ece0c4');
+        for (const bx of [0, 37, 74]) r(x + hx + bx, 76, 6, G - 76, '#5c3c24'); for (const by of [76, 116, 156]) r(x + hx, by, 80, 6, '#5c3c24');
+        c.strokeStyle = '#5c3c24'; c.lineWidth = 5; c.beginPath(); c.moveTo(x + hx + 4, 154); c.lineTo(x + hx + 38, 122); c.lineTo(x + hx + 76, 154); c.stroke();
+        for (const wx of [14, 50]) { r(x + hx + wx, 87, 18, 22, '#5c3c24'); r(x + hx + wx + 2, 89, 14, 18, '#e8c868'); r(x + hx + wx + 8, 89, 2, 18, '#5c3c24'); }
+      }
+      r(x + 184, 50, 150, G - 50, '#7c8490'); for (let y = 54, k = 0; y < G; y += 12, k++) for (let bx = (k % 2) * 12; bx < 146; bx += 24) r(x + 185 + bx, y, Math.min(22, 148 - bx), 10, '#8c949f'); // kościół
+      r(x + 196, 0, 34, 52, '#8c949f'); tri(x + 190, 14, 46, 40, '#4c5864'); r(x + 206, 22, 14, 20, '#2c3440'); tri(x + 234, 52, 104, 44, '#4c5864');
+      disc(x + 286, 74, 15, '#2c3440'); disc(x + 286, 74, 12, '#c89038'); r(x + 285, 60, 3, 28, '#2c3440'); r(x + 272, 73, 28, 3, '#2c3440');
+      disc(x + 259, 122, 27, '#4c5864'); r(x + 232, 122, 54, G - 122, '#4c5864'); disc(x + 259, 124, 22, '#6c4424'); r(x + 237, 124, 44, G - 124, '#6c4424'); r(x + 258, 102, 2, G - 102, '#3c2414');
+      for (let k = 0; k < 7; k++) { const a = x + 240 + (k % 3) * 13, b = 114 + Math.floor(k / 3) * 15 + k % 2 * 3; r(a, b, 10, 12, '#f4ecd0'); r(a + 2, b + 3, 6, 1, '#888'); r(a + 2, b + 6, 5, 1, '#888'); r(a + 4, b, 2, 2, '#111'); }
+      sign(c, lines[i % 4], x + 84, 126, '#3c2414', '#f4ecd0', 8);
+    }
   } else { // sala obrad
     for (let row = 0; row < 5; row++) for (let x = (row % 2) * 12 - 10; x < len; x += 26) { const y = 54 + row * 22; r(x, y, 20, 16, '#3c5c8c'); r(x + 2, y + 2, 16, 5, '#5c84bc'); r(x - 3, y + 13, 26, 7, '#8c5c34'); if ((x * 7 + row * 5) % 4 === 0) { r(x + 5, y - 7, 9, 9, '#d8a078'); r(x + 2, y + 2, 15, 9, ['#444', '#70343c', '#345470'][(x + row) % 3] || '#444'); } }
     r(W / 2 - 50, 112, 100, 48, '#a87444'); r(W / 2 - 56, 106, 112, 8, '#c89058'); r(W / 2 - 50, 12, 100, 40, '#f0ece0'); r(W / 2 - 50, 32, 100, 20, '#d02838');
@@ -189,6 +207,7 @@ function drawGates() {
 function drawShots() {
   for (const o of g.shots) {
     const x = Math.round(o.x - g.cam), y = Math.round(o.y);
+    if (o.paper) { const k = clock % 12 < 6 ? 0 : 3; ctx.fillStyle = '#00000060'; ctx.fillRect(x - 7, y, 14, 3); ctx.fillStyle = '#111'; ctx.fillRect(x - 9, y - 24 - k, 18, 21); ctx.fillStyle = '#f4ecd0'; ctx.fillRect(x - 8, y - 23 - k, 16, 19); ctx.fillStyle = '#807860'; for (let i = 0; i < 4; i++) ctx.fillRect(x - 5, y - 20 - k + i * 4, 10 - i % 2 * 3, 1); continue; }
     if (o.book) { const k = clock % 8 < 4 ? 0 : 2; ctx.fillStyle = '#111'; ctx.fillRect(x - 11, y - 20 - k, 22, 17); ctx.fillStyle = '#8c1018'; ctx.fillRect(x - 10, y - 19 - k, 20, 15); ctx.fillStyle = '#f0ece0'; ctx.fillRect(x - 8, y - 6 - k, 17, 2); ctx.fillStyle = '#f2c230'; ctx.fillRect(x - 5, y - 15 - k, 10, 2); continue; }
     for (let i = 0; i < 4; i++) { const h = 20 - i * 4, dx = -Math.sign(o.vx) * i * 7; ctx.fillStyle = '#111'; ctx.fillRect(x + dx - 4, y - h - 1, 9, h + 2); ctx.fillStyle = i % 2 ? '#a87c10' : '#f2c230'; ctx.fillRect(x + dx - 3, y - h, 7, h); }
   }
