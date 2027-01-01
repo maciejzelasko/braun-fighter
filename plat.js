@@ -4,7 +4,7 @@
 // r ryś w owczej skórze (rzuca się z bliska)
 // # grunt, B cegła, ? blok z nagrodą, U zużyty, = półka (wejście od dołu), p rura, ^ pinezki
 // e eurokrata, v poseł, k KSeF (strzela), g roślina w rurze, f koperta, o moneta, s sprężyna, F meta, Z szef
-const TILE = 24, ROWS = 11, PLAT_G = 0.36, JUMP_V = 7.8;
+const TILE = 24, ROWS = 11, PLAT_G = 0.36, JUMP_V = 9; // skok sięga czterech kafli
 const FLAT = ['################', '################'];
 const CHUNKS = {
   A: ['', '', '', '', '', '', '     ooo        ', '', '', ...FLAT],
@@ -38,7 +38,7 @@ const CRITTERS = {
   e: { kind: 'eurokrata', w: 20, h: 46, hp: 20, dmg: 12, score: 100, vx: -0.8 },
   v: { kind: 'posel', w: 20, h: 46, hp: 40, dmg: 12, score: 200, vx: -1.2 },
   k: { kind: 'ksef', w: 26, h: 40, hp: 30, dmg: 10, score: 250, vx: 0 },
-  g: { kind: 'roslina', w: 26, h: 0, hp: 20, dmg: 14, score: 150, vx: 0 },
+  g: { kind: 'roslina', w: 26, h: 0, hp: 20, dmg: 10, score: 150, vx: 0 },
   f: { kind: 'koperta', w: 20, h: 14, hp: 6, dmg: 8, score: 50, vx: -1.3 },
   o: { kind: 'moneta', w: 14, h: 16 },
   s: { kind: 'sprezyna', w: 22, h: 14 },
@@ -50,7 +50,7 @@ const CRITTERS = {
   r: { kind: 'rys', w: 26, h: 26, hp: 40, dmg: 12, score: 250, vx: -0.4 },
   m: { kind: 'winda', w: 58, h: 10 },
   n: { kind: 'winda', w: 58, h: 10, up: true },
-  y: { kind: 'trocki', boss: true, w: 26, h: 76, hp: 180, dmg: 14, score: 3000, vx: 0 },
+  y: { kind: 'trocki', boss: true, w: 26, h: 76, hp: 150, dmg: 12, score: 3000, vx: 0 },
   q: { kind: 'spinelli', boss: true, w: 28, h: 78, hp: 200, dmg: 14, score: 3000, vx: 0 },
   Y: { kind: 'zielony', boss: true, w: 50, h: 84, hp: 160, dmg: 14, score: 2000, vx: 0 },
   Z: { kind: 'fiskus', boss: true, w: 56, h: 92, hp: 220, dmg: 16, score: 3000, vx: 0 },
@@ -138,6 +138,11 @@ function bumpTile(g, [cx, cy]) {
 const WALKERS = ['rys', 'agitator', 'eurokrata', 'posel', 'sledczy', 'granatnik'];
 function stepCritter(g, o) {
   const pl = g.plat, p = g.player;
+  if (o.foamed > 0) { // oślepiony pianą stoi i nie rani
+    o.foamed--;
+    if (WALKERS.includes(o.kind)) { const v = o.vx; o.vx = 0; moveBody(pl, o); o.vx = v; }
+    return;
+  }
   o.t++; o.flash = Math.max(0, (o.flash || 0) - 1);
   if (WALKERS.includes(o.kind)) {
     if (o.kind === 'sledczy' && o.ground && o.t % 70 === 69) o.vy = -6;
@@ -191,6 +196,20 @@ function stepPlatBoss(g, o) {
   }
 }
 
+// Piana na ziemi: strumień przed sobą oślepia wrogów i gasi pociski.
+function sprayPlat(g, p) {
+  g.foam = Math.max(0, g.foam - 1);
+  g.events.push({ type: 'foam', x: p.x - p.face * 27, y: p.y + 38, floor: p.y - 2, dir: p.face, t: g.t });
+  if (g.t % FOAM.pulse) return;
+  for (const o of g.plat.things) {
+    const ahead = (o.x - p.x) * p.face;
+    if (!(o.hp > 0) || ahead < 0 || ahead > 120 || o.y < p.y - 60 || o.y - o.h > p.y) continue;
+    if (o.kind === 'kula') { o.dead = true; continue; }
+    o.hp = Math.max(Math.min(o.hp, 1), o.hp - (g.hot ? 4 : 1));
+    if (!o.boss) o.foamed = 100;
+  }
+}
+
 function stepPlat(g, inp) {
   const pl = g.plat, p = g.player;
   Object.assign(p, { w: 18, h: 50 });
@@ -200,15 +219,16 @@ function stepPlat(g, inp) {
 
   // bohater
   p.push = (p.push || 0) * 0.85;
-  p.vx = inp.x * 2.6 + (Math.abs(p.push) > 0.2 ? p.push : 0);
+  pl.spray = !!inp.foam && p.ground && g.foam > 0;
+  p.vx = inp.x * (pl.spray ? 1.3 : 2.6) + (Math.abs(p.push) > 0.2 ? p.push : 0);
   if (inp.x) p.face = Math.sign(inp.x);
-  if (p.ground) { p.coyote = 6; g.foam = Math.min(100, g.foam + 0.9); } else p.coyote = Math.max(0, (p.coyote || 0) - 1);
+  if (p.ground) { p.coyote = 6; if (!inp.foam) g.foam = Math.min(100, g.foam + 0.9); } else p.coyote = Math.max(0, (p.coyote || 0) - 1);
   const jump = inp.jump || inp.upTap;
   if (jump) p.buffer = 7; else p.buffer = Math.max(0, (p.buffer || 0) - 1);
   if (p.buffer && p.coyote) { p.vy = -JUMP_V; p.coyote = p.buffer = 0; p.held = true; g.events.push({ type: 'jump' }); }
-  if (p.held && p.vy < -3 && !inp.jumpHeld) p.vy = -3; // krótkie wciśnięcie = niski skok
+  if (p.held && p.vy < -4.5 && !inp.jumpHeld) p.vy = -4.5; // krótkie wciśnięcie = niski skok
   if (p.vy >= 0) p.held = false;
-  pl.hover = !!inp.foam && !p.ground && g.foam > 0;
+  pl.hover = !!inp.foam && !p.ground && g.foam > 0 && p.vy > -1.8; // nie hamuje wybicia
   if (pl.hover) { g.foam = Math.max(0, g.foam - 1.3); p.vy = Math.max(-1.8, p.vy - 0.75); g.events.push({ type: 'puff', x: p.x - p.face * 6, y: p.y }); }
   const lifts = pl.things.filter(o => o.kind === 'winda');
   for (const o of lifts) { // winda zabiera pasażera
@@ -231,14 +251,15 @@ function stepPlat(g, inp) {
     const [tx, ty] = k.split(','); pl.tiles[ty][tx] = ' '; g.events.push({ type: 'pop', x: (+tx + 0.5) * TILE, y: ty * TILE + 12 });
   } else if (pl.crumble[k] < -240) { const [tx, ty] = k.split(','); pl.tiles[ty][tx] = 'c'; if (blocked(pl, p)) pl.tiles[ty][tx] = ' '; else delete pl.crumble[k]; }
   const cx = Math.floor(p.x / TILE), feet = Math.floor((p.y + 2) / TILE);
-  if (p.ground && [-1, 0, 1].every(d => tileAt(pl, cx + d, feet) === '#' && tileAt(pl, cx + d, feet - 1) !== '^')) { pl.safeX = p.x; pl.safeY = p.y; }
+  if (p.ground && [-2, -1, 0, 1, 2].every(d => tileAt(pl, cx + d, feet) === '#' && tileAt(pl, cx + d, feet - 1) !== '^')) { pl.safeX = p.x; pl.safeY = p.y; }
   if (tileAt(pl, cx, Math.floor((p.y - 4) / TILE)) === '^') hurtPlat(g, 15, -p.face);
   if (p.y > H + 50) {
-    p.safe = 0; hurtPlat(g, 20, 0);
+    p.safe = 0; hurtPlat(g, 10, 0);
     Object.assign(p, { x: pl.safeX, y: pl.safeY ?? 9 * TILE, vx: 0, vy: 0, push: 0, safe: 90 });
   }
 
   // ataki
+  if (pl.spray) sprayPlat(g, p);
   if (inp.hit && !pl.swing) { pl.swing = 20; pl.struck = []; g.events.push({ type: 'swing', x: p.x + p.face * 24, y: p.y + 20, dir: p.face }); }
   if (pl.swing > 6 && pl.swing < 16) {
     const reach = { x: p.x + p.face * 26, y: p.y + 2, w: 46, h: 62 };
@@ -256,7 +277,7 @@ function stepPlat(g, inp) {
   for (const o of pl.things) {
     if (o.x > g.cam + W + 60) continue;
     stepCritter(g, o);
-    if (o.dead || p.hp <= 0 || o.h < 5 || !overlap(p, o)) continue;
+    if (o.dead || p.hp <= 0 || o.h < 5 || !(overlap(p, o) || (o.kind === 'meta' && p.x > o.x))) continue; // mety nie da się przeskoczyć
     const stomp = p.vy > 0 && p.y - p.vy <= o.y - o.h + 14;
     if (o.kind === 'moneta') { o.dead = true; g.score += 10; if (++pl.coins % 15 === 0) p.hp = Math.min(p.maxHp, p.hp + 15); g.events.push({ type: 'coin' }); }
     else if (o.kind === 'kielbasa') { o.dead = true; p.hp = Math.min(p.maxHp, p.hp + 30); g.events.push({ type: 'eat', x: p.x, y: p.y + 45 }); }
@@ -268,12 +289,12 @@ function stepPlat(g, inp) {
     } else if (stomp && o.hp && o.kind !== 'roslina' && o.kind !== 'kula') {
       hitCritter(g, o, 25); p.vy = inp.jumpHeld ? -JUMP_V : -5.5; p.held = false; p.safe = Math.max(p.safe, 14);
     } else if (g.hot && o.hp && !o.boss) hitCritter(g, o, 99); // strażak taranuje
-    else if (o.dmg) hurtPlat(g, o.dmg, p.x < o.x ? -1 : 1);
+    else if (o.dmg && !o.foamed) hurtPlat(g, o.dmg, p.x < o.x ? -1 : 1);
   }
   pl.things = pl.things.filter(o => !o.dead);
   const boss = pl.things.find(o => o.boss);
-  if (boss && !pl.arena && p.x > pl.width - 31 * TILE) { pl.arena = pl.width - 32 * TILE; g.boss = boss; g.events.push({ type: 'boss', kind: boss.kind }); }
+  if (boss && !pl.arena && p.x > pl.width - 31 * TILE) { pl.arena = pl.width - 32 * TILE; g.boss = boss; g.events.push({ type: 'boss', kind: boss.kind }); pl.things.push({ kind: 'kielbasa', x: p.x + 90, y: 9 * TILE, w: 22, h: 20, t: 0 }); } // posiłek przed szefem
   g.cam = clamp(p.x - 200, pl.arena || 0, pl.width - W);
-  p.state = pl.swing > 4 ? 'swing' : !p.ground ? 'jump' : Math.abs(p.vx) > 0.1 ? 'walk' : 'idle';
+  p.state = pl.swing > 4 ? 'swing' : pl.spray ? 'foam' : !p.ground ? 'jump' : Math.abs(p.vx) > 0.1 ? 'walk' : 'idle';
   if (p.hp <= 0 && g.state === 'play') { g.state = 'over'; g.events.push({ type: 'over' }); }
 }

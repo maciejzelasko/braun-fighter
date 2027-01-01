@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 // Pliki gry to zwykłe skrypty przeglądarki ze wspólnym zakresem, więc sklejam je tak samo.
 const src = ['logic.js', 'ride.js', 'plat.js', 'maze.js', 'arcade.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
-const { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, starsFor } = new Function(`${src}; return { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, starsFor };`)();
+const { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, CRITTERS, tileAt, isSolid, stepPlat, H } = new Function(`${src}; return { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, CRITTERS, tileAt, isSolid, stepPlat, H };`)();
 const NONE = { x: 0, y: 0, hit: false, laser: false, jump: false, foam: false };
 const run = (g, n, inp = NONE) => { while (n--) update(g, inp); };
 const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes; return g; };
@@ -238,6 +238,46 @@ LEVELS.forEach((_, l) => { const g = newGame(7, [], 0, l), o = g.plat.things.fin
 { const g = newGame(10), q = g.queue; q.ticket = { x: 5, y: 5, soup: true }; q.boxes = [{ x: 7, y: 5 }]; run(g, 75); assert(g.hot > 0 && !q.boxes.length && g.player.hp === 100, 'kolejka'); }
 // Płonący budżet: bez gaszenia przepada.
 { const g = newGame(3); g.player.safe = 1e9; run(g, 3600); assert(g.state === 'over' && g.budget === 0); }
+
+// Platformówka: na każdą platformę da się wejść samym skokiem (bez piany), startując z ziemi.
+LEVELS.forEach((_, l) => {
+  const g = newGame(7, [], 0, l), pl = g.plat, p = g.player, springs = pl.things.filter(o => o.kind === 'sprezyna'), tiles = pl.tiles.map(r => [...r]);
+  const firm = (x, y) => isSolid(tileAt(pl, x, y)), want = new Set();
+  tiles[0].forEach((_, x) => { for (let y = 1; y < ROWS; y++) if ((firm(x, y) || tileAt(pl, x, y) === '=') && tileAt(pl, x, y - 1) !== '^' && ![1, 2, 3].some(d => firm(x, y - d))) want.add(x + ',' + y); });
+  const seen = new Set([...want].filter(k => k.split(',')[1] >= 9));
+  for (const k of seen) for (const x of [-1, 0, 1]) for (const [wait, stop] of x ? [[0, 110], [10, 110], [18, 110], [64, 78]] : [[0, 0]]) { // ostatni: ze sprężyny, z puszczeniem klawisza
+    const [cx, cy] = k.split(',').map(Number);
+    Object.assign(pl, { tiles: tiles.map(r => [...r]), crumble: {}, things: springs.map(o => ({ ...o })), arena: null }); g.events = [];
+    Object.assign(p, { x: (cx + 0.5) * TILE, y: cy * TILE, vx: 0, vy: 0, ground: true, buffer: 0, held: false, push: 0, hp: 100 });
+    for (let t = 0; t < 110 && p.y < H; t++) {
+      stepPlat(g, { ...NONE, x: t >= wait && t < stop ? x : 0, jump: t === 0, jumpHeld: true });
+      if (t < 3 || !p.ground || p.vy < 0) continue; // sprężyna wybija dalej
+      for (const d of [-8, 0, 8]) { const at = Math.floor((p.x + d) / TILE) + ',' + Math.round(p.y / TILE); if (want.has(at)) seen.add(at); }
+      if (t > wait) break;
+    }
+  }
+  assert.deepEqual([...want].filter(k => !seen.has(k)), [], 'platformy poza zasięgiem skoku, poziom ' + (l + 1));
+});
+// Piana w platformówce: na ziemi oślepia i nie pozwala ranić, w trakcie wybicia nie hamuje, w locie unosi.
+{
+  const g = newGame(7), o = { ...CRITTERS.e, maxHp: 20, x: 110, y: 216, vy: 0, t: 0 }; g.plat.things = [o];
+  run(g, 10, { ...NONE, foam: true }); assert(o.foamed > 0 && g.foam < 100 && g.player.state === 'foam');
+  const x = o.x; run(g, 20); assert.equal(o.x, x);
+  g.player.x = o.x; run(g, 2); assert.equal(g.player.hp, 100);
+}
+{
+  const peak = foam => { const g = newGame(7); g.plat.things = []; let top = 999; for (let i = 0; i < 60; i++) { update(g, { ...NONE, jump: i === 0, jumpHeld: true, foam }); top = Math.min(top, g.player.y); } return 216 - top; };
+  assert(peak(false) > 104 && peak(true) > peak(false), 'skok z pianą nie może być niższy');
+}
+// Kolejka: po wpadce numerek nie leży pod bohaterem.
+{ const g = newGame(10), q = g.queue; Object.assign(q, { ticket: { x: 4, y: 5 }, body: [{ x: 23, y: 5 }, { x: 22, y: 5 }], wait: 1 }); run(g, 2); assert(q.body[0].x < 6 && q.ticket.x !== 4); }
+{ const g = newGame(7), pl = g.plat; pl.things = pl.things.filter(o => o.kind === 'meta'); Object.assign(g.player, { x: pl.things[0].x - 20, y: 60 }); run(g, 20, { ...NONE, x: 1 }); assert(g.cleared, 'przeskoczona meta też kończy poziom'); }
+// Pościg: piana na ziemi zmiata teczki, w powietrzu wydłuża skok.
+{ const g = newGame(1); addThing(g, 'teczka', 200, 232, 0); run(g, 12, { ...NONE, foam: true }); assert(!g.ride.objs.some(o => o.kind === 'teczka') && g.foam < 100); }
+{
+  const air = foam => { const g = newGame(1); let n = 0; for (let i = 0; i < 80; i++) { update(g, { ...NONE, jump: i === 0, foam }); n += g.player.z > 0; } return n; };
+  assert(air(true) > air(false) + 10);
+}
 
 // --- boty: każdy etap da się przejść, żaden się nie zacina ---
 function brawlBot(g, i) {

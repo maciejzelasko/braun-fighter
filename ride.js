@@ -164,6 +164,11 @@ function stepRide(g, inp) {
   } else {
     if ((inp.jump || inp.y < 0) && p.z === 0) { p.vz = 5.2; g.events.push({ type: 'jump' }); }
     p.z = Math.max(0, p.z + p.vz); p.vz = p.z > 0 ? p.vz - 0.25 : 0;
+    const glide = !!inp.foam && p.z > 0 && p.vz < 0 && g.foam > 0; // piana wydłuża skok
+    if (glide) { p.vz = Math.max(p.vz, -0.9); g.foam = Math.max(0, g.foam - 1.5); g.events.push({ type: 'puff', x: p.x, y: p.y - p.z }); } else if (p.z === 0 && inp.foam && g.foam > 0) { // strumień zmiata to, co da się zniszczyć
+      g.foam = Math.max(0, g.foam - 1.5); g.events.push({ type: 'foam', x: p.x, y: p.y, dir: 1, t: r.t });
+      if (r.t % 6 === 0) for (const o of r.objs) if (o.hp && !o.back && o.x > p.x && o.x < p.x + 150) hitThing(g, o, 4);
+    } else if (p.z === 0 && !inp.foam) g.foam = Math.min(100, g.foam + 0.4);
     if (inp.hit && r.swing === 0) { r.swing = 18; r.struck = false; g.events.push({ type: 'swing', x: p.x + 40, y: p.y - p.z, dir: 1 }); }
   }
   const box = riderBox(g), b = r.boss, eyeY = p.y + EYE_FLY.y;

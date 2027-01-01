@@ -207,7 +207,7 @@ const EVENTS = {
   },
   foam(e) {
     if (e.t % 4 === 0) noise(0.12, 6000, 0.1);
-    for (let i = 0; i < 4; i++) fx.push({ x: e.x + e.dir * NOZZLE.x, y: e.y + NOZZLE.y, floor: e.y + (Math.random() - 0.5) * 16, vx: e.dir * (2.5 + Math.random() * 2.5), vy: (Math.random() - 0.6) * 1.6, t: 24 + Math.random() * 40, col: i % 3 ? '#fff' : '#c4d4e0', size: 2 + i % 4 });
+    for (let i = 0; i < 4; i++) fx.push({ x: e.x + e.dir * NOZZLE.x, y: e.y + NOZZLE.y, floor: e.floor ?? e.y + (Math.random() - 0.5) * 16, vx: e.dir * (2.5 + Math.random() * 2.5), vy: (Math.random() - 0.6) * 1.6, t: 24 + Math.random() * 40, col: i % 3 ? '#fff' : '#c4d4e0', size: 2 + i % 4 });
   },
   quip(e) {
     const q = QUIPS[e.kind];
@@ -323,7 +323,7 @@ function drawHud() {
   if (g.hot) { ctx.fillStyle = '#080808'; ctx.fillRect(6, 52, 38, 5); ctx.fillStyle = '#ffd840'; ctx.fillRect(7, 53, Math.round(36 * g.hot / HOT_TIME), 3); }
   bar(50, 13, 120, p.hp / p.maxHp, p.hp > 30 ? '#e8b830' : '#e03030'); text(ctx, 'ŻYCIE', 174, 8, '#fff', 8);
   bar(50, 27, 120, g.energy / 100, ready ? '#ff3030' : '#803038', '#201418'); text(ctx, 'LASER', 174, 22, ready ? '#ff8070' : '#a09090', 8);
-  if (!ride) bar(50, 41, 120, g.foam / 100, g.foam >= FOAM.min ? '#e8f0f8' : '#707880', '#1c2430'); if (!ride) text(ctx, 'PIANA', 174, 36, '#d8e8f8', 8);
+  if (!ride || !g.ride.fly) bar(50, 41, 120, g.foam / 100, g.foam >= FOAM.min ? '#e8f0f8' : '#707880', '#1c2430'); if (!ride || !g.ride.fly) text(ctx, 'PIANA', 174, 36, '#d8e8f8', 8);
   text(ctx, String(g.score).padStart(6, '0'), W - 8, 6, '#ffd840', 13, 'right');
   if (STAGES[g.stage].endless) text(ctx, tr('FALA ') + (g.wave + 1) + '   ' + tr('REKORD ') + (save.best + 1), W - 8, 24, '#fff', 8, 'right');
   if (g.budget !== undefined) {

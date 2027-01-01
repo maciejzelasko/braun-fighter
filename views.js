@@ -54,11 +54,11 @@ function drawCritter(o, x, y) {
   x = Math.round(x); y = Math.round(y);
   const r = (dx, dy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x + dx, y + dy, w, h); };
   const look = (kind, more) => ({ ...fighter(kind, 0, 0), flash: o.flash || 0, t: o.t, ...more });
-  if (WALKERS.includes(o.kind)) drawSmall(look(o.kind, { state: o.ground ? 'walk' : 'jump', walk: o.t, variant: o.variant || (o.kind === 'posel' && o.hp < o.maxHp ? 1 : 0) }), x, y, Math.sign(o.vx), 0.45);
+  if (WALKERS.includes(o.kind)) drawSmall(look(o.kind, { state: o.foamed ? 'foamed' : o.ground ? 'walk' : 'jump', walk: o.t, variant: o.variant || (o.kind === 'posel' && o.hp < o.maxHp ? 1 : 0) }), x, y, Math.sign(o.vx), 0.45);
   else if (o.kind === 'winda') { r(-30, -11, 60, 11, '#111'); r(-29, -10, 58, 4, '#f2c230'); r(-29, -6, 58, 4, '#a87c10'); for (let i = -26; i < 26; i += 12) r(i, -10, 5, 4, '#26242b'); r(-29, -24, 2, 13, '#888'); r(27, -24, 2, 13, '#888'); }
   else if (o.kind === 'trocki' || o.kind === 'spinelli') drawSmall(look(o.kind, { state: !o.ground ? 'jump' : Math.abs(o.vx) > 0.2 ? 'walk' : 'idle', walk: o.t * 2, flash: o.flash > 24 ? 6 : 0 }), x, y, o.face || -1, 0.72);
   else if (o.kind === 'zielony') drawSmall(look('zielony', { flash: o.flash > 24 ? 6 : 0 }), x, y, o.face || -1, 0.72);
-  else if (o.kind === 'ksef') { drawSmall(look('ksef', o.t % 130 > 80 && o.t % 130 < 100 ? { state: 'attack', t: 30 } : {}), x, y, o.face || -1, 0.5); text(ctx, 'KSeF', x, y - 56, '#ffe8a0', 8, 'center'); }
+  else if (o.kind === 'ksef') { drawSmall(look('ksef', o.foamed ? { state: 'foamed' } : o.t % 130 > 80 && o.t % 130 < 100 ? { state: 'attack', t: 30 } : {}), x, y, o.face || -1, 0.5); text(ctx, 'KSeF', x, y - 56, '#ffe8a0', 8, 'center'); }
   else if (o.kind === 'fiskus') {
     drawSmall(look('fiskus'), x, y, o.face || -1, 0.7);
     if (o.flash % 6 < 3) ['PIT', 'CIT', 'VAT'].forEach((s, i) => text(ctx, s, x, y - 58 + i * 15, '#ffe8a0', 8, 'center'));
@@ -71,6 +71,7 @@ function drawCritter(o, x, y) {
   else if (o.kind === 'meta') { const top = -o.h - 24; r(-2, top, 4, -top, '#111'); r(-1, top, 2, -top, '#e8e8f0'); const f = Math.round(Math.sin(clock / 12) * 2); r(2, top + 2, 36, 12, '#fff'); r(2, top + 14, 36 + f, 12, '#d02838'); r(-4, top - 5, 8, 7, '#f2c230'); }
   else if (o.kind === 'fala') for (let i = 0; i < 3; i++) r(-Math.sign(o.vx) * i * 5 - 3, -16 + i * 4, 6, 16 - i * 4, i % 2 ? '#a87c10' : '#f2c230');
   else drawThing({ ...o, x, y });
+  if (o.foamed && !WALKERS.includes(o.kind) && o.kind !== 'ksef') for (const [a, b, s] of [[-12, -4, 9], [-3, -9, 11], [6, -3, 8]]) { r(a, b - o.h / 2, s, s, '#c4d4e0'); r(a + 1, b - o.h / 2, s - 2, s - 2, '#fff'); }
 }
 
 // --- 3D ---

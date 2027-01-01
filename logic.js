@@ -11,13 +11,13 @@ const STAGES = [
   { at: 1340, foes: ['posel', 'lad', 'sledczy', 'sledczy', 'sledczy', 'ksef', 'granatnik'] },
   { at: 1780, foes: ['marszalek', 'lad', 'posel', 'ksef', 'granatnik'] },
 ] },
-  { name: 'POŚCIG ZA KOLUMNĄ', hint: 'SKACZ [L]   ODBIJAJ TECZKI [J]', mode: 'poscig' },
+  { name: 'POŚCIG ZA KOLUMNĄ', hint: 'SKACZ [L], PIANĄ SZYBUJ [I], ODBIJAJ TECZKI [J]', mode: 'poscig' },
   { name: 'CENTRALA ZUS', hint: 'BIJ, GDY OKIENKO JEST OTWARTE', mode: 'walka', scene: 'archiwum',
     bins: [[330, 200], [800, 206], [1250, 198], [1700, 204]], waves: [
       { at: 60, foes: ['lad', 'eurokrata', 'ets', 'komisarz'] },
       { at: 520, foes: ['ksef', 'ksef', 'posel', 'ets'] },
-      { at: 980, foes: ['sledczy', 'sledczy', 'sledczy', 'granatnik', 'lad', 'granatnik'] },
-      { at: 1440, foes: ['zus', 'eurokrata', 'ksef', 'posel'] },
+      { at: 980, foes: ['sledczy', 'sledczy', 'sledczy', 'granatnik', 'lad'] },
+      { at: 1440, foes: ['zus', 'eurokrata', 'ksef'] },
     ] },
   { name: 'PŁONĄCY BUDŻET', hint: 'GAŚ POŻARY PIANĄ [I], ZANIM SPŁONIE BUDŻET', mode: 'walka', scene: 'budzet', budget: true, time: 3600,
     bins: [[50, 200], [145, 238], [240, 196], [335, 240], [430, 204]], waves: [] },
@@ -31,7 +31,7 @@ const STAGES = [
       { at: 1900, foes: ['fiskus', 'ksef'] },
     ] },
   { name: 'OBRADY BEZ KOŃCA', hint: 'ILE FAL WYTRZYMASZ?', mode: 'walka', scene: 'sala', endless: true, bins: [[240, 192]], waves: [] },
-  { name: 'SKOK NA BUDŻET', hint: 'SKACZ PO GŁOWACH [L], BIJ [J], PIANA [I] UNOSI', mode: 'platforma' },
+  { name: 'SKOK NA BUDŻET', hint: 'SKACZ PO GŁOWACH [L], BIJ [J], PIANA [I] OŚLEPIA, W LOCIE UNOSI', mode: 'platforma' },
   { name: 'GABINETY 3D', hint: 'MYSZ: OBRÓT, WASD: RUCH, KLIK: CIOS, PRAWY: PIANA, SPACJA: LASER', mode: 'labirynt' },
   { name: 'ZBIJANIE PODATKÓW', hint: 'MYSZ LUB STRZAŁKI: RUCH, KLIK: LASER, PRAWY: ZWOLNIENIE', mode: 'cegly' },
   { name: 'KOLEJKA DO OKIENKA', hint: 'ZBIERAJ NUMERKI, PROWADŹ KOLEJKĘ DO OKIENKA, LASER [K]', mode: 'kolejka' },
@@ -93,7 +93,7 @@ const KINDS = {
   ets: { hp: 58, speed: 0.8, dmg: 9, reach: 50, windup: 26, score: 350, blind: 80 },
   lad: { hp: 80, speed: 0.7, dmg: 8, reach: 46, windup: 22, score: 400, blind: 60 },
   granatnik: { hp: 26, speed: 1.1, dmg: 22, reach: 34, windup: 75, blast: 66, score: 200, blind: 110, eager: true },
-  zus: { hp: 250, speed: 0.6, dmg: 13, reach: 84, windup: 36, score: 1500, armor: true, boss: true, eager: true, blind: 25 },
+  zus: { hp: 210, speed: 0.6, dmg: 11, reach: 84, windup: 36, score: 1500, armor: true, boss: true, eager: true, blind: 25 },
   zielony: { hp: 260, speed: 0.75, dmg: 14, reach: 62, windup: 32, score: 1500, armor: true, boss: true, eager: true, blind: 20 },
   fiskus: { hp: 460, speed: 0.5, dmg: 15, reach: 78, windup: 34, score: 3000, armor: true, boss: true, eager: true, blind: 15 },
   agitator: { hp: 30, speed: 1.15, dmg: 6, reach: 46, windup: 22, score: 120, blind: 90 },
@@ -159,7 +159,7 @@ function revolts(g, f, at) {
   if (f.kind !== 'trocki' || f.hp > 0 || f.again) return;
   f.again = true; f.hp = f.maxHp / 2; g.events.push({ type: 'tax', text: 'REWOLUCJA TRWA!', ...at });
 }
-const LOCK_CYCLE = 400, LOCK_SHUT = 220; // ZUS: zamknięty przez LOCK_SHUT klatek z każdego cyklu
+const LOCK_CYCLE = 400, LOCK_SHUT = 170; // ZUS: zamknięty przez LOCK_SHUT klatek z każdego cyklu
 const BARWY = 5; // ile klubów ma poseł obrotowy
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 

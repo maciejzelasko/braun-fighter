@@ -10,7 +10,7 @@ Mysz: w 3D obraca widok (lewy przycisk bije, prawy pieni, środkowy lub spacja s
 
 Superstrażak: po zjedzeniu grochówki albo ugaszeniu kilku pożarów w bijatyce Braun na 15 sekund dostaje hełm, strój i pelerynę. Strój przyjmuje ciosy zamiast życia (każdy skraca go o 5 sekund), piana się nie kończy, a resztę mocy ustala tryb: taranowanie, potrójny strzał, sikawka albo topór.
 
-W 3D strzałki w bok obracają, A i D to krok w bok. W platformówce piana w powietrzu unosi.
+W 3D strzałki w bok obracają, A i D to krok w bok. W platformówce piana na ziemi oślepia wrogów, a w powietrzu unosi. W pościgu zmiata teczki i wydłuża skok.
 
 Język: angielski, a polski, gdy przeglądarka jest ustawiona na polski. Teksty w kodzie są po polsku, tłumaczenia są w `lang.js`.
 

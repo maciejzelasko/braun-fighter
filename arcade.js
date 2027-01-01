@@ -22,7 +22,7 @@ const WALLS = [
 ];
 const PADDLE_Y = 206, BALL_R = 5, BRICK_W = 46, BRICK_H = 15;
 
-const BRICK_BOSS = { M: { kind: 'marks', w: 40, h: 60, hp: 20 }, F: { kind: 'fiskus', w: 54, h: 66, hp: 18 }, Z: { kind: 'zus', w: 56, h: 60, hp: 14 } };
+const BRICK_BOSS = { M: { kind: 'marks', w: 40, h: 60, hp: 15 }, F: { kind: 'fiskus', w: 54, h: 66, hp: 18 }, Z: { kind: 'zus', w: 56, h: 60, hp: 14 } };
 function initBricks(g) {
   const bricks = [];
   const { rows, slide, down = 0 } = WALLS[g.level];
@@ -117,12 +117,12 @@ function stepBricks(g, inp) {
     if (b.kind === 'zus') { const open = ++b.clock % 330 < 210 ? 1 : 0; if (open !== b.variant) { b.variant = open; g.events.push({ type: 'lock', open, x: b.x, y: b.y + 110 }); } }
     b.x += b.vx * (b.hp < 6 ? 1.8 : 1);
     if (b.x < 50 || b.x > W - 50) b.vx = b.x < 50 ? 1 : -1;
-    if (g.t % (b.hp < 6 ? 75 : 115) === 0) m.drops.push({ kind: 'wezwanie', x: b.x, y: b.y + 36 });
+    if (g.t % (b.hp < 6 ? 100 : 150) === 0) m.drops.push({ kind: 'wezwanie', x: b.x, y: b.y + 36 });
   }
   m.drops = m.drops.filter(d => {
     d.y += d.kind === 'wezwanie' ? 1.9 : 1.2;
     if (d.y < PADDLE_Y - 4 || Math.abs(d.x - p.x) > (d.kind === 'wezwanie' ? 16 : half + 8)) return d.y < H + 10;
-    if (d.kind === 'wezwanie') { hurtArcade(g, 15); return false; }
+    if (d.kind === 'wezwanie') { hurtArcade(g, 10); return false; }
     g.events.push({ type: 'coin' }); g.score += 100;
     if (d.kind === 'kielbasa') p.hp = Math.min(p.maxHp, p.hp + 25);
     if (d.kind === 'grochowka') suitUp(g);
@@ -161,6 +161,7 @@ function resetQueue(g) {
   const q = g.queue;
   q.body = [{ x: 4, y: 5 }, { x: 3, y: 5 }]; q.dir = { x: 1, y: 0 }; q.turns = []; q.grow = 0; q.wait = 40;
   q.boxes = q.boxes.filter(b => b.y !== 5 || b.x > 8); // po wpadce start ma być wolny
+  for (const k of ['ticket', 'desk']) if (q.body.some(b => sameCell(b, q[k]))) q[k] = freeCell(g);
 }
 function freeCell(g) {
   const q = g.queue, head = q.body[0];
@@ -194,7 +195,7 @@ function stepQueue(g, inp) {
   const slow = !!inp.foam && g.foam > 0;
   if (slow) { g.foam = Math.max(0, g.foam - 0.8); g.events.push({ type: 'spritz' }); } else if (!inp.foam) g.foam = Math.min(100, g.foam + 0.2);
 
-  if (inp.laser && !q.beam) {
+  if ((inp.laser || inp.hit || inp.jump) && !q.beam) {
     if (g.energy < laserCost(g)) g.events.push({ type: 'empty' });
     else {
       g.energy -= laserCost(g); q.beam = 14; g.events.push({ type: 'laser' });
