@@ -75,7 +75,7 @@ const GAMES = [
   { path: 'queue', name: 'KOLEJKA DO OKIENKA', stage: 10, par: 70, levels: ['POCZTA', 'URZĄD GMINY', 'WYDZIAŁ KOMUNIKACJI', 'URZĄD SKARBOWY', 'MINISTERSTWO KOLEJEK', 'KOLEJKA PO WSZYSTKO', 'BIURO POLITYCZNE'] },
   { path: 'endless', name: 'BIJATYKA BEZ KOŃCA', stage: ENDLESS, levels: [] },
   { path: 'chase', name: 'POŚCIG', stage: 1, par: 75, levels: ['KOLUMNA RZĄDOWA', 'ZUS NA KÓŁKACH', 'WALEC MARSZAŁKA', 'POCIĄG PANCERNY'] },
-  { path: 'flight', name: 'LOT', stage: 4, par: 75, levels: ['STO KONKRETÓW', 'ZIELONY ŁAD', 'FISKUS W CHMURACH', 'FEDERACJA'] },
+  { path: 'flight', name: 'LOT', stage: 4, par: 75, levels: ['STO KONKRETÓW', 'ZIELONY ŁAD', 'FISKUS W CHMURACH', 'FEDERACJA', 'GWIAZDA ŚMIERCI'] },
 ];
 // Adres -> { game, stage, level } albo null (menu); unlocked: najdalszy dostępny poziom każdej gry. Zablokowany albo brakujący numer cofa do niego.
 function parseRoute(hash, unlocked) {

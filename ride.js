@@ -7,6 +7,7 @@ const THINGS = {
   skuter: { w: 30, h: 72, dmg: 14, hp: 12, score: 100 },
   teczka: { w: 22, h: 15, dmg: 8, hp: 1, score: 30 },
   koperta: { w: 20, h: 14, dmg: 7, hp: 6, score: 30 },
+  gazeta: { w: 24, h: 18, dmg: 8, hp: 6, score: 40 },
   dron: { w: 28, h: 16, dmg: 10, hp: 18, score: 80 },
   kula: { w: 9, h: 9, dmg: 7, hp: 1, score: 0 },
   rolka: { w: 18, h: 18, dmg: 10, hp: 6, score: 50, bounce: true },
@@ -20,7 +21,7 @@ const THINGS = {
 // Szefowie kolejnych poziomów.
 const RIDE_BOSS = {
   poscig: [{ kind: 'limuzyna', w: 120, h: 46, hp: 240 }, { kind: 'zus', w: 84, h: 112, hp: 200 }, { kind: 'marszalek', w: 90, h: 120, hp: 300 }, { kind: 'trocki', w: 130, h: 118, hp: 240 }],
-  lot: [{ kind: 'konkrety', w: 92, h: 116, hp: 100 }, { kind: 'zielony', w: 78, h: 110, hp: 110 }, { kind: 'fiskus', w: 76, h: 120, hp: 130 }, { kind: 'spinelli', w: 50, h: 100, hp: 110 }],
+  lot: [{ kind: 'konkrety', w: 92, h: 116, hp: 100 }, { kind: 'zielony', w: 78, h: 110, hp: 110 }, { kind: 'fiskus', w: 76, h: 120, hp: 130 }, { kind: 'spinelli', w: 50, h: 100, hp: 110 }, { kind: 'czerska', w: 116, h: 124, hp: 120 }],
 };
 const rideLen = g => g.level ? 2400 : RIDE_LEN;
 const EYE_FLY = { x: 34, y: -26 };
@@ -59,6 +60,10 @@ function hitRideBoss(g, dmg) {
   const b = g.ride.boss;
   if (!b || b.hp <= 0 || b.t < 60) return;
   if (b.kind === 'zus' && !b.variant) { dmg *= 0.25; g.events.push({ type: 'clank', x: b.x, y: b.y }); }
+  if (b.kind === 'czerska' && !b.variant) { // pancerz puszcza dopiero przy otwartym szybie
+    dmg *= 0.35;
+    if (b.t > (b.clank || 0)) { b.clank = b.t + 60; g.events.push({ type: 'clank', text: 'CELUJ, GDY SZYB OTWARTY!', x: b.x, y: b.y }); }
+  }
   const at = { x: b.x, y: b.y };
   dmg = shielded(g, b, dmg, g.ride.objs.filter(o => o.kind === 'gwiazda' && !o.dead), at);
   b.hp = Math.max(0, b.hp - dmg); revolts(g, b, at); b.flash = 5;
@@ -80,7 +85,7 @@ function spawnChase(g, k) {
 function spawnFlight(g, k) {
   const r = Math.random(), y = 70 + Math.random() * 140;
   if (g.level && Math.random() < 0.3) addThing(g, 'smog', W + 30, y, -1.4 - g.level * 0.2);
-  else   if (r < 0.42) for (let i = 0; i < 5; i++) addThing(g, 'koperta', W + 20 + i * 24, y, -2.4 - k, 0, { wave: y });
+  else   if (r < 0.42) for (let i = 0; i < 5; i++) addThing(g, g.level === 4 ? 'gazeta' : 'koperta', W + 20 + i * 24, y, -2.4 - k, 0, { wave: y });
   else if (r < 0.68) addThing(g, 'dron', W + 20, y, -1.5);
   else if (r < 0.84) addThing(g, 'wiatrak', W + 40, 262, -2, 0, { h: 90 + Math.random() * 60 });
   else addThing(g, r < 0.93 ? 'kielbasa' : 'bateria', W + 20, y, -2);
@@ -145,7 +150,21 @@ function stepStars(g, b) {
   if (b.t % 120 === 0) for (const s of [-0.2, 0.2]) aimed(g, b.x - 30, b.y - 60, 2.5, s);
   if (b.t % 330 === 200) for (let i = 0; i < 9; i++) { const a = Math.PI / 2 + (i + 0.5) * Math.PI / 9; addThing(g, 'kula', b.x - 20, b.y - 50, Math.cos(a) * 2, Math.sin(a) * 2); }
 }
-const RIDE_STEP = { spinelli: stepStars, konkrety: stepPromises, zielony: stepGreen, fiskus: stepTaxman };
+// Gwiazda śmierci z Czerskiej: ostrzał gazetami, namierzanie, superlaser, a po nim otwarty szyb wentylacyjny.
+const STAR = { cycle: 430, warn: 210, lock: 265, fire: 295, end: 335 }, STAR_MID = 62, STAR_BEAM = 17;
+function stepStar(g, b) {
+  if (b.t < 60) { b.x -= 2; b.variant = 0; return; }
+  const p = g.player, c = (b.t - 60) % STAR.cycle;
+  b.warn = c >= STAR.warn && c < STAR.fire; b.beam = c >= STAR.fire && c < STAR.end;
+  b.variant = c >= STAR.fire ? 1 : 0;
+  if (c < STAR.warn) b.y += clamp(185 + Math.sin(b.t / 55) * 30 - b.y, -2, 2);
+  else if (c < STAR.lock) b.y += clamp(p.y + STAR_MID - b.y, -2.4, 2.4);
+  if (c < STAR.warn && c % (b.hp < b.maxHp / 2 ? 34 : 48) === 20) { const a = Math.atan2(p.y - b.y + STAR_MID, p.x - b.x); addThing(g, 'gazeta', b.x - 50, b.y - STAR_MID, Math.cos(a) * 2.7, Math.sin(a) * 2.7); }
+  if (c === STAR.fire) g.events.push({ type: 'laser' }, { type: 'tax', text: 'SZYB OTWARTY!', x: b.x - 20, y: b.y });
+  if (b.beam && Math.abs(p.y - (b.y - STAR_MID)) < STAR_BEAM) hurtRider(g, 20);
+  if (c === 380) addThing(g, 'dron', W + 20, 70 + Math.random() * 120, -1.6);
+}
+const RIDE_STEP = { czerska: stepStar, spinelli: stepStars, konkrety: stepPromises, zielony: stepGreen, fiskus: stepTaxman };
 
 function stepRide(g, inp) {
   const p = g.player, r = g.ride, k = Math.min(1, r.t / rideLen(g));

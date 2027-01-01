@@ -154,6 +154,16 @@ for (const jump of [false, true]) {
   f.x = g.player.x + 100; g.player.face = 1; run(g, 14, { ...NONE, foam: true }); assert.equal(g.mix, 0);
   f.hp = 230; run(g, 400); assert(f.variant === 4 && f.hp <= 240);
 }
+// Gwiazda śmierci: pancerz puszcza przy otwartym szybie, superlaser rani na swojej wysokości, da się uciec.
+for (const dodge of [false, true]) {
+  const g = newGame(4, [], 0, 4); g.ride.t = 5000; g.player.safe = 999; run(g, 62); const b = g.ride.boss;
+  hitRideBoss(g, 10); assert(b.maxHp - b.hp < 4);
+  while (!b.warn) { g.ride.objs = []; g.player.safe = 2; update(g, NONE); }
+  g.player.safe = 0; g.player.hp = 100;
+  for (let i = 0; i < 90; i++) { g.ride.objs = []; update(g, { ...NONE, y: dodge && i > 62 ? -1 : 0 }); }
+  assert.equal(g.player.hp, dodge ? 100 : 80);
+  const hp = b.hp; hitRideBoss(g, 10); assert.equal(b.hp, hp - 10);
+}
 // Luter: przybija drzwi z tezami, które go leczą; bez niego padają same.
 {
   const f = fighter('luter', 400, 222), g = arena(f); g.player.safe = 9999; f.hp = 100;
@@ -335,7 +345,9 @@ function flightBot(g) {
   const p = g.player, r = g.ride, inp = { ...NONE, hitHeld: true };
   const threat = r.objs.filter(o => o.dmg && o.x > p.x - 20 && o.x < p.x + 90 && Math.abs(o.y - o.h / 2 - p.y) < o.h / 2 + 24).sort((a, b) => a.x - b.x)[0];
   const target = r.objs.filter(o => o.kind === 'gwiazda').sort((a, b) => a.x - b.x)[0] || r.boss || r.objs.find(o => o.hp && o.kind !== 'kula' && o.x > p.x + 60);
-  if (threat) inp.y = threat.y - threat.h / 2 > p.y ? -1 : 1;
+  const star = r.boss?.kind === 'czerska' && (r.boss.warn || r.boss.beam) && p.y - r.boss.y + 62;
+  if (star !== false && star !== undefined && Math.abs(star) < 34) inp.y = p.y < 90 ? 1 : p.y > 205 ? -1 : star < 0 ? -1 : 1; // ucieka z linii superlasera
+  else if (threat) inp.y = threat.y - threat.h / 2 > p.y ? -1 : 1;
   else if (target) inp.y = Math.abs(target.y - target.h / 2 - p.y) > 6 ? Math.sign(target.y - target.h / 2 - p.y) : 0;
   inp.laser = !!r.boss && g.energy > 50;
   return inp;
