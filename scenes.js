@@ -14,6 +14,9 @@ function buildHall(scene, len) {
     kwarantanna: { wall: '#7c8890', dark: '#545e68', floor: ['#747880', '#686c74'] },
     davos: { wall: '#a8ccec', dark: '#88b0d8', floor: ['#e8f0f8', '#d4e0ec'] },
     kuznica: { wall: '#8c6c54', dark: '#5c4434', floor: ['#a88c6c', '#94785a'] },
+    salon: { wall: '#6c9ca0', dark: '#4c7478', floor: ['#b89468', '#a48058'] },
+    palac: { wall: '#a8c8d8', dark: '#c89c38', floor: ['#d8d0c0', '#b8a890'] },
+    lubianka: { wall: '#5c5c48', dark: '#34342c', floor: ['#54504c', '#48443f'] },
     sala: { wall: '#6c3c30', dark: '#4c2820', floor: ['#7c3038', '#6c2830'] },
   }[scene];
   r(0, 0, len, G, T.wall); r(0, 0, len, 12, T.dark); r(0, G - 14, len, 14, T.dark);
@@ -128,6 +131,32 @@ function buildHall(scene, len) {
       for (let k = 0; k < 4; k++) r(x + 52 + k * 20, 150 - (k % 2) * 6, 17, 22 + (k % 2) * 6, '#f0e8d0'); for (let k = 0; k < 4; k++) for (let y = 154; y < G; y += 4) r(x + 54 + k * 20, y, 13, 1, '#a09070');
       sign(c, lines[i % 4], x + 248, 40, '#4c2458', '#f2c230', 8);
     }
+  } else if (scene === 'salon') { // salon filozofów: regały, lustra, kominek
+    const lines = ['SALON FILOZOFÓW', 'IRONIA NA WYNOS', 'LISTY DO CARYCY', 'ROZUM: NIECZYNNE'];
+    for (let x = 0, i = 0; x < len; x += 320, i++) {
+      for (const px of [6, 224]) { r(x + px, 50, 88, G - 50, '#5c3c20'); for (const sy of [56, 84, 112, 140]) for (let b = 0; b < 11; b++) r(x + px + 5 + b * 7, sy + (b * 5) % 4, 6, 24 - (b * 5) % 4, ['#8c2c34', '#2c5c48', '#c8a040', '#344c7c'][(b * 3 + sy) % 4]); }
+      r(x + 112, 92, 92, G - 92, '#e8e0d0'); r(x + 104, 86, 108, 8, '#fff8e8'); r(x + 128, 114, 60, G - 114, '#1c1410'); for (let k = 0; k < 5; k++) { r(x + 134 + k * 10, 148 - (k * 7) % 12, 9, 24 + (k * 7) % 12, '#e85c18'); r(x + 136 + k * 10, 158 - (k * 5) % 8, 5, 14, '#f8c840'); }
+      r(x + 130, 24, 56, 56, '#d8b040'); r(x + 134, 28, 48, 48, '#b8dce4'); r(x + 140, 32, 6, 36, '#e8f8fc');
+      sign(c, lines[i % 4], x + 268, 28, '#4c2c5c', '#f2c230', 8);
+    }
+  } else if (scene === 'palac') { // zimowy pałac: złocone kolumny, okna, mapa do podziału
+    const lines = ['MAPA DO PODZIAŁU', 'PRZYJACIELE Z TARGOWICY', 'GWARANCJA WOLNOŚCI', 'AMBASADA WIE LEPIEJ'];
+    for (let x = 0, i = 0; x < len; x += 320, i++) {
+      for (const px of [0, 160]) { r(x + px, 12, 24, G - 12, '#f4f0e8'); r(x + px + 4, 12, 3, G - 12, '#d8b850'); r(x + px + 17, 12, 3, G - 12, '#d8b850'); r(x + px - 4, 12, 32, 9, '#d8a830'); r(x + px - 4, G - 10, 32, 10, '#d8a830'); }
+      r(x + 48, 34, 88, 116, '#d8a830'); r(x + 53, 39, 78, 111, '#4c6c9c'); for (let k = 0; k < 14; k++) r(x + 56 + (k * 29) % 72, 44 + (k * 37) % 98, 2, 2, '#fff'); r(x + 90, 39, 3, 111, '#d8a830'); r(x + 53, 88, 78, 3, '#d8a830');
+      r(x + 202, 60, 96, 70, '#d8a830'); r(x + 206, 64, 88, 62, '#e8d8a8'); r(x + 226, 72, 48, 44, '#d86058'); r(x + 226, 72, 14, 30, '#6080b0'); r(x + 258, 72, 16, 44, '#609060'); r(x + 232, 104, 26, 12, '#d8c050'); // mapa w trzech zaborach
+      sign(c, lines[i % 4], x + 250, 32, '#7c1c34', '#f2c230', 8);
+    }
+  } else if (scene === 'lubianka') { // korytarz z drzwiami i żarówkami
+    const lines = ['POKÓJ ZWIERZEŃ', 'DONOSY: OKIENKO 1', 'CISZA! TRWA ZEZNANIE', 'WYJŚCIA BRAK'];
+    for (let y = 30; y < G - 14; y += 14) for (let x = (y / 14 | 0) % 2 * 14; x < len; x += 28) r(x, y, 26, 1, '#4c4c3c');
+    r(0, 120, len, G - 134, '#3c4c3c');
+    for (let x = 20, i = 0; x < len; x += 260, i++) {
+      r(x, 66, 62, G - 66, '#1c1c18'); r(x + 4, 70, 54, G - 70, '#5c6054'); r(x + 18, 84, 26, 14, '#1c1c18'); for (let k = 0; k < 4; k++) r(x + 20 + k * 6, 84, 2, 14, '#98a090'); r(x + 46, 120, 6, 6, '#c8a040');
+      r(x + 130, 12, 2, 22, '#111'); disc(x + 131, 38, 16, '#f8e89030'); disc(x + 131, 38, 5, '#f8e890');
+      r(x + 170, 98, 50, 60, '#4c3c28'); for (let k = 0; k < 3; k++) { r(x + 173, 102 + k * 18, 44, 15, '#6c5438'); r(x + 190, 108 + k * 18, 10, 3, '#c8a040'); }
+      sign(c, lines[i % 4], x + 135, 62, '#8c1018', '#fff', 8);
+    }
   } else { // sala obrad
     for (let row = 0; row < 5; row++) for (let x = (row % 2) * 12 - 10; x < len; x += 26) { const y = 54 + row * 22; r(x, y, 20, 16, '#3c5c8c'); r(x + 2, y + 2, 16, 5, '#5c84bc'); r(x - 3, y + 13, 26, 7, '#8c5c34'); if ((x * 7 + row * 5) % 4 === 0) { r(x + 5, y - 7, 9, 9, '#d8a078'); r(x + 2, y + 2, 15, 9, ['#444', '#70343c', '#345470'][(x + row) % 3] || '#444'); } }
     r(W / 2 - 50, 112, 100, 48, '#a87444'); r(W / 2 - 56, 106, 112, 8, '#c89058'); r(W / 2 - 50, 12, 100, 40, '#f0ece0'); r(W / 2 - 50, 32, 100, 20, '#d02838');
@@ -157,11 +186,17 @@ function drawThing(o) {
   const bob = Math.round(Math.sin(clock / 10) * 2);
   if (o.kind === 'pacholek') { r(-11, -5, 22, 6, '#111'); r(-10, -4, 20, 4, '#e86818'); r(-7, -12, 14, 8, '#e86818'); r(-5, -17, 10, 5, '#fff'); r(-3, -22, 6, 5, '#e86818'); }
   if (o.kind === 'barierka') { r(-12, -38, 24, 13, '#111'); for (let i = 0; i < 4; i++) r(-11 + i * 6, -37, 5, 11, i % 2 ? '#fff' : '#d02828'); r(-9, -25, 4, 26, '#888'); r(6, -25, 4, 26, '#888'); r(-3, -44, 7, 6, clock % 20 < 10 ? '#ffd040' : '#806020'); }
+  if (o.kind === 'moneta') { const w = Math.max(2, Math.round(Math.abs(Math.cos(clock / 12)) * 12)); r(-w / 2 - 1, -17, w + 2, 15, '#604008'); r(-w / 2, -16, w, 13, '#f2c230'); if (w > 7) r(-1, -13, 2, 7, '#a87c10'); }
+  if (o.kind === 'rampa') for (let i = 0; i < 12; i++) { r(-24 + i * 4, -2 - i * 1.6, 4, 3 + i * 1.6, '#111'); r(-24 + i * 4, -1 - i * 1.6, 4, 3, (i + (clock >> 3)) % 4 < 2 ? '#ffd840' : '#d02838'); }
+  if (o.kind === 'pocisk') { r(-15, -17, 28, 14, '#111'); r(-13, -15, 24, 10, '#8c7c50'); r(-17, -13, 4, 6, '#d8a830'); for (let i = 0; i < 3; i++) r(14 + i * 7, -14 + i, 8 - i * 2, 8 - i * 2, ['#f8a020', '#e84818', '#807880'][i]); }
+  if (o.kind === 'pociag') { r(-95, -76, 190, 70, '#111'); r(-93, -74, 186, 64, '#4c5c40'); r(-93, -74, 186, 5, '#80946c'); r(-93, -34, 186, 4, '#a02020'); for (let i = -80; i < 80; i += 26) { r(i, -62, 16, 14, '#111'); r(i + 2, -60, 12, 10, '#ffd870'); } for (let i = -80; i < 90; i += 28) { disc(i, -7, 9, '#111'); disc(i, -7, 5, '#a02020'); } r(-101, -30, 8, 20, '#888'); }
+  if (o.kind === 'gilotyna') { r(-13, -72, 4, 72, '#111'); r(9, -72, 4, 72, '#111'); r(-12, -71, 2, 70, '#a87444'); r(10, -71, 2, 70, '#a87444'); r(-14, -74, 28, 5, '#6c4020'); const k = Math.abs(Math.sin(o.t / 14)) * 40; r(-9, -66 + k, 18, 16, '#111'); for (let i = 0; i < 9; i++) r(-8, -65 + k + i, 16 - i, 2, i > 6 ? '#fff' : '#b8c0c8'); disc(-10, -3, 4, '#111'); disc(10, -3, 4, '#111'); }
+  if (o.kind === 'lada') { r(-14, -106, 28, 106, '#111'); r(-13, -105, 26, 104, '#5c6c5c'); r(-13, -105, 26, 4, '#88a088'); r(-9, -94, 18, 22, '#20282c'); r(-16, -62, 32, 6, '#a87444'); text(ctx, 'ZUS', x, y - 50, '#ffe8a0', 9, 'center'); r(-9, -30, 18, 10, '#d02838'); }
   if (o.kind === 'rolka') { const a = -o.x / 9; disc(0, -9, 10, '#111'); disc(0, -9, 8, '#f0ece0'); disc(0, -9, 3, '#a87848'); r(Math.round(Math.cos(a) * 6) - 1, Math.round(Math.sin(a) * 6) - 10, 3, 3, '#d02838'); r(6, -3, 12, 3, '#f0ece0'); }
   if (o.kind === 'smog') { for (const [dx, dy, rad] of [[-14, -12, 11], [0, -17, 13], [14, -12, 11], [0, -9, 12]]) disc(dx, dy, rad, '#111'); for (const [dx, dy, rad] of [[-14, -12, 9], [0, -17, 11], [14, -12, 9], [0, -9, 10]]) disc(dx, dy, rad, o.hp < 16 ? '#a8a4b0' : '#6c6878'); text(ctx, 'ETS', x, y - 21, '#ffe8a0', 9, 'center'); }
   if (o.kind === 'gwiazda') { ctx.fillStyle = '#111'; for (const [k, col] of [[13, '#111'], [10, o.hp < 12 ? '#fff' : '#ffd830']]) { ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, l = i % 2 ? k * 0.45 : k; ctx.lineTo(x + Math.cos(a) * l, y - 10 + Math.sin(a) * l); } ctx.fill(); } }
   if (o.kind === 'skuter') {
-    ctx.save(); ctx.translate(x - 2, y - 9); ctx.scale(-1, 1); ctx.drawImage(sprite({ ...fighter(o.rider || 'eurokrata', 0, 0), t: o.t }), -FX, -FY); ctx.restore();
+    ctx.save(); ctx.translate(x - 2, y - 9); ctx.scale(o.flip ? 1 : -1, 1); ctx.drawImage(sprite({ ...fighter(o.rider || 'eurokrata', 0, 0), variant: o.variant || 0, t: o.t }), -FX, -FY); ctx.restore();
     r(-16, -10, 32, 4, '#26262c'); r(-15, -52, 3, 44, '#26262c'); r(-21, -53, 12, 3, '#48c070'); disc(-14, -4, 5, '#111'); disc(14, -4, 5, '#111');
   }
   if (o.kind === 'teczka') { r(-12, -16, 24, 17, '#111'); r(-11, -15, 22, 15, o.back ? '#ffd840' : '#24489c'); r(-3, -19, 6, 3, '#111'); r(-4, -10, 8, 5, '#ffd830'); }
@@ -210,7 +245,7 @@ function drawRideBoss(b) {
     if (fly) for (let i = 0; i < 5; i++) { const k = (clock * 3 + i * 13) % 50; disc(-20 + i * 10, 2 + k * 0.6, 7 - k / 10, k < 20 ? '#f8a020' : '#ffffff60'); }
     drawSmall({ ...fighter(b.kind, 0, 0), variant: b.variant, flash: b.flash > 2 ? 6 : 0 }, x, y - (fly ? 0 : b.kind === 'zus' ? 10 : ['trocki', 'bismarck'].includes(b.kind) ? 46 : 34), -1, 0.95);
     if (b.kind === 'zus') { r(-44, -14, 88, 7, '#111'); r(-42, -13, 84, 4, '#888'); for (const w of [-32, 0, 32]) { disc(w, -5, 7, '#111'); disc(w, -5, 3, '#aaa'); } }
-    if (b.kind === 'marszalek') { // walec drogowy
+    if (b.kind === 'robespierre') { // walec drogowy
       r(-34, -44, 80, 12, '#111'); r(-32, -42, 76, 8, '#e8a820'); r(4, -34, 42, 22, '#111'); r(6, -32, 38, 18, '#c88818'); disc(-28, -18, 20, '#111'); disc(-28, -18, 17, '#888890'); disc(-28 + Math.cos(-clock / 9) * 10, -18 + Math.sin(-clock / 9) * 10, 3, '#444'); disc(30, -12, 13, '#111'); disc(30, -12, 6, '#aaa');
     }
     if (b.kind === 'bismarck') { // żelazna kareta
@@ -223,6 +258,14 @@ function drawRideBoss(b) {
       r(-66, -48, 132, 38, '#111'); r(-64, -46, 128, 34, '#4c5c40'); r(-64, -46, 128, 4, '#74886c'); for (let i = -58; i < 62; i += 12) r(i, -40, 2, 2, '#2c3824'); r(-78, -36, 20, 8, '#111'); r(-76, -34, 18, 4, '#888'); r(-44, -34, 16, 6, '#111'); r(22, -34, 16, 6, '#111');
       ctx.fillStyle = '#e02028'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, l = i % 2 ? 5 : 12; ctx.lineTo(x + Math.cos(a) * l, y - 27 + Math.sin(a) * l); } ctx.fill();
       for (const w of [-46, -16, 16, 46]) { disc(w, -9, 10, '#111'); disc(w, -9, 6, '#a02020'); r(w - 1, -15, 2, 12, '#111'); }
+    }
+    if (b.kind === 'katarzyna') { // sanie
+      for (let i = 0; i < 9; i++) r(-62 + i * 2, -6 - i * i * 0.5, 4, 4, '#d8a830'); r(-54, -6, 112, 4, '#d8a830'); for (const k of [-30, 30]) r(k, -14, 4, 10, '#a87c20');
+      r(-46, -42, 100, 30, '#111'); r(-44, -40, 96, 26, '#8c2448'); r(-44, -40, 96, 4, '#d86890'); r(-44, -20, 96, 3, '#f2c230'); r(40, -62, 14, 24, '#111'); r(42, -60, 10, 22, '#8c2448'); for (let i = 0; i < 8; i++) disc(-38 + i * 12, -40, 4, '#f4f0f4');
+    }
+    if (b.kind === 'dzierzynski') { // czarny samochód
+      r(-56, -38, 112, 28, '#000'); r(-54, -36, 108, 24, '#1c1c24'); r(-54, -36, 108, 3, '#4c4c5c'); r(-60, -30, 6, 8, '#ffe070'); r(-62, -14, 120, 4, '#70707c'); text(ctx, 'CZEKA', x, y - 32, '#c02030', 8, 'center');
+      for (const w of [-34, 34]) { disc(w, -9, 11, '#000'); disc(w, -9, 6, '#70707c'); disc(w, -9, 2, '#222'); }
     }
     if (b.warn) text(ctx, fly ? 'SZARŻA!' : 'COFA!', x - 20, y - b.h - 26, '#ff5040', 14, 'center');
     return;
@@ -244,12 +287,20 @@ function drawRide() {
     ctx.save(); ctx.beginPath(); ctx.rect(-8, 176, W + 16, H); ctx.clip(); loopImage(far, r.dist * 0.5, 126); ctx.restore();
   } else {
     ctx.fillStyle = '#322c46'; ctx.fillRect(-8, -8, W + 16, 40); loopImage(far, r.dist * 0.3, 22); loopImage(near, r.dist, 0);
-    if (g.level) { ctx.fillStyle = ['', '#10186060', '#50200c60', '#70101860'][g.level]; ctx.fillRect(-8, -8, W + 16, H + 16); }
+    if (g.level) { ctx.fillStyle = ['', '#10186060', '#50200c60', '#70101860', '#c0d8f050', '#08081890'][g.level]; ctx.fillRect(-8, -8, W + 16, H + 16); }
     if (g.level === 1) { ctx.fillStyle = '#a0b8e060'; for (let i = 0; i < 50; i++) ctx.fillRect((i * 67 + 480 - clock * 3 % 480) % 480, (i * 41 + clock * 9) % 270, 1, 9); } // deszcz
-    ctx.fillStyle = '#00000060'; ctx.beginPath(); ctx.ellipse(p.x, GROUND, 26, 5, 0, 0, 7); ctx.fill();
+    if (g.level === 4) for (let i = 0; i < 40; i++) { ctx.fillStyle = '#fff'; ctx.fillRect(((i * 67 - clock * 2 - r.dist) % W + W) % W, (i * 41 + clock * (1 + i % 3 * 0.5)) % H, 2, 2); }
+    for (const e of [-14, 12]) for (let i = -1; i < 9; i++) { ctx.fillStyle = '#ffffff30'; ctx.fillRect(i * 60 - r.dist % 60, GROUND + e, 30, 2); } // linie pasów
+    for (const c of r.closed) { const y = laneY(c.lane); ctx.fillStyle = c.t < WARN ? (c.t % 12 < 6 ? '#f2c23050' : '#f2c23018') : '#f2c23070'; ctx.fillRect(0, y - 14, W, 26); text(ctx, 'ZABÓR', W / 2, y - 8, '#fff', 12, 'center'); }
+    for (const w of r.warns) { const y = laneY(w.lane); ctx.fillStyle = w.t % 10 < 5 ? '#ff303060' : '#ff303020'; ctx.fillRect(0, y - 12, W, 22); text(ctx, '<<< !', W - 12, y - 14, '#ffd840', 18, 'right'); }
+    ctx.fillStyle = '#00000060'; ctx.beginPath(); ctx.ellipse(p.x, p.y, 26, 5, 0, 0, 7); ctx.fill();
+    if (r.turbo) for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? '#f8a02090' : '#fff8'; ctx.fillRect(p.x - 60 - (clock * 9 + i * 31) % 90, p.y - p.z - 20 - i * 13, 40, 3); }
   }
-  if (r.boss) drawRideBoss(r.boss);
-  for (const o of r.objs) drawThing(o);
+  const nearer = o => !r.fly && o.y > p.y + 2; // bliższy pas zasłania bohatera
+  const dark = !r.fly && g.level === 5;
+  if (r.boss && !nearer(r.boss)) drawRideBoss(r.boss);
+  for (const o of r.objs) if (!nearer(o)) drawThing(o);
+  if (r.ally) { ctx.fillStyle = '#00000060'; ctx.fillRect(r.ally.x - 20, r.ally.y - 2, 40, 5); drawThing({ kind: 'skuter', rider: 'hero', variant: 1, flip: true, x: r.ally.x, y: r.ally.y, t: r.ally.t }); }
   for (const s of r.shots) { ctx.fillStyle = '#c4d4e0'; ctx.fillRect(Math.round(s.x) - 7, Math.round(s.y) - 4, 13, 8); ctx.fillStyle = '#fff'; ctx.fillRect(Math.round(s.x) - 4, Math.round(s.y) - 5, 11, 7); }
   const blink = p.safe > 0 && p.safe % 6 < 3, y = Math.round(p.y - p.z), x = Math.round(p.x);
   if (!blink && p.hp > 0) {
@@ -259,6 +310,12 @@ function drawRide() {
       for (const w of [-16, 12]) { ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x + w, y - 4, 5, 0, 7); ctx.fill(); }
     }
     ctx.drawImage(sprite({ ...p, state: r.fly ? 'fly' : r.swing > 5 ? 'rideswing' : 'ride' }), x - FX, y - FY + (r.fly ? 34 : 0));
+  }
+  if (r.boss && nearer(r.boss)) drawRideBoss(r.boss);
+  for (const o of r.objs) if (nearer(o)) drawThing(o);
+  if (dark) { // tylko reflektory
+    const glow = ctx.createRadialGradient(x + 70, y - 40, 50, x + 90, y - 40, 250); glow.addColorStop(0, '#04050a00'); glow.addColorStop(1, '#04050af4'); ctx.fillStyle = glow; ctx.fillRect(-8, -8, W + 16, H + 16);
+    if (r.boss && !r.boss.variant) for (const d of [-10, -3]) { ctx.fillStyle = '#ff3028'; ctx.fillRect(r.boss.x + d, r.boss.y - 130, 3, 3); }
   }
   if (r.beam > 2) {
     const ex = x + (r.fly ? EYE_FLY.x : 6), ey = y + (r.fly ? EYE_FLY.y : -88), k = clock % 4 < 2 ? 2 : 0;

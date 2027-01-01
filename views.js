@@ -7,8 +7,9 @@ const PLAT_SKY = [ // niebo, grunt, cień na poziom
   ['#322c46', '#77726e', '#5a5558'], ['#581820', '#74504c', '#543834'], ['#244c40', '#7c6848', '#5c4a30'], ['#4c2c5c', '#8c5448', '#683a34'],
   ['#402c20', '#6c7078', '#4c5058'], ['#3c1c28', '#68606c', '#48424c'], ['#5c90b8', '#5c7c9c', '#3c5878'], ['#2c4468', '#6c5468', '#4c384c'],
   ['#6c4c68', '#8c7458', '#685040'], ['#383048', '#787068', '#545048'], ['#6c1c14', '#6c4438', '#4c2c24'], ['#8c3c18', '#a89468', '#80704c'],
+  ['#28485c', '#7c7c88', '#5c5c68'], ['#4c3054', '#94845c', '#6c6040'], ['#3c5434', '#84705c', '#605040'], ['#201c28', '#605c64', '#444048'],
 ];
-const PLAT_SCENE = ['', 'muzeum', 'archiwum', '', 'archiwum', 'skarbiec', '', 'muzeum', 'wittenberga', 'wittenberga', '', 'bruksela'];
+const PLAT_SCENE = ['', 'muzeum', 'archiwum', '', 'archiwum', 'skarbiec', '', 'muzeum', 'wittenberga', 'wittenberga', '', 'bruksela', '', 'palac', '', 'lubianka'];
 const SODOM_SIGNS = ['BANKIET DLA LOBBYSTÓW', 'WALIZKI: SZATNIA', 'ZŁOTY CIELEC: WEJŚCIE VIP', 'ŁAPÓWKI BEZ KOLEJKI'];
 
 function drawPlat() {
@@ -50,6 +51,8 @@ function drawPlat() {
       for (const [a, b] of [[3, 4], [19, 4], [3, 19], [19, 19]]) r(x + a, y + b, 2, 2, '#201408');
       if (on) text(ctx, '§', x + 12, y + (clock % 60 < 30 ? 1 : 2), '#fff', 14, 'center');
     }
+    if (ch === 'X') { r(x, y, TILE, TILE, '#26303c'); r(x + 1, y + 1, 22, 22, '#5c7488'); r(x + 1, y + 1, 22, 2, '#90a8bc'); for (const k of [7, 15]) for (let i = 0; i < 4; i++) { r(x + 5 + i, y + k + 3 - i, 2, 2, '#ffd840'); r(x + 17 - i, y + k + 3 - i, 2, 2, '#ffd840'); } }
+    if (ch === 'R' || ch === 'N') { const on = tileAt(pl, cx, cy) === ch, [a, b] = ch === 'R' ? ['#d02838', '#ff8080'] : ['#2c60b8', '#88b8ff']; if (on) { r(x, y, TILE, TILE, '#180c14'); r(x + 1, y + 1, 22, 22, a); r(x + 1, y + 1, 22, 3, b); r(x + 8, y + 9, 8, 8, b); } else for (const [dx, dy, w, h] of [[1, 1, 7, 2], [16, 1, 7, 2], [1, 21, 7, 2], [16, 21, 7, 2], [1, 1, 2, 7], [21, 1, 2, 7], [1, 16, 2, 7], [21, 16, 2, 7]]) r(x + dx, y + dy, w, h, a); }
     if (ch === '=') { r(x, y, TILE, 8, '#201408'); r(x, y + 1, TILE, 5, '#a87444'); r(x, y + 1, TILE, 1, '#e0b078'); r(x + 11, y + 2, 1, 4, '#6c4020'); }
     if (ch === 'p') {
       const first = pl.tiles[cy][cx - 1] !== 'p', rim = pl.tiles[cy - 1][cx] !== 'p', e = first ? 0 : TILE;
@@ -62,17 +65,22 @@ function drawPlat() {
   if (pl.rule === 'lot' && !p.ground && p.hp > 0) for (let i = 0; i < 4; i++) { const k = (clock * 2 + i * 7) % 26; r(p.x - cam - p.face * 8 - 4 + (i % 2) * 5, p.y - 8 + k, 6 - k / 6, 6 - k / 6, i % 2 ? '#fff' : '#c4d4e0'); }
   if (!(p.safe > 0 && p.safe % 6 < 3) && p.hp > 0) {
     const attack = pl.swing > 4, pose = { ...p, ...(pl.salt && { flash: 6 }), state: attack ? 'attack' : p.state, combo: 0, t: attack ? (pl.swing > 15 ? 2 : 12) : p.t };
-    drawSmall(pose, p.x - cam, p.y, p.face, 0.5);
+    if (p.h < 30) { ctx.save(); ctx.translate(Math.round(p.x - cam), Math.round(p.y) - 4); ctx.rotate(-p.face * 1.25); drawSmall({ ...pose, state: 'walk' }, 0, 14, p.face, 0.44); ctx.restore(); }
+    else drawSmall(pose, p.x - cam, p.y, p.face, 0.5);
   }
   if (pl.rule === 'ogien' && !pl.arena) for (let x = -8, edge = pl.fire - cam; x < edge + 10; x += 8) { // ściana ognia
     const h = 150 + ((x * 7 + (clock >> 2) * 23) % 70) - Math.max(0, x - edge + 30) * 2;
     r(x, H - h, 9, h, '#a01c10'); r(x + 1, H - h * 0.82, 7, h, '#e84818'); r(x + 2, H - h * 0.6, 5, h, '#f8a020'); r(x + 3, H - h * 0.35, 3, h, '#fff0a0');
   }
-  if (pl.rule === 'mrok' && !pl.light) drawDark(pl, p, cam);
+  const felix = pl.arena && pl.things.find(o => o.kind === 'dzierzynski' && !o.variant);
+  if ((pl.rule === 'mrok' && !pl.light) || felix) drawDark(pl, p, cam);
+  if (felix && clock % 90 > 5) for (const d of [1, 6]) r(felix.x - cam + felix.face * d - 1, felix.y - 73, 2, 2, '#ff3028');
   if (pl.rule === 'lod') for (let i = 0; i < 40; i++) r(((i * 67 - cam * 0.6 + Math.sin((clock + i * 30) / 40) * 14) % W + W) % W, (i * 41 + clock * (0.5 + i % 3 * 0.3)) % H, 2, 2, '#ffffffb0');
   const key = pl.things.filter(o => o.kind === 'teza' && o.x < (nextGate(pl) ?? 0) * TILE).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
   if (key && (key.x < cam || key.x > cam + W)) text(ctx, key.x < cam ? '< TEZA' : 'TEZA >', key.x < cam ? 8 : W - 8, 120, clock % 40 < 28 ? '#ffe8a0' : '#a87c10', 11, key.x < cam ? 'left' : 'right');
-  if (pl.beam > 2) {
+  if (pl.cut > 1) for (const x of [pl.arena - cam, pl.width - pl.cut - cam]) { r(x, 0, pl.cut, 216, '#f2c23030'); for (let i = 0; i < 9; i++) r(x ? x : pl.cut - 4, i * 24 + 4, 4, 14, '#111'); text(ctx, 'ZABÓR', x + pl.cut / 2, 110, '#ffd840', 9, 'center'); }
+  if (pl.beam > 2 && p.variant) { const d = Math.sin(pl.beam / 18 * Math.PI) * 220, x = p.x - cam + p.face * d, y = p.y - 34, w = 4 + clock % 4 * 2; for (const k of [-1, 1]) { ctx.fillStyle = '#e02030'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + k * w, y - 6); ctx.lineTo(x + k * w, y + 6); ctx.fill(); } } // muszka
+  else if (pl.beam > 2) {
     const x = Math.round(p.x - cam) + p.face * 5, y = Math.round(p.y) - 51, end = p.face > 0 ? W : 0, k = clock % 4 < 2 ? 2 : 0;
     for (const [h, col] of [[8 + k, '#ff101050'], [4, '#ff2828'], [2, '#fff4e0']]) r(Math.min(x, end), y - h / 2, Math.abs(end - x), h, col);
     r(x - 3, y - 3, 6, 6, '#ff5040');
@@ -86,7 +94,7 @@ function drawDark(pl, p, cam) {
   const c = darkCv.getContext('2d'); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H); c.fillStyle = '#04060cf4'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'destination-out';
   const hole = (x, y, rad) => { const d = c.createRadialGradient(x, y, rad * 0.35, x, y, rad); d.addColorStop(0, '#000'); d.addColorStop(1, '#0000'); c.fillStyle = d; c.fillRect(x - rad, y - rad, rad * 2, rad * 2); };
   hole(p.x - cam + p.face * 14, p.y - 30, 92 + Math.sin(clock / 9) * 2);
-  for (const o of pl.things) { const rad = { bezpiecznik: 34, kula: 24, meta: 70, grochowka: 30, kielbasa: 30 }[o.kind] || (o.boss ? 84 : 0); if (rad && Math.abs(o.x - cam - W / 2) < W) hole(o.x - cam, o.y - Math.min(o.h, 80) / 2, rad); }
+  for (const o of pl.things) { const rad = { bezpiecznik: 34, kula: 24, meta: 70, grochowka: 30, kielbasa: 30 }[o.kind] || (o.boss && (o.kind !== 'dzierzynski' || o.variant) ? 84 : 0); if (rad && Math.abs(o.x - cam - W / 2) < W) hole(o.x - cam, o.y - Math.min(o.h, 80) / 2, rad); }
   ctx.drawImage(darkCv, 0, 0);
   for (const o of pl.things) if (WALKERS.includes(o.kind) && o.x > cam - 20 && o.x < cam + W + 20) for (const d of [-3, 2]) { ctx.fillStyle = '#ff5040'; ctx.fillRect(Math.round(o.x - cam + d + Math.sign(o.vx) * 2), Math.round(o.y - o.h + 7), 2, 2); } // oczy w mroku
 }
@@ -97,7 +105,7 @@ function drawCritter(o, x, y) {
   const look = (kind, more) => ({ ...fighter(kind, 0, 0), flash: o.flash || 0, t: o.t, ...more });
   if (WALKERS.includes(o.kind)) drawSmall(look(o.kind, { state: o.foamed ? 'foamed' : o.ground ? 'walk' : 'jump', walk: o.t, variant: o.variant || (o.kind === 'posel' && o.hp < o.maxHp ? 1 : 0) }), x, y, Math.sign(o.vx), 0.45);
   else if (o.kind === 'winda') { r(-30, -11, 60, 11, '#111'); r(-29, -10, 58, 4, '#f2c230'); r(-29, -6, 58, 4, '#a87c10'); for (let i = -26; i < 26; i += 12) r(i, -10, 5, 4, '#26242b'); r(-29, -24, 2, 13, '#888'); r(27, -24, 2, 13, '#888'); }
-  else if (['trocki', 'spinelli', 'lenin', 'luter'].includes(o.kind)) drawSmall(look(o.kind, { state: !o.ground ? 'jump' : Math.abs(o.vx) > 0.2 ? 'walk' : 'idle', walk: o.t * 2, variant: o.variant || 0, flash: o.flash > 24 ? 6 : 0 }), x, y, o.face || -1, 0.72);
+  else if (o.boss && !['zielony', 'fiskus'].includes(o.kind)) drawSmall(look(o.kind, { state: !o.ground ? 'jump' : Math.abs(o.vx) > 0.2 ? 'walk' : 'idle', walk: o.t * 2, variant: o.variant || 0, flash: o.flash > 24 ? 6 : 0 }), x, y, o.face || -1, 0.72);
   else if (o.kind === 'zielony') drawSmall(look('zielony', { flash: o.flash > 24 ? 6 : 0 }), x, y, o.face || -1, 0.72);
   else if (o.kind === 'ksef') { drawSmall(look('ksef', o.foamed ? { state: 'foamed' } : o.t % 130 > 80 && o.t % 130 < 100 ? { state: 'attack', t: 30 } : {}), x, y, o.face || -1, 0.5); text(ctx, 'KSeF', x, y - 56, '#ffe8a0', 8, 'center'); }
   else if (o.kind === 'fiskus') {
@@ -341,7 +349,7 @@ function drawTitle() {
     levels.forEach((name, i) => {
       const b = STAGE_BOX(i), open = i <= unlockedOf(gameSel), on = i === levelSel[gameSel];
       ctx.fillStyle = on ? '#ffd840' : open ? '#8c8894' : '#3c3844'; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = on ? '#8c1428' : '#1c1a22'; ctx.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
-      text(ctx, String(i + 1), b.x + b.w / 2, b.y + 1, on ? '#ffd840' : open ? '#fff' : '#5c5864', 9, 'center');
+      text(ctx, String(i + 1), b.x + b.w / 2, b.y + 1, on ? '#ffd840' : open ? '#fff' : '#5c5864', levels.length > 13 ? 7 : 9, 'center');
       for (let n = 0; n < (save.stars[GAMES[gameSel].path]?.[i] || 0); n++) { ctx.fillStyle = '#ffd830'; ctx.fillRect(b.x + b.w / 2 - 5 + n * 4, b.y + b.h - 3, 2, 2); }
     });
     const time = save.times[GAMES[gameSel].path]?.[levelSel[gameSel]];

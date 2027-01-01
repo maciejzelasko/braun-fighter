@@ -61,8 +61,8 @@ function buildFloor({ map, seed, foes, boss }) {
   const room = ['.'.repeat(w - 2), '.'.repeat(9) + boss + '.'.repeat(w - 12), '.h' + '.'.repeat(w - 6) + 'b.', 'g' + '.'.repeat(w - 3)];
   return [...m.map(r => r.join('')), ...room.map(r => '#' + r + '#'), '###W###P###W###P#####'];
 }
-const MAZE_FAN = { zus: [-0.25, 0, 0.25], fiskus: [0, 1, 2, 3, 4, 5, 6, 7].map(i => i * Math.PI / 4), zielony: [-0.5, -0.25, 0, 0.25, 0.5], marszalek: [-0.12, 0.12], lenin: [-0.3, 0, 0.3], marks: [-0.1, 0.1], luter: [-0.22, 0, 0.22] }; // rozrzut strzałów szefa
-const MAZE_FOES = { q: 'urzednik', d: 'poborca', v: 'czerwony', O: 'obrazoburca', T: 'sankiulota', U: 'pamflecista', u: 'luter', j: 'rys', a: 'agitator', n: 'lenin', r: 'marks', p: 'posel', i: 'sledczy', l: 'lad', f: 'fiskus', y: 'zielony', m: 'marszalek', e: 'eurokrata', k: 'ksef', t: 'ets', c: 'komisarz', z: 'zus' };
+const MAZE_FAN = { zus: [-0.25, 0, 0.25], fiskus: [0, 1, 2, 3, 4, 5, 6, 7].map(i => i * Math.PI / 4), zielony: [-0.5, -0.25, 0, 0.25, 0.5], robespierre: [-0.12, 0.12], lenin: [-0.3, 0, 0.3], marks: [-0.1, 0.1], luter: [-0.22, 0, 0.22] }; // rozrzut strzałów szefa
+const MAZE_FOES = { q: 'urzednik', d: 'poborca', v: 'czerwony', O: 'obrazoburca', T: 'sankiulota', U: 'pamflecista', u: 'luter', j: 'rys', a: 'agitator', n: 'lenin', r: 'marks', p: 'posel', i: 'sledczy', l: 'lad', f: 'fiskus', y: 'zielony', m: 'robespierre', e: 'eurokrata', k: 'ksef', t: 'ets', c: 'komisarz', z: 'zus' };
 const STAMPS = 3;
 
 function initMaze(g) {
@@ -161,7 +161,7 @@ function stepMazeFoe(g, f) {
   f.t++; f.flash = Math.max(0, f.flash - 1); f.cd--;
   if (f.hp <= 0) return;
   if (f.kind === 'zielony') f.hp = Math.min(f.maxHp, f.hp + 0.05);
-  if (f.kind === 'marszalek' && f.hp < f.maxHp / 2 && !f.called) { // wzywa posiłki
+  if (f.kind === 'robespierre' && f.hp < f.maxHp / 2 && !f.called) { // wzywa posiłki
     f.called = true;
     for (const d of [-1, 1]) m.foes.push(Object.assign(fighter('eurokrata', 0, 0), { mx: 10.5 + d * 6, my: m.map.length - 2.5, awake: true }));
   }

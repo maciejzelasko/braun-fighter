@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 // Pliki gry to zwykłe skrypty przeglądarki ze wspólnym zakresem, więc sklejam je tak samo.
 const src = ['logic.js', 'ride.js', 'plat.js', 'maze.js', 'arcade.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
-const { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate } = new Function(`${src}; return { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate };`)();
+const { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate, damage } = new Function(`${src}; return { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate, damage };`)();
 const NONE = { x: 0, y: 0, hit: false, laser: false, jump: false, foam: false };
 const run = (g, n, inp = NONE) => { while (n--) update(g, inp); };
 const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes; return g; };
@@ -15,7 +15,7 @@ const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes
   for (const [l, want] of [['pl', 'pl'], ['pl-PL', 'pl'], ['en-US', 'en'], ['de', 'en'], [undefined, 'en']]) assert.equal(lang(l).LANG, want);
   assert.equal(lang('pl').tr('PAUZA'), 'PAUZA');
   const { EN } = lang('en'), same = ['BRAUN', 'KORWIN', 'ZZZ', 'FIGHTER', 'LASER', 'ESC - MENU', 'ETS', 'ZUS', 'PIT', 'CIT', 'VAT', 'PCC', 'NFZ', 'CO2', 'ESG', 'SUP', 'JPK', 'BDO', 'WHT', 'WAS?', 'QUOI?', 'CHE?', ...LEVELS];
-  const used = ['logic.js', 'ride.js', 'plat.js', 'maze.js', 'arcade.js', 'views.js', 'sprites.js', 'scenes.js', 'game.js'].flatMap(f => read(f).match(/'[^'\n]*'/g) || []).map(s => s.slice(1, -1)).filter(s => /\p{Lu}{2,}/u.test(s) && !/\p{Ll}{3}/u.test(s));
+  const used = ['logic.js', 'ride.js', 'plat.js', 'maze.js', 'arcade.js', 'views.js', 'sprites.js', 'scenes.js', 'game.js'].flatMap(f => read(f).match(/'[^'\n]*'/g) || []).map(s => s.slice(1, -1)).filter(s => /\p{Lu}{2,}/u.test(s) && !/\p{Ll}{3}/u.test(s) && !/#|^[RNX ]+$/.test(s)); // bez kafli
   assert.deepEqual([...new Set(used)].filter(s => !(s in EN) && !same.includes(s)), []);
   assert.deepEqual(Object.keys(EN).filter(s => !used.includes(s)), [], 'zbędne tłumaczenia');
 }
@@ -42,7 +42,7 @@ assert(WALLS.every(w => w.rows.every(r => !r || r.length === 10)) && FLOORS.ever
 { const g = newGame(10, [], 0, 0, 2); clearLevel(g); run(g, 71); assert(g.level === 1 && g.state === 'play' && g.queue.need === 16); clearLevel(g); run(g, 71); assert.equal(g.state, 'win'); }
 // Laser przebija cały rząd z przodu, kosztuje energię, nie rusza tych z tyłu ani z innego rzędu.
 {
-  const a = fighter('marszalek', 200, 222), b = fighter('marszalek', 400, 222), back = fighter('marszalek', 20, 222), off = fighter('marszalek', 300, 260);
+  const a = fighter('robespierre', 200, 222), b = fighter('robespierre', 400, 222), back = fighter('robespierre', 20, 222), off = fighter('robespierre', 300, 260);
   const g = arena(a, b, back, off);
   update(g, { ...NONE, laser: true });
   assert(g.energy < 100 - LASER_COST + 1);
@@ -51,7 +51,7 @@ assert(WALLS.every(w => w.rows.every(r => !r || r.length === 10)) && FLOORS.ever
   assert(back.hp === back.maxHp && off.hp === off.maxHp);
 }
 // Bez energii laser nie odpala.
-{ const g = arena(fighter('marszalek', 400, 222)); g.energy = 5; update(g, { ...NONE, laser: true }); assert.notEqual(g.player.state, 'laser'); }
+{ const g = arena(fighter('robespierre', 400, 222)); g.energy = 5; update(g, { ...NONE, laser: true }); assert.notEqual(g.player.state, 'laser'); }
 // Trzy ciosy gaśnicą kładą eurokratę.
 {
   const f = fighter('eurokrata', 110, 222), g = arena(f, fighter('eurokrata', 460, 190));
@@ -69,7 +69,7 @@ assert(WALLS.every(w => w.rows.every(r => !r || r.length === 10)) && FLOORS.ever
   assert(g.player.z === 0 && g.player.state === 'idle');
 }
 {
-  const f = fighter('marszalek', 120, 222), g = arena(f);
+  const f = fighter('robespierre', 120, 222), g = arena(f);
   update(g, { ...NONE, jump: true, x: 1 });
   run(g, 8);
   update(g, { ...NONE, hit: true });
@@ -78,7 +78,7 @@ assert(WALLS.every(w => w.rows.every(r => !r || r.length === 10)) && FLOORS.ever
 }
 // Piana: oślepia grupę i przerywa cios, nie zabija, nie działa za plecami, kończy się i odnawia.
 {
-  const a = fighter('eurokrata', 130, 222), b = fighter('komisarz', 170, 226), back = fighter('marszalek', 20, 222), g = arena(a, b, back);
+  const a = fighter('eurokrata', 130, 222), b = fighter('komisarz', 170, 226), back = fighter('robespierre', 20, 222), g = arena(a, b, back);
   a.state = 'attack'; a.face = -1; a.hp = 2; back.cd = 999;
   run(g, 15, { ...NONE, foam: true });
   assert(a.state === 'foamed' && b.state === 'foamed' && a.x > 130);
@@ -170,6 +170,28 @@ for (const jump of [false, true]) {
 for (const late of [false, true]) { const f = Object.assign(fighter('eurokrata', 110, 222), { face: -1, state: 'attack', t: KINDS.eurokrata.windup - (late ? 1 : 5) }), g = arena(f); const hp = f.hp; update(g, { ...NONE, hit: !late }); run(g, 5); assert.equal(f.hp < hp, !late); assert.equal(g.player.hp < 100, late); }
 // Muszka Korwina trafia dwa razy (tam i z powrotem), nie karmi ETS i wraca; zwykły etap dalej ma laser.
 { const f = Object.assign(fighter('ets', 200, 222), { cd: 9999 }), g = newGame(18); assert.equal(g.player.variant, 1); g.locked = true; g.foes = [f]; g.player.x = 100; g.player.safe = 9999; let hits = 0; update(g, { ...NONE, laser: true }); for (let i = 0; i < 110; i++) { const hp = f.hp; update(g, NONE); if (f.hp < hp) hits++; assert(f.hp <= hp); f.x = 200; } assert.equal(hits, 2); assert(!g.bow); assert.equal(newGame(0).player.variant, 0); }
+// Dekret: złamany boli, dotrzymany uderza w Robespierre'a; w czasie zapowiedzi jeszcze nie obowiązuje.
+for (const when of ['zapowiedź', 'złamany', 'dotrzymany']) {
+  const f = Object.assign(fighter('robespierre', 400, 222), { cd: 9999, clock: 119 }), g = arena(f); update(g, NONE); assert.equal(g.decree.ban, 'jump');
+  if (when === 'złamany') run(g, 80); if (when !== 'dotrzymany') update(g, { ...NONE, jump: true });
+  if (when === 'dotrzymany') run(g, 300);
+  assert.equal(g.player.hp < 100, when === 'złamany'); assert.equal(f.hp < f.maxHp, when === 'dotrzymany'); assert.equal(!!g.decree, when === 'zapowiedź');
+}
+// Rozbiory zwężają arenę najwyżej trzy razy, obrażenia oddają ziemię, a porażka carycy oddaje całą.
+{
+  const f = Object.assign(fighter('katarzyna', 300, 222), { cd: 9999 }), g = arena(f); g.player.safe = 1e9; run(g, 1600); assert.equal(f.parts, 3); assert.equal(g.margin, 126); f.cd = 9999;
+  f.hp -= 45; run(g, 1); assert.equal(f.parts, 2); run(g, 60); assert.equal(g.margin, 84); g.foes = [Object.assign(fighter('eurokrata', 300, 222), { cd: 9999 })]; run(g, 100); assert.equal(g.margin, 0);
+}
+// Wolter: ironia tłumi ciosy, dopóki nie wróci do niego odbity pamflet.
+{
+  const f = Object.assign(fighter('wolter', 300, 222), { cd: 9999 }), g = arena(f), p = g.player; p.x = 100; damage(g, f, 20, 1); assert.equal(f.hp, f.maxHp - 3);
+  g.shots.push({ x: 160, y: 222, vx: -2.9, paper: true }); update(g, { ...NONE, hit: true }); run(g, 45); assert.equal(p.hp, 100); assert(f.open > 0 && f.hp === f.maxHp - 27);
+}
+// Dzierżyński: w mroku odporny, laser odsłania, po czasie znika.
+{
+  const f = Object.assign(fighter('dzierzynski', 300, 222), { cd: 9999 }), g = arena(f); g.player.safe = 1e9; damage(g, f, 20, 1); assert.equal(f.hp, f.maxHp - 3);
+  update(g, { ...NONE, laser: true }); run(g, 14); assert.equal(f.variant, 1); assert(f.hp < f.maxHp - 30); run(g, 420); assert.equal(f.variant, 0);
+}
 // Toczący się śmietnik przewraca wroga, płonący stoi.
 for (const fire of [0, 3]) { const f = Object.assign(fighter('eurokrata', 300, 222), { cd: 9999, face: -1 }), g = arena(f); g.player.x = 100; g.player.safe = 9999; g.bins = [{ x: 140, y: 222, fire }]; update(g, { ...NONE, hit: true }); run(g, 60); assert.equal(f.hp < f.maxHp, !fire); }
 // Uderzenie z góry powala wroga obok, a nie tylko pod nogami.
@@ -212,7 +234,7 @@ for (const dodge of [false, true]) {
 }
 // Granatnik: wybuch rani gracza i wrogów obok, skok ratuje, piana przerywa odliczanie.
 for (const save of ['nic', 'skok', 'piana']) {
-  const f = fighter('granatnik', 100, 222), o = fighter('marszalek', 140, 230), g = arena(f, o);
+  const f = fighter('granatnik', 100, 222), o = fighter('robespierre', 140, 230), g = arena(f, o);
   f.state = 'attack'; o.cd = 9999;
   run(g, 55);
   if (save === 'skok') update(g, { ...NONE, jump: true });
@@ -266,7 +288,7 @@ for (const [pals, max] of [[['eurokrata'], 2], [[], 99]]) { const f = fighter('s
 { const g = newGame(7); g.t = 3600; assert.equal(starsFor(g, 60), 3); assert.equal(starsFor(g, 59), 2); g.levelT = 600; assert.equal(starsFor(g, 50), 3); g.player.hp = 10; assert.equal(starsFor(g, 10), 1); }
 // Seria ciosów daje falę piany, oberwanie ją zeruje.
 {
-  const f = fighter('marszalek', 120, 222), far = fighter('eurokrata', 300, 222), g = arena(f, far); f.cd = 1e9; g.combo = COMBO_WAVE - 1; g.comboT = 99;
+  const f = fighter('robespierre', 120, 222), far = fighter('eurokrata', 300, 222), g = arena(f, far); f.cd = 1e9; g.combo = COMBO_WAVE - 1; g.comboT = 99;
   update(g, { ...NONE, hit: true }); run(g, 12); assert(far.hp < far.maxHp && g.combo === COMBO_WAVE && g.waves === 1); run(g, 200); assert.equal(g.combo, 0);
 }
 // Strzałka w 3D prowadzi po wolnych polach, beczka rani pobliskich.
@@ -299,7 +321,7 @@ LEVELS.forEach((_, l) => assert.equal(newGame(7, [], 0, l).plat.things.some(o =>
 {
   const g = arena(), p = g.player; g.items = [{ x: p.x, y: p.y, soup: true }]; run(g, 1);
   assert(g.hot > 0 && g.events.some(e => e.type === 'hero'));
-  const f = fighter('marszalek', 110, 222); f.state = 'attack'; f.face = -1; g.foes = [f]; const was = g.hot;
+  const f = fighter('robespierre', 110, 222); f.state = 'attack'; f.face = -1; g.foes = [f]; const was = g.hot;
   run(g, 40); assert(p.hp === p.maxHp && g.hot < was - 300 && p.state !== 'down');
   g.foes = []; run(g, 900); assert.equal(g.hot, 0); assert(g.events.some(e => e.type === 'suitoff'));
 }
@@ -312,13 +334,27 @@ LEVELS.forEach((_, l) => assert.equal(newGame(7, [], 0, l).plat.things.some(o =>
 // Płonący budżet: bez gaszenia przepada.
 { const g = newGame(3); g.player.safe = 1e9; run(g, 3600); assert(g.state === 'over' && g.budget === 0); }
 
+// Wślizg mieści się pod sufitem na jeden kafel i trwa pod nim, ściana X wpuszcza na górę odbiciami, barwy zmieniają się przy skoku, drugi skok bierze monetę.
+{ const g = newGame(7), pl = g.plat, p = g.player; pl.things = []; for (let y = 0; y < 8; y++) for (let x = 5; x < 12; x++) pl.tiles[y][x] = '#'; run(g, 60, { ...NONE, x: 1 }); assert(p.x < 5 * TILE); run(g, 1); update(g, { ...NONE, x: 1, y: 1 }); run(g, 26); assert(p.h === 22 && p.x > 6 * TILE); run(g, 120, { ...NONE, x: 1 }); assert(p.x > 12 * TILE && p.h === 50); }
+{ const g = newGame(7), pl = g.plat, p = g.player; pl.things = []; for (let y = 3; y < 9; y++) pl.tiles[y][5] = 'X'; for (let i = 0; i < 200 && p.x < 130; i++) update(g, { ...NONE, x: 1, jump: p.ground || (p.wall && p.vy > 0), jumpHeld: true }); assert(p.x > 120, 'wspinaczka'); }
+{ const g = newGame(7, [], 0, 12), pl = g.plat; pl.things = []; const at = pl.tiles[9].indexOf('R'); assert.equal(tileAt(pl, at, 9), 'R'); run(g, 2); update(g, { ...NONE, jump: true }); assert.equal(tileAt(pl, at, 9), ' '); assert.equal(tileAt(pl, pl.tiles[9].indexOf('N'), 9), 'N'); }
+for (const coins of [0, 2]) { const g = newGame(7, [], 0, 14), pl = g.plat; pl.things = []; pl.coins = coins; run(g, 2); update(g, { ...NONE, jump: true, jumpHeld: true }); run(g, 25, { ...NONE, jumpHeld: true }); const vy = g.player.vy; update(g, { ...NONE, jump: true, jumpHeld: true }); assert.equal(g.player.vy < vy, coins > 0); assert.equal(pl.coins, Math.max(0, coins - 1)); assert.equal(g.player.variant, 1); }
+
+// Korwin wpada raz na etap, gdy brakuje życia, bije najbliższego i odchodzi; w swojej misji nie pomaga sam sobie.
+{ const f = Object.assign(fighter('sledczy', 200, 222), { cd: 1e9, hp: 500 }), g = arena(f); g.player.safe = 1e9; run(g, 5); assert(!g.ally); g.player.hp = 30; run(g, 400); assert(g.ally && f.hp < 500); f.hp = 500; run(g, 900); assert(!g.ally && g.helped); g.stage = 18; g.helped = false; run(g, 5); assert(!g.ally); }
+
+// Pościg: przeszkoda rani tylko na swoim pasie, jedno wciśnięcie zmienia jeden pas, rampa wybija wyżej niż skok, 12 monet daje turbo.
+for (const lane of [0, 1]) { const g = newGame(1); g.ride.next = 1e9; addThing(g, 'barierka', 130, 232 + [-28, 0][lane], -4, 0, { lane }); run(g, 20); assert.equal(g.player.hp < 100, lane === 1); }
+{ const g = newGame(1); g.ride.next = 1e9; run(g, 30, { ...NONE, y: -1 }); assert.equal(g.player.lane, 0); run(g, 1); run(g, 5, { ...NONE, y: 1 }); assert.equal(g.player.lane, 1); }
+{ const g = newGame(1); g.ride.next = 1e9; addThing(g, 'rampa', 120, 232, -4, 0, { lane: 1 }); let top = 0; for (let i = 0; i < 90; i++) { run(g, 1); top = Math.max(top, g.player.z); } assert(top > 90 && g.player.hp === 100); g.ride.coins = 11; addThing(g, 'moneta', g.player.x, 232, 0, 0, { lane: 1 }); run(g, 1); assert(g.ride.turbo > 0); }
+
 // Platformówka: na każdą platformę da się wejść samym skokiem (bez piany), startując z ziemi.
 LEVELS.forEach((_, l) => {
   const g = newGame(7, [], 0, l), pl = g.plat, p = g.player, springs = pl.things.filter(o => o.kind === 'sprezyna'), tiles = pl.tiles.map(r => [...r]);
-  if (pl.rule === 'lot') return; // tam się lata
+  if (['lot', 'barwy'].includes(pl.rule)) return; // tam się lata albo bloki znikają: sprawdza to bot
   pl.rule = ''; // bez ognia i lodu: liczy się sam zasięg skoku
   const firm = (x, y) => isSolid(tileAt(pl, x, y)), want = new Set();
-  tiles[0].forEach((_, x) => { for (let y = 1; y < ROWS; y++) if ((firm(x, y) || tileAt(pl, x, y) === '=') && tileAt(pl, x, y - 1) !== '^' && ![1, 2, 3].some(d => firm(x, y - d))) want.add(x + ',' + y); });
+  tiles[0].forEach((_, x) => { for (let y = 1; y < ROWS; y++) if (((firm(x, y) && tileAt(pl, x, y) !== 'X') || tileAt(pl, x, y) === '=') && tileAt(pl, x, y - 1) !== '^' && ![1, 2, 3].some(d => firm(x, y - d))) want.add(x + ',' + y); });
   const seen = new Set([...want].filter(k => k.split(',')[1] >= 9));
   for (const k of seen) for (const x of [-1, 0, 1]) for (const [wait, stop] of x ? [[0, 110], [10, 110], [18, 110], [64, 78]] : [[0, 0]]) { // ostatni: ze sprężyny, z puszczeniem klawisza
     const [cx, cy] = k.split(',').map(Number);
@@ -355,7 +391,7 @@ LEVELS.forEach((_, l) => {
 }
 
 // --- boty: każdy etap da się przejść, żaden się nie zacina ---
-const brawlBot = (g, i) => { const inp = brawlMoves(g, i); return g.mix > 1 ? { ...inp, x: -inp.x } : inp; }; // zna odwrócone sterowanie
+const brawlBot = (g, i) => { const inp = brawlMoves(g, i); if (g.decree) inp[g.decree.ban] = false; return g.mix > 1 ? { ...inp, x: -inp.x } : inp; }; // zna odwrócone sterowanie
 function brawlMoves(g, i) {
   const p = g.player, inp = { ...NONE };
   const fire = STAGES[g.stage].budget && g.foam > 40 && g.bins.filter(b => b.fire).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
@@ -363,6 +399,10 @@ function brawlMoves(g, i) {
   const f = g.foes.filter(f => f.hp > 0).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
   const goal = fire || f || g.items[0];
   if (g.shots.some(s => Math.abs(s.x - p.x) < 50 && (p.x - s.x) * s.vx > 0)) inp.jump = true;
+  if (g.foes.some(f => f.kind === 'wolter' && f.hp > 0)) { // odbija pamflety
+    const s = g.shots.find(s => s.paper && !s.mine && Math.abs(s.x - p.x) < 105 && (p.x - s.x) * s.vx > 0);
+    if (s) return { ...NONE, x: Math.sign(s.x - p.x) === p.face ? 0 : Math.sign(s.x - p.x), y: Math.abs(s.y - p.y) > 6 ? Math.sign(s.y - p.y) : 0, hit: Math.abs(s.x - p.x) < 85 };
+  }
   if (!goal) { inp.x = g.locked ? 0 : 1; return inp; }
   const dx = goal.x - p.x, dy = goal.y - p.y;
   if (Math.abs(dy) > 5) inp.y = Math.sign(dy);
@@ -376,18 +416,23 @@ function brawlMoves(g, i) {
   if (f?.kind === 'lenin' && !f.variant && g.foam > 15 && Math.abs(dy) < 14 && Math.abs(dx) < 130 && Math.sign(dx) === p.face) return { ...NONE, foam: true };
   if (!f || Math.abs(dx) > 52 || Math.sign(dx) !== p.face) inp.x = Math.sign(dx);
   else if (Math.abs(dy) < 14) inp.hit = i % 8 === 0;
-  if (f && Math.abs(dy) < 8 && Math.sign(dx) === p.face) inp.laser = g.energy > 60;
+  if (f && Math.abs(dy) < 8 && Math.sign(dx) === p.face) inp.laser = f.kind === 'dzierzynski' ? !f.variant && g.energy >= 35 : g.energy > 60 && !g.foes.some(f => f.kind === 'dzierzynski' && f.hp > 0);
   return inp;
 }
-function chaseBot(g) {
-  const p = g.player, r = g.ride, inp = { ...NONE, x: r.boss ? Math.sign(Math.round((80 - p.x) / 4)) : 0 };
+function chaseBot(g, i) {
+  const p = g.player, r = g.ride, inp = { ...NONE, x: Math.sign(Math.round((80 - p.x) / 4)) };
+  const danger = l => r.objs.filter(o => o.dmg && !o.back && o.x - o.w / 2 > p.x - 20 - o.w && o.x - o.w / 2 < p.x + 190 && (o.lane === l || (o.weave && o.x < p.x + 120))).reduce((n, o) => n + (o.hp ? 1 : o.h < 40 ? 2 : 6), 0)
+    + (r.warns.some(w => w.lane === l) ? 7 : 0) + (r.closed.some(c => c.lane === l) ? 5 : 0) + (r.boss?.lane === l && (r.boss.warn || r.boss.x < 300) ? 8 : 0);
+  const to = [0, 1, 2].sort((a, b) => danger(a) + Math.abs(a - p.lane) * 0.4 - danger(b) - Math.abs(b - p.lane) * 0.4)[0];
+  if (to !== p.lane && i % 8 === 0) inp.y = Math.sign(to - p.lane);
   for (const o of r.objs) {
-    const d = o.x - p.x;
-    if (!o.hp && o.dmg && d > 0 && d < 62) inp.jump = true;
-    if (o.hp && !o.back && d > 0 && d < 92 && o.y > GROUND_Y - 90) inp.hit = true;
+    const d = o.x - o.w / 2 - p.x;
+    if (o.lane !== p.lane || !o.dmg) continue;
+    if (!o.hp && o.h < 50 && d > 0 && d < 50) inp.jump = true;
+    if (o.hp && !o.back && d > 0 && d < 80) inp.hit = true;
   }
   if (r.boss && r.boss.x < 210) inp.hit = true;
-  inp.laser = !!r.boss && g.energy > 50;
+  inp.laser = !!r.boss && r.boss.lane === p.lane && g.energy > 50;
   return inp;
 }
 const GROUND_Y = 232;
@@ -403,23 +448,23 @@ function flightBot(g) {
   return inp;
 }
 // Platformówka: bot sprawdza na kopii stanu kilka ruchów naprzód i wybiera najlepszy.
-const MOVES = [{ x: 1 }, { x: 1, jump: true }, { x: 1, jump: true, foam: true }, { jump: true }, { x: -1, jump: true }, { x: -1 }, { x: 1, hit: true }, {}, { foam: true }];
+const MOVES = [{ x: 1 }, { x: 1, jump: true }, { x: 1, jump: true, foam: true }, { jump: true }, { x: -1, jump: true }, { x: -1 }, { x: 1, hit: true }, {}, { foam: true }, { x: 1, y: 1 }];
 let plan = null;
 function platBot(g, i) {
   if (i % 10 === 0) {
     let best = -Infinity;
     for (const m of MOVES) for (const then of [{ x: 1 }, { x: 1, foam: true }, {}]) {
       const c = structuredClone(g);
-      for (let t = 0; t < 46 && c.state === 'play'; t++) update(c, t < 22 ? { ...NONE, ...m, jump: !!m.jump && t === 0, jumpHeld: !!m.jump, hit: !!m.hit && t % 8 === 0, foam: !!m.foam && t > 14 } : { ...NONE, ...then });
+      for (let t = 0; t < 46 && c.state === 'play'; t++) update(c, t < 22 ? { ...NONE, ...m, jump: !!m.jump && t === 0, jumpHeld: !!m.jump, hit: !!m.hit && t % 8 === 0, foam: !!m.foam && t > 14, y: m.y && t === 0 ? 1 : 0 } : { ...NONE, ...then });
       const boss = c.plat.things.find(o => o.boss);
       const gate = c.plat.arena ? undefined : nextGate(c.plat), key = gate && c.plat.things.filter(o => o.kind === 'teza' && o.x < gate * TILE).sort((a, b) => Math.abs(a.x - c.player.x) - Math.abs(b.x - c.player.x))[0];
       if (key) { const s = c.plat.keys * 4000 - Math.abs(key.x - c.player.x) - Math.abs(key.y - c.player.y) * 1.5 + c.player.hp * 12 + Math.random() * 30; if (s > best) { best = s; plan = { m, at: i }; } continue; }
-      const score = c.plat.keys * 4000 + (boss?.kind === 'lenin' ? boss.variant * 900 + boss.crack * 120 : 0) + (c.state === 'win' || c.cleared ? 1e6 : 0) + (c.plat.arena ? 5e4 - (boss?.hp || 0) * 20 - Math.abs((boss?.x || 0) - c.player.x) * 0.2 : c.player.x) + c.player.hp * 12 + Math.random() * 6 - (c.player.ground ? 0 : 15);
+      const score = c.plat.keys * 4000 + (boss?.kind === 'lenin' ? boss.variant * 900 + boss.crack * 120 : 0) + (c.state === 'win' || c.cleared ? 1e6 : 0) + (c.plat.arena ? 5e4 - (boss?.hp || 0) * 20 - Math.abs((boss?.x || 0) - c.player.x) * 0.2 : c.player.x) + c.player.hp * 12 + Math.random() * 6 - (c.player.ground ? 0 : 15) + (c.player.wall && !c.plat.arena && [20, 44].some(d => tileAt(c.plat, Math.floor((c.player.x + c.player.face * 14) / TILE), Math.floor((c.player.y - d) / TILE)) === 'X') ? (216 - c.player.y) * 0.8 : 0); // wspinaczka
       if (score > best) { best = score; plan = { m, at: i }; }
     }
   }
   const t = i - plan.at;
-  return { ...NONE, ...plan.m, jump: !!plan.m.jump && t === 0, jumpHeld: !!plan.m.jump, hit: !!plan.m.hit && t === 0, foam: !!plan.m.foam && t > 4, laser: !!g.plat.arena && g.energy > 50 };
+  return { ...NONE, ...plan.m, jump: !!plan.m.jump && t === 0, jumpHeld: !!plan.m.jump, hit: !!plan.m.hit && t === 0, foam: !!plan.m.foam && t > 4, y: plan.m.y && t === 0 ? 1 : 0, laser: !!g.plat.arena && g.energy > 50 };
 }
 // 3D: najkrótsza droga do celu po siatce, walka z tym, kogo widać.
 function mazeBot(g, i) {
@@ -468,8 +513,8 @@ STAGES.forEach((s, stage) => {
   const names = GAMES.find(o => o.stage === stage && o.levels.length)?.levels || [s.name];
   names.forEach((name, level) => {
     if (only.length && !only.includes(String(stage)) && !only.includes(stage + '.' + level)) return;
-    let wins = 0, ticks = 0, waves = 0;
-    const games = s.mode === 'platforma' ? 3 : 30; // bot platformówki symuluje przyszłość, więc jest wolny; bywa też, że sam utknie pod wieżą
+    let wins = 0, ticks = 0, waves = 0; const stuck = [];
+    const games = +process.env.GAMES || (s.mode === 'platforma' ? 3 : 30); // bot platformówki symuluje przyszłość, więc jest wolny; bywa też, że sam utknie pod wieżą
     for (let n = 0; n < games; n++) {
       const g = newGame(stage, CAMPAIGN.includes(stage) && !level ? picks.slice(0, CAMPAIGN.indexOf(stage)) : [], 0, level, level + 1);
       for (let i = 0; i < (s.mode === 'platforma' ? 15000 : 60000) && g.state === 'play'; i++) {
@@ -477,8 +522,10 @@ STAGES.forEach((s, stage) => {
         for (const it of g.items) assert(it.x > g.cam || g.locked, 'jedzenie uciekło za kamerę');
       }
       if (s.mode !== 'platforma') assert.notEqual(g.state, 'play', `${name}: gra utknęła w fali ${g.wave}`);
+      if (g.plat && g.state !== 'win') stuck.push([g.state, Math.round(g.player.x / TILE), Math.round(g.player.y / TILE), Math.round(g.player.hp)].join());
       wins += g.state === 'win'; ticks += g.t; waves += g.wave;
     }
+    if (wins < games && process.env.STUCK) console.log('stanął w kaflu', stuck);
     console.log(`${stage}.${level} ${name}: bot wygrał ${wins}/${games}, średnio ${Math.round(ticks / games / 60)} s` + (waves ? `, fal ${(waves / games).toFixed(1)}` : ''));
     if (stage === ENDLESS) assert(wins === 0 && waves > 30);
     else assert(wins > 0, `${name}: nie da się przejść`);

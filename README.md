@@ -10,13 +10,13 @@ Sztuczki: cios tuż przed trafieniem wroga to kontra; ugaszony śmietnik uderzon
 
 Etapy: Ulica Urzędów (bijatyka), Pościg za Bismarckiem (bieg z przeszkodami), Centrala ZUS, Płonący Budżet (gaszenie na czas), Lot nad Przepisami (strzelanka), Skarbiec Fiskusa oraz Obrady bez Końca (fale na rekord). Po każdym etapie wybierasz ulepszenie. Postęp zapisuje się w przeglądarce.
 
-Gry do wyboru w menu, każda ma swój adres z numerem poziomu: `#/campaign/1`…`13`, `#/platformer/1`…`12`, `#/3d/1`…`7` (labirynt widziany z oczu), `#/breakout/1`…`11` (arkanoid z podatkami), `#/queue/1`…`7` (wąż: kolejka do okienka), `#/chase/1`…`4`, `#/flight/1`…`5` i `#/endless`. Poziom, którego jeszcze nie odblokowano, cofa do najdalszego dostępnego. Za poziom są do trzech gwiazdek: za ukończenie, za co najmniej połowę życia i za czas.
+Gry do wyboru w menu, każda ma swój adres z numerem poziomu: `#/campaign/1`…`16`, `#/platformer/1`…`16`, `#/3d/1`…`7` (labirynt widziany z oczu), `#/breakout/1`…`11` (arkanoid z podatkami), `#/queue/1`…`7` (wąż: kolejka do okienka), `#/chase/1`…`6`, `#/flight/1`…`5` i `#/endless`. Poziom, którego jeszcze nie odblokowano, cofa do najdalszego dostępnego. Za poziom są do trzech gwiazdek: za ukończenie, za co najmniej połowę życia i za czas.
 
 Mysz: w 3D obraca widok (lewy przycisk bije, prawy pieni, środkowy lub spacja strzela laserem, WASD chodzi), w arkanoidzie prowadzi paletkę, w locie prowadzi bohatera. Esc puszcza mysz i włącza pauzę.
 
 Superstrażak: po zjedzeniu grochówki albo ugaszeniu kilku pożarów w bijatyce Braun na 15 sekund dostaje hełm, strój i pelerynę. Strój przyjmuje ciosy zamiast życia (każdy skraca go o 5 sekund), piana się nie kończy, a resztę mocy ustala tryb: taranowanie, potrójny strzał, sikawka albo topór.
 
-W 3D strzałki w bok obracają, A i D to krok w bok. W platformówce co dwa poziomy zmienia się zasada gry (ciemność, lot, lód, bramy, ogień), a co drugi poziom kończy się szefem. Piana na ziemi oślepia tam wrogów, a w powietrzu unosi. W pościgu zmiata teczki i wydłuża skok.
+W 3D strzałki w bok obracają, A i D to krok w bok. W platformówce co dwa poziomy zmienia się zasada gry (ciemność, lot, lód, bramy, ogień, barwy, rynek), a co drugi poziom kończy się szefem. Piana na ziemi oślepia tam wrogów, a w powietrzu unosi. `S` na ziemi to wślizg, a od ściany można się odbić. W pościgu góra i dół zmieniają pas, rampy wybijają w górę, a 12 monet daje turbo; piana zmiata teczki i wydłuża skok.
 
 Język: angielski, a polski, gdy przeglądarka jest ustawiona na polski. Teksty w kodzie są po polsku, tłumaczenia są w `lang.js`.
 

@@ -11,6 +11,7 @@ const far = buildFar(), near = buildNear();
 // Postęp: najdalszy odblokowany etap, ulepszenia po etapach, rekord trybu bez końca.
 const save = { unlocked: 0, picks: [], best: 0, levels: {}, stars: {}, times: {} }; // levels: najdalszy poziom trybów spoza kampanii
 try { Object.assign(save, JSON.parse(localStorage.getItem('braun-fighter'))); } catch { /* brak zapisu albo zablokowany */ }
+if (save.stars.campaign) save.unlocked = Math.max(save.unlocked, Math.min(save.stars.campaign.length, CAMPAIGN.length - 1)); // dołożone etapy czekają na tych, którzy już skończyli kampanię
 function store() { try { localStorage.setItem('braun-fighter', JSON.stringify(save)); } catch { /* gra działa bez zapisu */ } }
 const PERK_TEXT = [['CIĘŻSZA GAŚNICA', '+25% OBRAŻEŃ'], ['MOCNIEJSZE OKO', 'TAŃSZY I SILNIEJSZY LASER'], ['KULOODPORNY KRAWAT', '+25 ŻYCIA'], ['WIĘKSZA BUTLA', 'PIANA WRACA O 50% SZYBCIEJ']];
 let gameSel = 0, free = false, nextScore = 0; // free: pojedyncza gra z menu, bez ulepszeń i zapisu postępu
@@ -159,7 +160,7 @@ const INTRO = {
   kaze: ['FABRYKA PRZEPISÓW', 'PRZEPISY NIE DO RUSZENIA', 'FEDERACJA', 'BRUKSELSKA WIEŻA BABEL', 'WIEŻA BABEL', 'MOST VENTOTENE'],
   owce: ['WYSPA VENTOTENE'],
   dzuma: ['KWARANTANNA'],
-  donos: ['PODZIEMIA IZBY', 'URZĄD GMINY', 'WYDZIAŁ KOMUNIKACJI'],
+  donos: ['ŁUBIANKA', 'PODZIEMIA IZBY', 'URZĄD GMINY', 'WYDZIAŁ KOMUNIKACJI'],
   programy: ['WIELKI RESET W DAVOS', 'KOLEJKA PO WSZYSTKO', 'BRUKSELSKA SODOMA'],
 };
 let clip = null, said = '', bossSeen = false;
@@ -224,7 +225,7 @@ function music() {
 function spray(n, x, y, floor, dir, cols, power) {
   for (let i = 0; i < n; i++) fx.push({ x, y, floor, vx: dir * Math.random() * power + (Math.random() - 0.5) * 2, vy: -Math.random() * 3, t: 30 + Math.random() * 40, col: cols[i % cols.length], size: 1 + (i % 3) });
 }
-const BOSSES = { marszalek: 'WIELKI MARSZAŁEK', bismarck: 'ŻELAZNY KANCLERZ', zus: 'MOLOCH ZUS', zielony: 'ZIELONY ŁAD', konkrety: 'STO KONKRETÓW', fiskus: 'FISKUS', marks: 'WIDMO MARKSA', lenin: 'POMNIK LENINA', trocki: 'TROCKI PERMANENTNY', spinelli: 'ALTIERO SPINELLI', luter: 'MARCIN LUTER', babel: 'WIEŻA BABEL', sanitaryzm: 'SANITARYZM', reset: 'WIELKI RESET', geremek: 'POGLĄDY GEREMKA', zycinski: 'POGLĄDY ŻYCIŃSKIEGO', kollataj: 'HUGO KOŁŁĄTAJ', czerska: 'GWIAZDA ŚMIERCI Z CZERSKIEJ' };
+const BOSSES = { robespierre: 'NIEPRZEKUPNY ROBESPIERRE', wolter: 'PAN WOLTER', katarzyna: 'KATARZYNA II', dzierzynski: 'ŻELAZNY FELIKS', bismarck: 'ŻELAZNY KANCLERZ', zus: 'MOLOCH ZUS', zielony: 'ZIELONY ŁAD', konkrety: 'STO KONKRETÓW', fiskus: 'FISKUS', marks: 'WIDMO MARKSA', lenin: 'POMNIK LENINA', trocki: 'TROCKI PERMANENTNY', spinelli: 'ALTIERO SPINELLI', luter: 'MARCIN LUTER', babel: 'WIEŻA BABEL', sanitaryzm: 'SANITARYZM', reset: 'WIELKI RESET', geremek: 'POGLĄDY GEREMKA', zycinski: 'POGLĄDY ŻYCIŃSKIEGO', kollataj: 'HUGO KOŁŁĄTAJ', czerska: 'GWIAZDA ŚMIERCI Z CZERSKIEJ' };
 const QUIPS = {
   eurokrata: ['ZŁOŻĘ REZOLUCJĘ!', 'BEZ DYREKTYWY?!', 'WYRAŻAM ZANIEPOKOJENIE!', 'TO NIE PO PROCEDURZE!'],
   komisarz: ['MÓJ ŚLAD WĘGLOWY!', 'TO NIEEKOLOGICZNE!', 'A GDZIE KAUCJA?!'],
@@ -237,7 +238,14 @@ const QUIPS = {
   fiskus: ['ZWROT PODATKU?!'],
   lad: ['CZEKAM NA NOWELIZACJĘ!', 'KSIĘGOWA PŁACZE!', 'KTO MNIE PISAŁ?!'],
   granatnik: ['TO BYŁ PREZENT!', 'MIAŁ BYĆ PUSTY!'],
-  marszalek: ['ZAMYKAM POSIEDZENIE!'],
+  robespierre: ['TERROR ODWOŁANY!', 'DEKRET NIEWAŻNY!'],
+  wolter: ['ZABRAKŁO MI RIPOSTY!'],
+  katarzyna: ['ODDAJĘ ZABORY!'],
+  dzierzynski: ['AKTA ZAMKNIĘTE!'],
+  grenadier: ['ODWRÓT!', 'NIE MÓJ ZABÓR!'],
+  targowiczanin: ['JA TYLKO PODPISAŁEM!', 'GDZIE MOJA PENSJA?!'],
+  czekista: ['TO POMYŁKA!', 'PRZYZNAJĘ SIĘ!'],
+  donosiciel: ['DONIOSĘ NA CIEBIE!', 'JA NIC NIE WIDZIAŁEM!'],
   agitator: ['TO WSZYSTKO WSPÓLNE!', 'PRECZ Z GAŚNICAMI!', 'PROTESTUJĘ, TOWARZYSZU!'],
   rys: ['BEEE... TO ZNACZY MIAU!', 'JESTEM TYLKO OWIECZKĄ!', 'KTO MNIE OSTRZYGŁ?!'],
   marks: ['TO NIE BYŁ PRAWDZIWY SOCJALIZM!'],
@@ -267,7 +275,11 @@ const QUIPS = {
   drzwi: ['DRZWI ZREFORMOWANE!', 'TEZA OBALONA!'],
 };
 const shout = (word, x, y, t, col = '#fff') => fx.push({ word, x: clamp(x, g.cam + 90, g.cam + W - 90), y, t, col, size: 10 });
+// Korwin mówi w dymkach; to parodia jego stylu, a nie cytaty.
+const KORWIN_LINES = ['WOLNY RYNEK WCHODZI!', 'PODATKI PRECZ, PROSZĘ PAŃSTWA!', 'CHCĄCEMU NIE DZIEJE SIĘ KRZYWDA!', 'NIE MA DARMOWYCH OBIADÓW!', 'PROSZĘ ODSUNĄĆ TE DOTACJE!', 'SOCJALIZM? NIE, DZIĘKUJĘ!', 'TO PROSTE JAK PODATEK POGŁÓWNY!', 'PAŃSTWO? JAK NAJMNIEJ!'];
+let lineN = Math.floor(Math.random() * KORWIN_LINES.length);
 const EVENTS = {
+  korwin(e) { tone(392, 523, 0.12, 'triangle', 0.14); tone(523, 659, 0.12, 'triangle', 0.14, 0.12); fx.push({ word: KORWIN_LINES[lineN++ % KORWIN_LINES.length], x: clamp(e.x, g.cam + 120, g.cam + W - 120), y: Math.max(60, e.y - 130), t: 130, col: '#ffe8a0', size: 10, slow: true }); },
   swing(e) { noise(0.12, 900, 0.12); if (e.foam) { noise(0.4, 5000, 0.15); spray(26, e.x, e.y - 40, e.y, e.dir, ['#fff', '#d8e4ec'], 4); } },
   hit(e) {
     noise(0.15, 1400, 0.4); tone(e.hero ? 150 : 420, 60, 0.18, 'square', 0.15);
@@ -289,6 +301,7 @@ const EVENTS = {
   crack(e) { noise(0.4, 1500, 0.4); tone(e.back ? 200 : 500, e.back ? 400 : 90, 0.3, 'square', 0.14); shake = 8; shout(e.back ? 'ZNÓW POMNIK!' : 'POMNIK PĘKŁ!', e.x, e.y - 140, 60, e.back ? '#c8c8d0' : '#80e070'); spray(20, e.x, e.y - 60, e.y, 1, ['#a0a0a8', '#74747c'], 3); },
   unmask(e) { tone(700, 250, 0.3, 'sawtooth', 0.14); shout('TO NIE OWCA, TO RYŚ!', e.x, e.y - 100, 50, '#ffb050'); voice('owce'); spray(16, e.x, e.y - 40, e.y, 0, ['#fff', '#e0d8c8'], 2); },
   warp(e) { if (e.text || Math.random() < 0.5) shout(e.text || 'AWARIA SYSTEMU!', e.x, e.y - 110, 40, '#ff8070'); tone(900, 200, 0.25, 'triangle', 0.12); spray(14, e.x, e.y - 50, e.y, 0, ['#90d8e8', '#58f088'], 0); },
+  decree() { [392, 392, 523].forEach((f, i) => tone(f, f, 0.14, 'sawtooth', 0.12, i * 0.13)); },
   tick() { tone(1400, 1400, 0.04, 'square', 0.08); },
   boom(e) {
     noise(0.7, 700, 0.6); tone(120, 28, 0.6, 'sine', 0.4); shake = 16;
@@ -312,7 +325,7 @@ const EVENTS = {
   rule(e) { say(e.text, 170); noise(1.2, 500, 0.4); tone(70, 45, 1, 'sawtooth', 0.2); },
   nail(e) { for (const d of [0, 0.14, 0.28]) { tone(1300, 500, 0.06, 'square', 0.14, d); noise(0.06, 2500, 0.25, d); } shout(tr('TEZA NR ') + e.n + '!', e.x, e.y - 130, 60, '#f0ece0'); },
   lock(e) { tone(e.open ? 300 : 200, e.open ? 600 : 80, 0.3, 'square', 0.14); shout(e.text || e.open ? e.text || 'NASTĘPNY PROSZĘ!' : 'PRZERWA!', e.x, e.y - 145, 60, e.open ? '#80e070' : '#ff8070'); },
-  parry(e) { tone(1900, 2600, 0.12, 'square', 0.16); tone(300, 90, 0.2, 'sawtooth', 0.16); shake = 10; shout('KONTRA!', e.x, e.y - 138, 45, '#80e8ff'); spray(18, e.x, e.y - 70, e.y, 0, ['#fff', '#80e8ff'], 3); },
+  parry(e) { tone(1900, 2600, 0.12, 'square', 0.16); tone(300, 90, 0.2, 'sawtooth', 0.16); shake = 10; shout(e.text || 'KONTRA!', e.x, e.y - 138, 45, '#80e8ff'); spray(18, e.x, e.y - 70, e.y, 0, ['#fff', '#80e8ff'], 3); },
   roll() { noise(0.4, 500, 0.35); tone(260, 120, 0.25, 'square', 0.1); },
   boost(e) { [523, 784, 1047].forEach((f, i) => tone(f, f, 0.12, 'square', 0.12, i * 0.09)); shout(PERK_TEXT[e.n][0], e.x, e.y - 138, 110, '#80e070'); },
   pound(e) { noise(0.35, 400, 0.5); tone(110, 35, 0.35, 'sine', 0.45); shake = 12; for (const d of [-1, 1]) spray(12, e.x, e.y - 4, e.y, d, ['#fff', '#c4d4e0'], 2); },
@@ -422,6 +435,8 @@ function drawHud() {
   const duo = g.foes.filter(f => DUO[f.kind] && f.hp > 0);
   if (duo.length > 1) duo.forEach((f, i) => { const x = i ? 250 : 90; text(ctx, BOSSES[f.kind], x + 70, 243, '#fff', 8, 'center'); bar(x, 258, 140, f.hp / f.maxHp, '#d02838'); });
   else if (boss) { text(ctx, BOSSES[boss.kind], W / 2, 243, '#fff', 8, 'center'); bar(140, 258, 200, boss.hp / boss.maxHp, '#d02838'); }
+  if (g.decree) text(ctx, DECREES[g.decree.ban], W / 2, 54, g.decree.t >= DECREE ? '#ffd840' : clock % 20 < 14 ? '#ff5040' : '#fff', 14, 'center');
+  if (g.margin > 20 && g.foes.some(f => f.parts && f.hp > 0)) for (const x of [g.margin / 2, W - g.margin / 2]) text(ctx, 'ZABÓR', x, 130, '#ffd840', 9, 'center');
   if (g.mix > 0 && clock % 30 < 22) text(ctx, 'LEWO = PRAWO!', W / 2, 54, '#ff8070', 14, 'center');
   if (hintT > 0) {
     ctx.fillStyle = '#08060cb0'; ctx.fillRect(0, 64, W, 50);
@@ -467,7 +482,13 @@ function draw() {
     ctx.fillStyle = '#e88858'; ctx.fillRect(x - 10, y - 7, 20, 2); ctx.fillStyle = '#702010'; for (let i = -8; i < 9; i += 5) ctx.fillRect(x + i, y - 5, 1, 4);
   }
   const brawl = STAGES[g.stage].mode === 'walka';
-  if (brawl) for (const o of [g.player, ...g.foes, ...g.bins].sort((a, b) => a.y - b.y)) o.kind ? drawFighter(o) : drawBin(o);
+  if (brawl) for (const o of [g.player, ...(g.ally ? [g.ally] : []), ...g.foes, ...g.bins].sort((a, b) => a.y - b.y)) o.kind ? drawFighter(o) : drawBin(o);
+  const felix = brawl && g.foes.find(f => f.kind === 'dzierzynski' && f.hp > 0 && !f.variant);
+  if (felix) { // mrok z kręgiem światła wokół bohatera, widać tylko oczy
+    const x = g.player.x - cam, y = g.player.y - 50, glow = ctx.createRadialGradient(x, y, 40, x, y, 135);
+    glow.addColorStop(0, '#04050a00'); glow.addColorStop(1, '#04050af0'); ctx.fillStyle = glow; ctx.fillRect(-8, -8, W + 16, H + 16);
+    if (felix.state !== 'ghost') for (const d of [2, 9]) { ctx.fillStyle = clock % 90 < 6 ? '#601010' : '#ff3028'; ctx.fillRect(Math.round(felix.x - cam) + felix.face * d - 1, Math.round(felix.y) - 102, 3, 3); }
+  }
   if (brawl) { drawLaser(g.player); drawShots(); drawGates(); }
   for (const p of fx) {
     if (p.word) text(ctx, p.word, p.x - cam, p.y, p.col, p.size ?? 14, 'center');
@@ -509,7 +530,7 @@ function tick() {
     if (banner && --banner.t <= 0) banner = null;
     for (const p of fx) {
       p.t--;
-      if (p.word) p.y -= 0.6;
+      if (p.word) p.y -= p.slow ? 0.12 : 0.6;
       else if (p.y < p.floor) { p.x += p.vx; p.y += p.vy; p.vy += 0.18; }
     }
     fx = fx.filter(p => p.t > 0);

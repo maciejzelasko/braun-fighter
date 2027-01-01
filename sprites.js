@@ -28,7 +28,14 @@ const LOOKS = {
   pamflecista: { leg: 24, torso: 34, arm: 16, wide: 18, limb: 9, coat: '#2c6c4c', coat2: '#5ca07c', pants: '#c8b890', pants2: '#e4d8b4', shoe: '#14121a', skin: '#e6b08c', tie: '#fff', hair: '#8c4820', tall: true, weapon: 'ulotki' },
   kolchoz: { leg: 24, torso: 35, arm: 17, wide: 21, limb: 10, coat: '#3c5ca8', coat2: '#7c9cdc', pants: '#54493c', pants2: '#74664f', shoe: '#241c14', skin: '#d8906c', tie: '#f4c820', hat: '#1c3490', weapon: 'widly' },
   kollataj: { leg: 27, torso: 42, arm: 20, wide: 32, limb: 13, coat: '#4c2458', coat2: '#a070b4', pants: '#1c1c2c', pants2: '#38384c', shoe: '#14121a', skin: '#e0a880', tie: '#f2c230', wig: true, cap: '#d02030', boss: true, weapon: 'ksiega' },
-  marszalek: { leg: 27, torso: 43, arm: 20, wide: 31, limb: 13, coat: '#5e1c34', coat2: '#a03c5c', pants: '#2a2a2e', pants2: '#48484e', shoe: '#14121a', skin: '#dc9468', tie: '#f2c230', wig: true, boss: true, weapon: 'laska' },
+  robespierre: { leg: 26, torso: 40, arm: 19, wide: 24, limb: 11, coat: '#4c7c5c', coat2: '#84b890', pants: '#d8ccb0', pants2: '#f0e8d0', shoe: '#14121a', skin: '#e0b090', tie: '#fff', wig: true, boss: true, weapon: 'ksiega' },
+  wolter: { leg: 25, torso: 38, arm: 18, wide: 22, limb: 10, coat: '#7c3c5c', coat2: '#bc7c98', pants: '#c8b890', pants2: '#e4d8b4', shoe: '#14121a', skin: '#e4b494', tie: '#fff', wig: true, boss: true, sash: false, weapon: 'ulotki' },
+  katarzyna: { leg: 26, torso: 40, arm: 18, wide: 30, limb: 11, coat: '#a87c28', coat2: '#f0cc60', pants: '#7c5818', pants2: '#a07828', shoe: '#14121a', skin: '#ecb898', tie: '#3c78c8', hair: '#dcd4cc', tall: true, robe: true, crown: true, boss: true, weapon: 'berlo' },
+  dzierzynski: { leg: 26, torso: 40, arm: 18, wide: 24, limb: 11, coat: '#2c2824', coat2: '#5c544c', pants: '#1c1a18', pants2: '#3c3834', shoe: '#0c0a0c', skin: '#d8a888', tie: '#4c5038', beard: 'goatee', beardCol: '#4c3420', cap: '#4c5038', star: true, robe: true, boss: true, sash: false, weapon: 'lupa' },
+  grenadier: { leg: 25, torso: 36, arm: 17, wide: 21, limb: 10, coat: '#2c6448', coat2: '#58a07c', pants: '#e4dcc8', pants2: '#fff', shoe: '#14121a', skin: '#dca07c', tie: '#d02030', hat: '#1c1a20', weapon: 'pika' },
+  targowiczanin: { leg: 24, torso: 36, arm: 16, wide: 24, limb: 9, coat: '#a83c30', coat2: '#e07858', pants: '#3c4c8c', pants2: '#5c70b8', shoe: '#c89c30', skin: '#dc9c74', tie: '#f2c230', hat: '#704020', robe: true, weapon: 'skarbonka' },
+  czekista: { leg: 25, torso: 36, arm: 17, wide: 21, limb: 10, coat: '#1c1a1c', coat2: '#4c484c', pants: '#4c5038', pants2: '#6c7050', shoe: '#0c0a0c', skin: '#d89c78', tie: '#4c5038', cap: '#1c1a1c', star: true, weapon: 'szabla' },
+  donosiciel: { leg: 24, torso: 33, arm: 16, wide: 18, limb: 9, coat: '#8c8474', coat2: '#b8b09c', pants: '#4c4840', pants2: '#6c6858', shoe: '#14121a', skin: '#e0a888', tie: '#4c4840', hat: '#5c5448', glasses: true, weapon: 'ulotki' },
 };
 
 // Strój superstrażaka nakładany na bohatera.
@@ -172,8 +179,9 @@ function drawBody(c, L, p) {
     if (L.hat) { r(-10, -36, 19, 11, L.hat); r(-16, -27, 32, 4, L.hat); r(-10, -29, 19, 2, '#111'); r(9, -8, 6, 3, '#4a2a1c'); }
     if (L.beret) { r(-17, -37, 33, 9, '#1c1a20'); r(-13, -41, 24, 6, '#1c1a20'); r(-13, -40, 20, 2, '#4c4854'); r(-15, -28, 7, 16, L.hair); }
     if (L.cap) { r(-15, -36, 28, 9, L.cap); r(-12, -42, 20, 7, L.cap); r(-16, -41, 9, 9, L.cap); r(-15, -29, 28, 3, '#8c1018'); if (!L.star) { r(6, -36, 6, 6, '#f4f4f4'); r(8, -34, 2, 2, '#2840a0'); } }
+    if (L.crown) { r(-9, -50, 16, 9, '#f2c230'); for (const k of [-9, -2, 5]) r(k, -54, 3, 5, '#f2c230'); r(-3, -47, 4, 4, '#d02030'); }
     if (L.pikielhauba) { r(-14, -37, 28, 11, '#1c1a20'); r(-10, -41, 20, 5, '#1c1a20'); r(-16, -28, 33, 3, '#d8a830'); r(-2, -50, 4, 10, '#d8a830'); r(-4, -42, 8, 3, '#d8a830'); r(3, -36, 8, 7, '#d8a830'); r(1, -11, 15, 4, '#c8c4bc'); r(13, -14, 4, 4, '#c8c4bc'); r(-1, -9, 5, 4, '#c8c4bc'); }
-    if (L.star) { r(0, -35, 8, 3, '#e02028'); r(2, -37, 4, 7, '#e02028'); }
+    if (L.star) { c.fillStyle = '#f03038'; c.beginPath(); for (let i = 0; i < 10; i++) { const q = i * Math.PI / 5 - Math.PI / 2, l = i % 2 ? 2.4 : 6; c.lineTo(hx + 4 + Math.cos(q) * l, hy - 33 + Math.sin(q) * l); } c.fill(); }
     if (L.phones) { r(-13, -38, 24, 3, '#26242b'); r(-9, -22, 9, 12, '#26242b'); r(-7, -20, 5, 8, '#e04040'); r(0, -8, 12, 2, '#26242b'); r(11, -9, 4, 4, '#e04040'); }
     if (L.mask) { r(-2, -11, 17, 11, '#78c8e0'); r(-2, -11, 17, 2, '#c8f0fc'); r(-11, -8, 10, 1, '#fff'); }
     if (L.shades) { r(1, -19, 14, 6, '#111'); r(3, -18, 4, 2, '#6c7c9c'); r(-8, -18, 10, 2, '#111'); }
