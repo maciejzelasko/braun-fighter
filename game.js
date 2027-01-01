@@ -157,7 +157,31 @@ const VOICES = {
   programy: 'TE WSZYSTKIE EUROKOŁCHOZOWE PROGRAMY, KTÓRE NAS TAK WIELE KOSZTUJĄ',
   waciki: 'WIELOKROTNOŚĆ TEGO WSZYSTKIEGO, COŚMY PRZEZ LATA CAŁE Z EUROKOŁCHOZU NA WACIKI DOSTAWALI',
   polska: 'TU JEST POLSKA I NIECH TAK ZOSTANIE',
+  cholera: 'NIE WYBIERAJCIE WIĘC, SZANOWNI RODACY, MIĘDZY DŻUMĄ A CHOLERĄ',
+  teorie: 'PO CO DO TEGO DORABIAĆ TAKIE RZEWNE TEORIE?',
+  gnebic: 'I CHCECIE GNĘBIĆ MAŁYCH LUDZI',
+  obalenie: 'PRZEPRASZAMY ZA UTRUDNIENIA, MAMY ZIELONY ŁAD DO OBALENIA',
+  wegiel: 'WRACAJMY DO WĘGLA, WRACAJMY DO NORMALNOŚCI',
+  precz: 'PRECZ Z EUROKOMUNĄ, PRECZ Z KOMUNĄ!',
+  wolnosc: 'MÓWIMY ZAWSZE TO SAMO: WOLNOŚĆ TAK, PAŃSTWO POLICYJNE NIE',
+  grzyb: 'PO KIEGO GRZYBA POLSKI SEJM MUSI SIĘ TYM ZAJMOWAĆ AKURAT TERAZ?',
+  pustoslowie: 'DEKARBONIZACJA, ZIELONY ŁAD, TRANSFORMACJA ENERGETYCZNA I TEGO TYPU PUSTOSŁOWIE',
+  klimat: 'WYDAJE SIĘ, ŻE RZĄD UWAŻA, ŻE GDYBY NIE BYŁO MINISTERSTWA KLIMATU, TO NIE BYŁOBY ŻADNEGO KLIMATU W OGÓLE',
+  zimno: 'JEST TAK ZIMNO, BOŚMY WYDALI MASĘ PIENIĘDZY NA WALKĘ Z GLOBALNYM OCIEPLENIEM',
+  buty: 'DLACZEGO W POLSCE MAMY BUTY? BO NIE MA MINISTERSTWA DO SPRAW BUTÓW, BO PAŃSTWO SIĘ TYM NIE ZAJMUJE I DLATEGO NIE MA ŻADNYCH PROBLEMÓW Z BUTAMI',
 };
+// Kto mówi; bez wpisu mówi Braun.
+const SPEAKER = {
+  obalenie: 'WŁODZIMIERZ SKALIK, SEJM 2024', wegiel: 'WŁODZIMIERZ SKALIK, SEJM 2025', precz: 'WŁODZIMIERZ SKALIK, SEJM 2024',
+  wolnosc: 'ROMAN FRITZ, SEJM 2026', grzyb: 'ROMAN FRITZ, SEJM 2025', pustoslowie: 'ROMAN FRITZ, SEJM 2025',
+  klimat: 'JANUSZ KORWIN-MIKKE, SEJM 2020', zimno: 'JANUSZ KORWIN-MIKKE, SEJM 2020', buty: 'JANUSZ KORWIN-MIKKE, SEJM 2020',
+};
+// Epizody: gość mówi raz na poziom, a Korwin albo Braun mu odpowiada.
+const TALKS = {
+  skalik: [['obalenie', 'klimat'], ['precz', 'cholera'], ['wegiel', 'zimno']],
+  fritz: [['grzyb', 'buty'], ['wolnosc', 'gnebic'], ['pustoslowie', 'teorie']],
+};
+let talkN = Math.floor(Math.random() * 3);
 const INTRO = {
   ratuj: ['ULICA URZĘDÓW', 'NOCNA ZMIANA', 'POŚCIG ZA BISMARCKIEM', 'KARETA BISMARCKA', 'LOT NAD PRZEPISAMI', 'STO KONKRETÓW', 'OBRADY BEZ KOŃCA'],
   domiar: ['CENTRALA ZUS', 'ZUS NA KÓŁKACH', 'SKŁADKA ZUS', 'PIERWSZY PIT', 'URZĄD SKARBOWY'],
@@ -169,13 +193,14 @@ const INTRO = {
   donos: ['ŁUBIANKA', 'PODZIEMIA IZBY', 'URZĄD GMINY', 'WYDZIAŁ KOMUNIKACJI'],
   programy: ['WIELKI RESET W DAVOS', 'KOLEJKA PO WSZYSTKO', 'BRUKSELSKA SODOMA'],
 };
-let clip = null, said = '', bossSeen = false;
+let clip = null, said = '', saidBy = '', bossSeen = false;
 const heard = new Set(), speaking = () => !!clip && !clip.paused && !clip.ended;
 const levelName = () => free && GAMES[gameSel].levels.length ? GAMES[gameSel].levels[g.level] : STAGES[g.stage].name;
-function voice(k) { // każda fraza raz na poziom, żeby powtórka po przegranej nie męczyła
+function voice(k, reply) { // każda fraza raz na poziom, żeby powtórka po przegranej nie męczyła
   const id = k + levelName();
   if (!k || g.player.variant || !audio || muted || speaking() || heard.has(id)) return;
-  heard.add(id); saidT = 0; said = VOICES[k]; clip = new Audio('glos/' + k + '.mp3'); clip.play().catch(() => {});
+  heard.add(id); saidT = 0; said = VOICES[k]; saidBy = SPEAKER[k] || 'GRZEGORZ BRAUN, SEJM 2024'; clip = new Audio('glos/' + k + '.mp3'); clip.play().catch(() => {});
+  if (reply) clip.onended = () => { if (mode === 'play' && g.state === 'play') voice(reply); };
 }
 function intro() { bossSeen = false; voice(Object.keys(INTRO).find(k => INTRO[k].includes(levelName()))); saidT = 0; quote(0); }
 function outro() { if (bossSeen) quote(2); if (bossSeen) voice(['polska', 'waciki'][(g.level + (free ? 0 : campStep())) % 2]); }
@@ -297,6 +322,7 @@ let saidT = 0;
 function quote(i) { const s = g.kontra && g.player.variant && KORWIN_SAYS[levelName()]?.[i]; if (s) { said = s; saidT = 330; } return !!s; }
 let lineN = Math.floor(Math.random() * KORWIN_LINES.length);
 const EVENTS = {
+  cameo() { voice(...TALKS[g.ride.fly ? 'skalik' : 'fritz'][talkN++ % 3]); },
   korwin(e) { tone(392, 523, 0.12, 'triangle', 0.14); tone(523, 659, 0.12, 'triangle', 0.14, 0.12); if (quote(0)) return; fx.push({ word: KORWIN_LINES[lineN++ % KORWIN_LINES.length], x: clamp(e.x, g.cam + 120, g.cam + W - 120), y: Math.max(60, e.y - 130), t: 130, col: '#ffe8a0', size: 10, slow: true }); },
   swing(e) { noise(0.12, 900, 0.12); if (e.foam) { noise(0.4, 5000, 0.15); spray(26, e.x, e.y - 40, e.y, e.dir, ['#fff', '#d8e4ec'], 4); } },
   hit(e) {
@@ -530,7 +556,7 @@ function draw() {
   drawHud(); if (g.kontra?.pick && mode === 'play') drawPick();
   if (speaking() || saidT > 0 && mode === 'play') drawSaid();
   if (g.maze && mode === 'play' && g.state === 'play' && !locked() && !loose && thumbs.length && view.requestPointerLock) text(ctx, 'KLIKNIJ, ŻEBY STEROWAĆ MYSZĄ', W / 2, 150, clock % 60 < 40 ? '#ffd840' : '#fff', 10, 'center');
-  if (banner && (banner.t > 60 || banner.t % 10 < 7)) text(ctx, banner.s, W / 2, 84, '#ffd840', 26, 'center');
+  if (banner && (banner.t > 60 || banner.t % 10 < 7)) text(ctx, banner.s, W / 2, speaking() ? 122 : 84, '#ffd840', 26, 'center');
   if (g.cleared && free) drawRating(136);
   if (mode === 'pause' && g.castle) { shade(0.85); text(ctx, 'MAPA ZAMKU', W / 2, 8, '#ffd840', 16, 'center'); drawCastleMap(24, 38, 48, 28, true); text(ctx, 'ENTER - GRAJ DALEJ   ESC - MENU', W / 2, 256, '#ffd840', 8, 'center'); }
   else if (mode === 'pause') { shade(0.6); text(ctx, tr('POZIOM TRUDNOŚCI: ') + tr(TRUD[g.diff].name), W / 2, 205, '#c8c0d0', 9, 'center'); text(ctx, 'PAUZA', W / 2, 95, '#fff', 30, 'center'); text(ctx, 'ENTER - GRAJ DALEJ   ESC - MENU', W / 2, 145, '#ffd840', 11, 'center'); if (g.plat || STAGES[g.stage].mode === 'walka') text(ctx, g.plat ? 'W POWIETRZU W DÓŁ [S] - UDERZENIE Z GÓRY' : 'UDERZ TUŻ PRZED CIOSEM WROGA - KONTRA', W / 2, 166, '#80e8ff', 9, 'center'); text(ctx, 'NIKT TU NIE GINIE: GASIMY IDEE, NIE LUDZI', W / 2, 186, '#b0a8b8', 8, 'center'); }

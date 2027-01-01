@@ -4,7 +4,7 @@ Satyryczna bijatyka przeglądarkowa w stylu Franko. Bez zależności: otwórz `i
 
 **Zastrzeżenie:** w tej grze nikt nie ginie. Braun nie zabija ludzi, tylko gasi szkodliwe ideologie, złe ustawy i urzędowe absurdy. To satyra, a nie zachęta do przemocy. Gra pokazuje to przy pierwszym uruchomieniu i na ekranie pauzy.
 
-Głos w grze to autentyczne wypowiedzi Grzegorza Brauna z mównicy Sejmu, całe frazy bez montażu: [9 maja 2024](https://api.sejm.gov.pl/sejm/term10/proceedings/11/2024-05-09/transcripts/060) i [22 maja 2024](https://api.sejm.gov.pl/sejm/term10/proceedings/12/2024-05-22/transcripts/127). Klawisz M wycisza.
+Głosy w grze to autentyczne wypowiedzi z mównicy Sejmu, całe frazy bez montażu. Grzegorz Braun: [9 maja 2024](https://api.sejm.gov.pl/sejm/term10/proceedings/11/2024-05-09/transcripts/060) i [22 maja 2024](https://api.sejm.gov.pl/sejm/term10/proceedings/12/2024-05-22/transcripts/127). Włodzimierz Skalik: [22 lutego 2024](https://api.sejm.gov.pl/sejm/term10/proceedings/6/2024-02-22/transcripts/123), [23 maja 2024](https://api.sejm.gov.pl/sejm/term10/proceedings/12/2024-05-23/transcripts/143), 7 listopada 2025. Roman Fritz: 20 lutego i 10 września 2025, 27 maja 2026. Janusz Korwin-Mikke: 8 i 23 stycznia 2020. Klawisz M wycisza.
 
 Sztuczki: cios tuż przed trafieniem wroga to kontra; dwa szybkie wciśnięcia strzałki w bok to unik, a unik w porę ładuje laser; ugaszony śmietnik uderzony gaśnicą toczy się i przewraca wrogów; w platformówce w powietrzu `S` lub strzałka w dół to uderzenie z góry; w bijatyce bez końca co pięć fal dostajesz ulepszenie. Działa też pad (A skok, X gaśnica, B piana, Y laser, Start pauza).
 
@@ -22,7 +22,7 @@ Zamek Eurokołchozu (`#/castle`) to metroidvania dla duetu: 28 połączonych kom
 
 Kontra (`#/contra`) to strzelanka w biegu. Wybierasz Brauna z gaśnicą albo Korwina z garłaczem, drugi walczy u boku. `J` trzymany strzela, strzałki celują w ośmiu kierunkach, `S` kładzie na ziemię. Z latających paczek wypadają bronie. Pokonani ładują pasek salwy (`K`), która kasuje wrogie pociski. Gdy twój bohater padnie, przejmujesz partnera, a tamten wraca po 15 sekundach. Samo trzymanie strzału nie wystarcza: tarczę trzeba obejść albo przeskoczyć, na kruczka prawnego się położyć, przed moździerzem uciekać, a bramę otwiera zestrzelony bezpiecznik. Zasadzki zatrzymują ekran do pokonania wszystkich fal. Kanały mają gejzery, a dachy kruszący się grunt.
 
-W tle pojawiają się dwaj pomocnicy, raz na poziom i bez walki: Włodzimierz Skalik przelatuje awionetką w locie i zrzuca baterię, a Roman Fritz mija pościg ciężarówką z paczkami i rzuca kiełbasę. Nie da się nimi grać.
+W tle pojawiają się dwaj pomocnicy, raz na poziom i bez walki: Włodzimierz Skalik przelatuje awionetką w locie i zrzuca baterię, a Roman Fritz mija pościg ciężarówką z paczkami i rzuca kiełbasę. Każdy mówi wtedy jedno swoje zdanie z Sejmu, a odpowiada mu Korwin albo Braun. Nie da się nimi grać.
 
 Korwin pomaga też w kampanii (raz na etap, gdy brakuje życia) i w pościgu. Jego kwestie w dymkach to parodia stylu, a nie cytaty. Prawdziwe cytaty (za Wikicytatami) pokazują się w Kontrze, gdy to nim grasz.
 

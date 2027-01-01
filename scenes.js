@@ -290,7 +290,7 @@ function drawRideBoss(b) {
 
 // Skalik i Fritz w tle: mali, za drogą i za przeszkodami.
 function drawCameo(c) {
-  const fly = g.ride.fly, x = Math.round(c.x), y = fly ? Math.round(84 + Math.sin(c.t / 25) * 4) : 196;
+  const fly = g.ride.fly, x = Math.round(c.x), y = fly ? Math.round(140 + Math.sin(c.t / 25) * 4) : 196;
   const r = (dx, dy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x + dx, y + dy, w, h); };
   if (fly) { // awionetka z banerem
     r(-46, 2, 22, 1, '#d8d8e0'); r(-104, -6, 58, 15, '#111'); r(-103, -5, 56, 13, '#f4f0e0'); text(ctx, 'SKALIK', x - 75, y - 3, '#c02030', 8, 'center');

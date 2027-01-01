@@ -187,7 +187,8 @@ for (const jump of [false, true]) {
 { const quips = fs.readFileSync(`${__dirname}/game.js`, 'utf8').split('const QUIPS = {')[1].split('\n};')[0]; for (const k in KINDS) assert(quips.includes(`\n  ${k}: [`), 'brak kwestii: ' + k); }
 // Głos: każda fraza ma plik, każdy etap z zapowiedzią istnieje.
 { const code = fs.readFileSync(`${__dirname}/game.js`, 'utf8'), part = n => new Function('return {' + code.split(`const ${n} = {`)[1].split('\n};')[0] + '}')(), names = new Set([...STAGES.map(s => s.name), ...GAMES.flatMap(o => o.levels)]);
-  for (const k in part('VOICES')) assert(fs.existsSync(`${__dirname}/glos/${k}.mp3`), 'brak nagrania: ' + k);
+  const v = part('VOICES'); for (const k of [...Object.keys(part('SPEAKER')), ...Object.values(part('TALKS')).flat(2)]) assert(k in v, 'nie ma frazy: ' + k);
+  for (const k in v) assert(fs.existsSync(`${__dirname}/glos/${k}.mp3`), 'brak nagrania: ' + k);
   for (const [k, list] of Object.entries(part('INTRO'))) { assert(k in part('VOICES')); for (const n of list) assert(names.has(n), 'nie ma etapu: ' + n); } }
 // Kontra odbija cios tylko w oknie tuż przed trafieniem.
 for (const late of [false, true]) { const f = Object.assign(fighter('eurokrata', 110, 222), { face: -1, state: 'attack', t: KINDS.eurokrata.windup - (late ? 1 : 5) }), g = arena(f); const hp = f.hp; update(g, { ...NONE, hit: !late }); run(g, 5); assert.equal(f.hp < hp, !late); assert.equal(g.player.hp < 100, late); }
@@ -427,9 +428,9 @@ for (const lane of [0, 1]) { const g = newGame(1); g.ride.next = 1e9; addThing(g
 
 // Skalik w Locie i Fritz w Pościgu: raz na poziom, jeden zrzut, bez walki.
 for (const [stage, kind] of [[4, 'bateria'], [1, 'kielbasa']]) {
-  const g = newGame(stage), r = g.ride; let drops = 0; r.next = 1e9; r.t = 790; g.player.safe = 1e9;
-  for (let i = 0; i < 1000; i++) { r.ally = { x: -1e9, lane: 0, y: 0, t: 1000 }; const was = r.objs.length; run(g, 1); drops += r.objs.length > was && r.objs.at(-1).kind === kind; r.objs = []; }
-  assert.equal(drops, 1); assert(r.cameo.x > W && !r.boss);
+  const g = newGame(stage), r = g.ride; let drops = 0, calls = 0; r.next = 1e9; r.t = 790; g.player.safe = 1e9;
+  for (let i = 0; i < 1000; i++) { r.ally = { x: -1e9, lane: 0, y: 0, t: 1000 }; const was = r.objs.length; g.events = []; run(g, 1); calls += g.events.filter(e => e.type === 'cameo').length; drops += r.objs.length > was && r.objs.at(-1).kind === kind; r.objs = []; }
+  assert.equal(drops, 1); assert.equal(calls, 1); assert(r.cameo.x > W && !r.boss);
 }
 
 // Platformówka: na każdą platformę da się wejść samym skokiem (bez piany), startując z ziemi.

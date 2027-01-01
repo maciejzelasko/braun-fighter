@@ -262,10 +262,10 @@ function stepRoad(g) {
 const CAMEO = { from: 800, speed: 1.5, drop: 200 };
 function stepCameo(g) {
   const r = g.ride;
-  if (!r.cameo && !r.boss && r.t > CAMEO.from && r.t < rideLen(g) - 600) r.cameo = { x: -90, t: 0 };
+  if (!r.cameo && !r.boss && r.t > CAMEO.from && r.t < rideLen(g) - 600) { r.cameo = { x: -90, t: 0 }; g.events.push({ type: 'cameo' }); }
   const c = r.cameo; if (!c || c.x > W + 150) return;
   c.t++; c.x += CAMEO.speed;
-  if (c.t === CAMEO.drop) r.fly ? addThing(g, 'bateria', c.x, 104, -0.5, 0.6) : onLane(g, 'kielbasa', g.player.lane, c.x, -1.5);
+  if (c.t === CAMEO.drop) r.fly ? addThing(g, 'bateria', c.x, 158, -0.5, 0.35) : onLane(g, 'kielbasa', g.player.lane, c.x, -1.5);
 }
 
 function stepRide(g, inp) {
