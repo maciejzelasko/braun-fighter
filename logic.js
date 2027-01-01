@@ -59,7 +59,14 @@ const routeOf = (game, stage) => '#/' + GAMES[game].path + (GAMES[game].stage ==
 const levelLength = s => (s.waves.length ? s.waves[s.waves.length - 1].at : 0) + W;
 // Ulepszenia wybierane po etapie; każde można brać wielokrotnie.
 const PERKS = ['gasnica', 'laser', 'pancerz', 'piana'];
-const meleeMul = g => 1 + 0.25 * g.perks.gasnica;
+const meleeMul = g => (1 + 0.25 * g.perks.gasnica) * (g.hot ? 1.6 : 1);
+// Superstrażak: po grochówce albo po ugaszeniu kilku pożarów. Strój przyjmuje ciosy zamiast życia, ale szybciej się zużywa.
+const HOT_TIME = 900, HOT_HIT = 300;
+function suitUp(g) { g.hot = HOT_TIME; g.energy = g.foam = 100; g.events.push({ type: 'hero', x: g.player.x, y: g.player.y }); }
+function suitTakes(g, dmg) {
+  if (!g.hot) return dmg;
+  g.hot = Math.max(1, g.hot - HOT_HIT); return 0;
+}
 const laserCost = g => Math.max(10, LASER_COST - 7 * g.perks.laser);
 const KINDS = {
   eurokrata: { hp: 32, speed: 0.95, dmg: 6, reach: 40, windup: 20, score: 100, blind: 80 },
@@ -107,7 +114,7 @@ function fighter(kind, x, y) {
 // picks: numery ulepszeń z PERKS wybranych po poprzednich etapach
 function newGame(stage = 0, picks = [], score = 0) {
   const s = STAGES[stage], perks = Object.fromEntries(PERKS.map((name, i) => [name, picks.filter(n => n === i).length]));
-  const g = { stage, perks, t: 0, cam: 0, wave: 0, locked: false, rest: 0, score, energy: 100, foam: 100, state: 'play', endT: 0, margin: 0,
+  const g = { stage, perks, t: 0, cam: 0, wave: 0, locked: false, rest: 0, score, energy: 100, foam: 100, state: 'play', endT: 0, margin: 0, hot: 0, doused: 0,
     player: fighter('hero', 70, 222), foes: [], items: [], shots: [], bins: (s.bins || []).map(([x, y]) => ({ x, y, fire: s.budget ? 0 : BIN_FIRE })), events: [] };
   g.player.hp = g.player.maxHp = 100 + 25 * perks.pancerz;
   if (s.budget) Object.assign(g, { budget: 100, time: s.time, nextFire: 60, nextFoe: 200, bossOut: false });
@@ -126,6 +133,7 @@ function damage(g, f, dmg, dir, knock) {
   const armor = f.kind !== 'hero' && KINDS[f.kind].armor;
   const shut = f.kind === 'zus' && f.variant === 0;
   if (shut) { dmg *= 0.25; g.events.push({ type: 'clank', x: f.x, y: f.y }); }
+  if (f.kind === 'hero' && g.hot) { dmg = suitTakes(g, dmg); knock = false; }
   f.hp = Math.max(0, f.hp - dmg);
   f.flash = 6;
   if (f.hp === 0 || (knock && !armor)) {
@@ -186,12 +194,13 @@ function sprayFoam(g, p) {
   for (const b of g.bins) {
     const ahead = (b.x - p.x) * p.face;
     if (!b.fire || ahead < 0 || ahead > FOAM.reach || Math.abs(b.y - p.y) > FOAM.band) continue;
-    if (--b.fire === 0) { p.hp = Math.min(p.maxHp, p.hp + (STAGES[g.stage].budget ? 4 : BIN_HEAL)); g.score += 50; g.events.push({ type: 'doused', x: b.x, y: b.y }); }
+    b.fire = g.hot ? 0 : b.fire - 1;
+    if (b.fire === 0) { p.hp = Math.min(p.maxHp, p.hp + (STAGES[g.stage].budget ? 4 : BIN_HEAL)); g.score += 50; g.events.push({ type: 'doused', x: b.x, y: b.y }); if (++g.doused % (STAGES[g.stage].budget ? 6 : 3) === 0) suitUp(g); }
   }
   for (const f of g.foes) {
     const ahead = (f.x - p.x) * p.face;
     if (ahead < 0 || ahead > FOAM.reach || Math.abs(f.y - p.y) > FOAM.band || f.state === 'down' || f.state === 'ghost' || f.safe > 0) continue;
-    if (f.hp > 1) f.hp--;
+    f.hp = Math.max(Math.min(f.hp, 1), f.hp - (g.hot ? 4 : 1));
     setState(f, 'foamed'); f.vx = p.face * (KINDS[f.kind].armor ? 0.3 : 1);
   }
 }
@@ -385,7 +394,7 @@ function stepLevel(g) {
   g.foes = g.foes.filter(f => f.hp > 0 || f.t < 80);
   g.items = g.items.filter(it => {
     if (p.hp <= 0 || Math.abs(it.x - p.x) > 20 || Math.abs(it.y - p.y) > 12) return true;
-    p.hp = Math.min(p.maxHp, p.hp + 35); g.events.push({ type: 'eat', x: p.x, y: p.y });
+    p.hp = Math.min(p.maxHp, p.hp + 35); g.events.push({ type: 'eat', x: p.x, y: p.y }); if (it.soup) suitUp(g);
     return false;
   });
   g.shots = g.shots.filter(o => { // fale uderzeniowe: przeskocz
@@ -412,7 +421,7 @@ function stepLevel(g) {
     g.locked = false; g.wave++; g.next = null;
     if (!s.endless && g.wave === s.waves.length) return finish(g);
     // Prawa część ekranu: kamera zaraz ruszy i lewą zasłoni.
-    g.items.push({ x: clamp(last ? last.x : 0, g.cam + W * 0.6, g.cam + W - 40), y: last ? last.y : 222 });
+    g.items.push({ x: clamp(last ? last.x : 0, g.cam + W * 0.6, g.cam + W - 40), y: last ? last.y : 222, soup: g.wave % 2 === 0 });
     if (s.endless) { g.rest = 90; g.bins.forEach(b => { b.fire = BIN_FIRE; }); g.events.push({ type: 'wave', n: g.wave + 1 }); }
     else g.events.push({ type: 'go' });
   }
@@ -422,6 +431,7 @@ function stepLevel(g) {
 function update(g, inp) {
   g.t++;
   if (g.state !== 'play') { g.endT++; return; }
+  if (g.hot) { g.foam = 100; if (--g.hot === 0) g.events.push({ type: 'suitoff' }); }
   if (g.plat) return stepPlat(g, inp);
   if (g.maze) return stepMaze(g, inp);
   if (g.bricks) return stepBricks(g, inp);

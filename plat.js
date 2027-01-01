@@ -80,7 +80,7 @@ function moveBody(pl, b) {
 function hurtPlat(g, dmg, dir) {
   const p = g.player;
   if (p.safe > 0 || p.hp <= 0) return;
-  p.hp = Math.max(0, p.hp - dmg); p.safe = 75; p.flash = 6; p.vy = -4; p.push = dir * 3;
+  p.hp = Math.max(0, p.hp - suitTakes(g, dmg)); p.safe = 75; p.flash = 6; p.vy = -4; p.push = dir * 3;
   g.events.push({ type: 'hit', x: p.x, y: p.y + 45, dir, knock: true, hero: true });
 }
 function hitCritter(g, o, dmg) {
@@ -101,7 +101,7 @@ function bumpTile(g, [cx, cy]) {
   if (ch === 'B') { pl.tiles[cy][cx] = ' '; g.score += 10; g.events.push({ type: 'pop', x, y: y + 12 }); }
   if (ch === '?') {
     pl.tiles[cy][cx] = 'U';
-    const kind = ['kielbasa', 'moneta', 'bateria'][pl.bumps++ % 3];
+    const kind = ['moneta', 'grochowka', 'kielbasa', 'bateria'][pl.bumps++ % 4];
     pl.things.push({ kind, x, y, w: 22, h: 20, vx: 0, vy: 0, t: 0 }); g.events.push({ type: 'coin' });
   }
   for (const o of pl.things) if (o.hp && Math.abs(o.x - x) < 24 && Math.abs(o.y - y) < 3) hitCritter(g, o, 20); // zrzucony od spodu
@@ -174,7 +174,7 @@ function stepPlat(g, inp) {
   if (inp.hit && !pl.swing) { pl.swing = 20; pl.struck = []; g.events.push({ type: 'swing', x: p.x + p.face * 24, y: p.y + 20, dir: p.face }); }
   if (pl.swing > 6 && pl.swing < 16) {
     const reach = { x: p.x + p.face * 26, y: p.y + 2, w: 46, h: 62 };
-    for (const o of pl.things) if (o.hp > 0 && !pl.struck.includes(o) && o.h > 4 && overlap(reach, o)) { pl.struck.push(o); hitCritter(g, o, 20); }
+    for (const o of pl.things) if (o.hp > 0 && !pl.struck.includes(o) && o.h > 4 && overlap(reach, o)) { pl.struck.push(o); hitCritter(g, o, 20 * meleeMul(g)); }
   }
   if (inp.laser && !pl.beam) {
     if (g.energy < laserCost(g)) g.events.push({ type: 'empty' });
@@ -192,6 +192,7 @@ function stepPlat(g, inp) {
     const stomp = p.vy > 0 && p.y - p.vy <= o.y - o.h + 14;
     if (o.kind === 'moneta') { o.dead = true; g.score += 10; if (++pl.coins % 15 === 0) p.hp = Math.min(p.maxHp, p.hp + 15); g.events.push({ type: 'coin' }); }
     else if (o.kind === 'kielbasa') { o.dead = true; p.hp = Math.min(p.maxHp, p.hp + 30); g.events.push({ type: 'eat', x: p.x, y: p.y + 45 }); }
+    else if (o.kind === 'grochowka') { o.dead = true; g.events.push({ type: 'eat', x: p.x, y: p.y + 45 }); suitUp(g); }
     else if (o.kind === 'bateria') { o.dead = true; g.energy = Math.min(100, g.energy + 50); g.events.push({ type: 'coin' }); }
     else if (o.kind === 'sprezyna') { if (p.vy >= 0) { p.vy = -11.5; p.held = false; o.squash = 10; g.events.push({ type: 'jump' }); } }
     else if (o.kind === 'meta') {
@@ -199,7 +200,8 @@ function stepPlat(g, inp) {
       g.events.push({ type: 'go' }); initPlat(g, pl.level + 1); return;
     } else if (stomp && o.hp && o.kind !== 'roslina' && o.kind !== 'kula') {
       hitCritter(g, o, 25); p.vy = inp.jumpHeld ? -JUMP_V : -5.5; p.held = false; p.safe = Math.max(p.safe, 14);
-    } else if (o.dmg) hurtPlat(g, o.dmg, p.x < o.x ? -1 : 1);
+    } else if (g.hot && o.hp && o.kind !== 'fiskus') hitCritter(g, o, 99); // strażak taranuje
+    else if (o.dmg) hurtPlat(g, o.dmg, p.x < o.x ? -1 : 1);
   }
   pl.things = pl.things.filter(o => !o.dead);
   const boss = pl.things.find(o => o.kind === 'fiskus');

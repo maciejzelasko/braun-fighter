@@ -163,6 +163,20 @@ for (const jump of [false, true]) {
 { const f = fighter('zus', 130, 222), g = arena(f); f.face = -1; f.state = 'attack'; run(g, 40); assert(g.player.hp < 100 && g.energy < 80); }
 // Ulepszenia się sumują.
 { const g = newGame(2, [2, 2, 0]); assert(g.player.maxHp === 150 && g.perks.gasnica === 1); }
+// Superstrażak: grochówka przebiera w każdym trybie, strój bierze ciosy na siebie i się zużywa.
+{
+  const g = arena(), p = g.player; g.items = [{ x: p.x, y: p.y, soup: true }]; run(g, 1);
+  assert(g.hot > 0 && g.events.some(e => e.type === 'hero'));
+  const f = fighter('marszalek', 110, 222); f.state = 'attack'; f.face = -1; g.foes = [f]; const was = g.hot;
+  run(g, 40); assert(p.hp === p.maxHp && g.hot < was - 300 && p.state !== 'down');
+  g.foes = []; run(g, 900); assert.equal(g.hot, 0); assert(g.events.some(e => e.type === 'suitoff'));
+}
+{ const g = arena(); g.doused = 2; g.bins = [{ x: 140, y: 222, fire: 6 }]; run(g, 60, { ...NONE, foam: true }); assert(g.hot > 0, 'trzeci pożar przebiera'); }
+{ const g = newGame(1); g.ride.next = 1e9; run(g, 760); assert(g.hot > 0, 'pościg'); g.ride.objs = []; g.ride.objs.push({ kind: 'barierka', x: 130, y: 232, vx: -4, vy: 0, t: 0, w: 14, h: 36, dmg: 12 }); const was = g.hot; run(g, 10); assert(g.player.hp === 100 && g.hot === was - 10 && !g.ride.objs.length); }
+{ const g = newGame(7); g.plat.things = [{ kind: 'grochowka', x: 40, y: 216, w: 22, h: 20, t: 0 }]; run(g, 2); assert(g.hot > 0, 'platformówka'); }
+{ const g = newGame(8), s = g.maze.picks.find(o => o.kind === 'g'); g.maze.foes = []; Object.assign(g.maze, { x: s.mx, y: s.my }); run(g, 1); assert(g.hot > 0, '3D'); }
+{ const g = newGame(9), n = g.bricks.bricks.length; g.bricks.drops = [{ kind: 'grochowka', x: 240, y: 200 }]; run(g, 45); assert(g.hot > 0 && g.bricks.bricks.length < n, 'sikawka bije klocki'); }
+{ const g = newGame(10), q = g.queue; q.ticket = { x: 5, y: 5, soup: true }; q.boxes = [{ x: 7, y: 5 }]; run(g, 75); assert(g.hot > 0 && !q.boxes.length && g.player.hp === 100, 'kolejka'); }
 // Płonący budżet: bez gaszenia przepada.
 { const g = newGame(3); g.player.safe = 1e9; run(g, 3600); assert(g.state === 'over' && g.budget === 0); }
 

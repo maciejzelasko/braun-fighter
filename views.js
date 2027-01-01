@@ -81,6 +81,7 @@ function wallTexture(kind) {
 const wallTextures = {};
 const pickArt = { s: o => { const r = o; r(-9, -40, 18, 8, '#111'); r(-7, -58, 14, 20, '#111'); r(-5, -56, 10, 18, '#a86838'); r(-14, -33, 28, 14, '#111'); r(-12, -31, 24, 8, '#a86838'); r(-12, -24, 24, 4, '#c01820'); },
   h: r => { r(-20, -26, 40, 16, '#111'); r(-18, -24, 36, 12, '#b04428'); r(-15, -22, 30, 3, '#e88858'); },
+  g: r => { r(-20, -30, 40, 8, '#111'); r(-17, -22, 34, 9, '#111'); r(-10, -14, 20, 5, '#111'); r(-18, -28, 36, 6, '#d81c24'); r(-15, -22, 30, 7, '#d81c24'); r(-8, -15, 16, 4, '#a01018'); r(-15, -28, 30, 4, '#88a838'); for (const i of [-9, 0, 9]) r(i, -42, 3, 9, '#ffffffc0'); },
   b: r => { r(-10, -40, 20, 32, '#111'); r(-8, -38, 16, 28, '#ff3030'); r(-4, -44, 8, 6, '#ccc'); r(-2, -32, 4, 16, '#fff'); } };
 const pickCache = {};
 function pickSprite(kind) {
@@ -111,6 +112,7 @@ function drawMaze() {
     if (o.maxHp && o.hp > 0 && o.hp < o.maxHp && d < depth[clamp(Math.round(cx / COLS), 0, W / COLS - 1)]) { ctx.fillStyle = '#111'; ctx.fillRect(cx - 16, floor - 128 * k, 32, 4); ctx.fillStyle = '#e03030'; ctx.fillRect(cx - 15, floor - 128 * k + 1, 30 * o.hp / o.maxHp, 2); }
   }
   drawMazeHands(m);
+  if (suitShown()) { ctx.fillStyle = '#111'; ctx.beginPath(); ctx.ellipse(W / 2, 0, W * 0.62, 12, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#a01018'; ctx.beginPath(); ctx.ellipse(W / 2, -2, W * 0.62, 10, 0, 0, 7); ctx.fill(); } // rondo hełmu
   if (g.player.flash > 0) { ctx.fillStyle = '#ff101050'; ctx.fillRect(0, 0, W, H); }
 }
 
@@ -130,7 +132,7 @@ function drawMazeHands(m) {
   r(-27, -24, 54, 110, '#111'); r(-24, -21, 48, 106, '#c8141c'); r(10, -18, 7, 100, '#ff5a50'); r(-24, -21, 8, 106, '#8c0c14');
   r(-24, 14, 48, 32, '#f0ece0'); r(-16, 20, 30, 4, '#c8141c'); r(-16, 28, 24, 3, '#333'); r(-16, 35, 27, 3, '#333');
   r(-12, -38, 24, 18, '#111'); r(-9, -36, 18, 15, '#55555e'); r(-30, -47, 46, 11, '#111'); r(-28, -45, 42, 7, '#2b2b30'); r(-38, -42, 14, 8, '#111');
-  r(-15, -34, 36, 19, '#111'); r(-13, -32, 32, 15, '#e08a58'); for (let i = 0; i < 3; i++) r(-5 + i * 8, -32, 1, 15, '#a86040'); r(19, -36, 40, 24, '#111'); r(21, -34, 40, 20, '#26242b'); r(19, -34, 5, 20, '#eceaf2');
+  r(-15, -34, 36, 19, '#111'); r(-13, -32, 32, 15, '#e08a58'); for (let i = 0; i < 3; i++) r(-5 + i * 8, -32, 1, 15, '#a86040'); r(19, -36, 40, 24, '#111'); r(21, -34, 40, 20, suitShown() ? '#c88c1c' : '#26242b'); r(19, -34, 5, 20, '#eceaf2'); if (suitShown()) r(32, -34, 6, 20, '#e8f060');
   ctx.restore();
   ctx.fillStyle = '#ffffff90'; ctx.fillRect(W / 2 - 5, H / 2, 3, 1); ctx.fillRect(W / 2 + 3, H / 2, 3, 1); ctx.fillRect(W / 2, H / 2 - 5, 1, 3); ctx.fillRect(W / 2, H / 2 + 3, 1, 3);
 }
@@ -139,7 +141,7 @@ function drawMazeMap() {
   const m = g.maze, k = 3, ox = W - 22 * k - 8, oy = 40;
   ctx.fillStyle = '#080808c0'; ctx.fillRect(ox - 2, oy - 2, 22 * k + 4, m.map.length * k + 4);
   m.map.forEach((row, y) => row.forEach((ch, x) => { if (ch !== '.') { ctx.fillStyle = ch === 'X' ? '#e03030' : '#8c8a94'; ctx.fillRect(ox + x * k, oy + y * k, k, k); } }));
-  for (const o of m.picks) if (o.kind !== 's' || clock % 30 < 20) { ctx.fillStyle = { s: '#ffd840', h: '#e88858', b: '#ff5050' }[o.kind]; ctx.fillRect(ox + o.mx * k - 1, oy + o.my * k - 1, 3, 3); }
+  for (const o of m.picks) if (o.kind !== 's' || clock % 30 < 20) { ctx.fillStyle = { s: '#ffd840', h: '#e88858', b: '#ff5050', g: '#90e040' }[o.kind]; ctx.fillRect(ox + o.mx * k - 1, oy + o.my * k - 1, 3, 3); }
   ctx.fillStyle = '#50ff70'; ctx.fillRect(ox + m.x * k - 1, oy + m.y * k - 1, 3, 3); ctx.fillRect(ox + (m.x + Math.cos(m.a) * 1.4) * k, oy + (m.y + Math.sin(m.a) * 1.4) * k, 1, 1);
   text(ctx, tr('PIECZĄTKI ') + m.stamps + '/' + STAMPS, W - 8, 24, m.stamps === STAMPS ? '#80e070' : '#fff', 8, 'right');
 }
@@ -161,10 +163,12 @@ function drawBricks() {
   r(x - half, PADDLE_Y, half * 2, 10, '#111'); r(x - half + 1, PADDLE_Y + 1, half * 2 - 14, 8, '#c8141c'); r(x - half + 1, PADDLE_Y + 2, half * 2 - 14, 2, '#ff5a50');
   r(x - 12, PADDLE_Y + 1, 22, 8, '#f0ece0'); r(x - 9, PADDLE_Y + 4, 16, 2, '#c8141c'); r(x + half - 12, PADDLE_Y + 2, 11, 6, '#55555e');
   for (const d of m.drops) {
-    if (d.kind === 'kielbasa') { r(d.x - 11, d.y - 5, 22, 10, '#111'); r(d.x - 10, d.y - 4, 20, 8, '#b04428'); r(d.x - 8, d.y - 3, 16, 2, '#e88858'); }
+    if (d.kind === 'grochowka') drawSoup(Math.round(d.x), Math.round(d.y) + 8);
+    else if (d.kind === 'kielbasa') { r(d.x - 11, d.y - 5, 22, 10, '#111'); r(d.x - 10, d.y - 4, 20, 8, '#b04428'); r(d.x - 8, d.y - 3, 16, 2, '#e88858'); }
     else if (d.kind === 'wezwanie') { r(d.x - 8, d.y - 10, 16, 20, '#111'); r(d.x - 7, d.y - 9, 14, 18, '#f0ece0'); r(d.x - 5, d.y - 7, 10, 4, '#d02838'); r(d.x - 5, d.y, 10, 1, '#888'); r(d.x - 5, d.y + 3, 7, 1, '#888'); }
     else { r(d.x - 11, d.y - 7, 22, 14, '#111'); r(d.x - 10, d.y - 6, 20, 12, d.kind === 'szeroka' ? '#c8141c' : '#e8a820'); text(ctx, d.kind === 'szeroka' ? '<>' : '+1', d.x, d.y - 7, '#fff', 8, 'center'); }
   }
+  for (const o of m.jets) { r(o.x - 3, o.y - 5, 6, 10, '#c4d4e0'); r(o.x - 2, o.y - 6, 4, 9, '#fff'); }
   const coin = (x, y) => { ctx.fillStyle = '#201408'; ctx.beginPath(); ctx.arc(x, y, BALL_R + 1, 0, 7); ctx.fill(); ctx.fillStyle = '#f2c230'; ctx.beginPath(); ctx.arc(x, y, BALL_R, 0, 7); ctx.fill(); r(x - 1, y - 3, 2, 6, '#8c6410'); r(x - 3, y - 3, 2, 2, '#fff0a0'); };
   for (const o of m.balls) coin(Math.round(o.x), Math.round(o.y));
   if (!m.balls.length) coin(x, PADDLE_Y - BALL_R - 1);
@@ -180,7 +184,8 @@ function drawQueue() {
     const x = q.desk.x * C, y = Y + q.desk.y * C, soon = q.deskT < 180 && clock % 20 < 10;
     r(x - 3, y - 3, 26, 26, '#fff' + (clock % 40 < 20 ? '80' : '30')); r(x, y, 20, 20, '#102814'); r(x + 1, y + 1, 18, 18, soon ? '#c02838' : '#38984a'); r(x + 4, y + 4, 12, 7, '#f8e8b0'); r(x + 2, y + 13, 16, 3, '#a87848');
   }
-  { const x = q.ticket.x * C, y = Y + q.ticket.y * C + (clock % 40 < 20 ? 0 : 1); r(x + 3, y + 2, 14, 16, '#111'); r(x + 4, y + 3, 12, 14, '#fff'); r(x + 6, y + 5, 8, 3, '#d02838'); r(x + 6, y + 11, 8, 2, '#333'); }
+  if (q.ticket.soup) drawSoup(q.ticket.x * C + 10, Y + q.ticket.y * C + 18);
+  else { const x = q.ticket.x * C, y = Y + q.ticket.y * C + (clock % 40 < 20 ? 0 : 1); r(x + 3, y + 2, 14, 16, '#111'); r(x + 4, y + 3, 12, 14, '#fff'); r(x + 6, y + 5, 8, 3, '#d02838'); r(x + 6, y + 11, 8, 2, '#333'); }
   for (let i = q.body.length - 1; i > 0; i--) {
     const x = q.body[i].x * C, y = Y + q.body[i].y * C - 3 - (Math.floor(clock / 8) + i) % 2;
     r(x + 3, y + 1, 14, 20, '#111'); r(x + 4, y + 12, 12, 8, ['#3c6ca8', '#8c4870', '#4c8850', '#b07030'][i % 4]); r(x + 5, y + 4, 10, 8, '#e0a078'); r(x + 4, y + 2, 12, 4, ['#3c2414', '#b0a8a0', '#c89040'][i % 3]); r(x + 7, y + 7, 2, 2, '#111'); r(x + 11, y + 7, 2, 2, '#111');
@@ -190,7 +195,7 @@ function drawQueue() {
     const ex = q.beamTo.x * C + 10, ey = Y + q.beamTo.y * C + 10;
     for (const [w, col] of [[10, '#ff101050'], [5, '#ff2828'], [2, '#fff4e0']]) r(Math.min(hx, ex) - w / 2, Math.min(hy, ey) - w / 2, Math.abs(ex - hx) + w, Math.abs(ey - hy) + w, col);
   }
-  if (!(g.player.flash % 4 > 1)) { r(hx - 11, hy - 15, 22, 27, '#111'); ctx.drawImage(headImg, hx - 10, hy - 14, 20, 25); }
+  if (!(g.player.flash % 4 > 1)) { r(hx - 11, hy - 15, 22, 27, '#111'); ctx.drawImage(headImg, hx - 10, hy - 14, 20, 25); if (suitShown()) { ctx.save(); ctx.translate(hx - 10, hy - 14); ctx.scale(20 / 34, 25 / 42); drawHelmet(ctx, 0, 0); ctx.restore(); } }
 }
 
 // --- menu: kafelki z kadrem z każdej gry ---

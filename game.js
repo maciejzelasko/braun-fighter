@@ -198,6 +198,8 @@ const EVENTS = {
   thump() { noise(0.15, 1400, 0.4); tone(420, 60, 0.18, 'square', 0.15); shake = 5; },
   ouch() { tone(150, 60, 0.2, 'square', 0.18); shake = 8; },
   stamp(e) { tone(520, 1040, 0.25, 'square', 0.12); say(e.n === STAMPS ? 'DRZWI OTWARTE!' : tr('PIECZĄTKI ') + e.n + '/' + STAMPS, 100); },
+  hero(e) { say('SUPERSTRAŻAK!', 110); for (let i = 0; i < 4; i++) tone(i % 2 ? 660 : 880, i % 2 ? 880 : 660, 0.18, 'square', 0.12, i * 0.18); shake = 10; if (!g.maze && !g.queue) for (const d of [-1, 1]) spray(24, e.x, e.y - 50, e.y, d, ['#ffd840', '#ff5040', '#fff'], 5); },
+  suitoff() { tone(660, 160, 0.4, 'triangle', 0.15); },
   desk(e) { tone(e.open ? 400 : 300, e.open ? 800 : 120, 0.25, 'square', 0.12); say(e.open ? 'OKIENKO OTWARTE!' : 'PRZERWA!', 60); },
   served(e) { [523, 659, 784].forEach((f, i) => tone(f, f, 0.12, 'square', 0.12, i * 0.08)); say(tr('OBSŁUŻONO: ') + e.n, 70); },
   pew() { noise(0.06, 4000, 0.06); },
@@ -260,6 +262,8 @@ function bar(x, y, w, v, col, back = '#3a1418') {
 function drawHud() {
   const p = g.player, ready = g.energy >= laserCost(g), ride = !!g.ride;
   ctx.fillStyle = '#080808'; ctx.fillRect(6, 6, 38, 46); ctx.fillStyle = '#5a5660'; ctx.fillRect(8, 8, 34, 42); ctx.drawImage(headImg, 10, 8);
+  if (suitShown()) drawHelmet(ctx, 9, 9);
+  if (g.hot) { ctx.fillStyle = '#080808'; ctx.fillRect(6, 52, 38, 5); ctx.fillStyle = '#ffd840'; ctx.fillRect(7, 53, Math.round(36 * g.hot / HOT_TIME), 3); }
   bar(50, 13, 120, p.hp / p.maxHp, p.hp > 30 ? '#e8b830' : '#e03030'); text(ctx, 'ŻYCIE', 174, 8, '#fff', 8);
   bar(50, 27, 120, g.energy / 100, ready ? '#ff3030' : '#803038', '#201418'); text(ctx, 'LASER', 174, 22, ready ? '#ff8070' : '#a09090', 8);
   if (!ride) bar(50, 41, 120, g.foam / 100, g.foam >= FOAM.min ? '#e8f0f8' : '#707880', '#1c2430'); if (!ride) text(ctx, 'PIANA', 174, 36, '#d8e8f8', 8);
@@ -311,6 +315,7 @@ function draw() {
     ctx.drawImage(far, -Math.round(cam * 0.4), 22); ctx.drawImage(sceneOf(STAGES[g.stage]), -cam, 0);
   }
   for (const it of g.items) {
+    if (it.soup) { drawSoup(Math.round(it.x) - cam, Math.round(it.y - Math.abs(Math.sin(clock / 15)) * 4)); continue; }
     const x = Math.round(it.x) - cam, y = Math.round(it.y - 4 - Math.abs(Math.sin(clock / 15)) * 4);
     ctx.fillStyle = '#00000060'; ctx.fillRect(x - 11, Math.round(it.y), 22, 3);
     ctx.fillStyle = '#080808'; ctx.fillRect(x - 13, y - 9, 26, 10); ctx.fillStyle = '#b04428'; ctx.fillRect(x - 12, y - 8, 24, 8);

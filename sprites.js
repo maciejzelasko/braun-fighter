@@ -12,6 +12,17 @@ const LOOKS = {
   marszalek: { leg: 27, torso: 43, arm: 20, wide: 31, limb: 13, coat: '#5e1c34', coat2: '#a03c5c', pants: '#2a2a2e', pants2: '#48484e', shoe: '#14121a', skin: '#dc9468', tie: '#f2c230', wig: true, boss: true, weapon: 'laska' },
 };
 
+// Strój superstrażaka nakładany na bohatera.
+const SUIT = { helmet: true, coat: '#c88c1c', coat2: '#f4c850', pants: '#a87014', pants2: '#d8a030', shoe: '#1a1a1e' };
+// Hełm w układzie główki 34x42; x, y to jej lewy górny róg.
+function drawHelmet(c, x, y) {
+  const r = (dx, dy, w, h, col) => { c.fillStyle = col; c.fillRect(x + dx, y + dy, w, h); };
+  r(5, -3, 24, 6, '#111'); r(1, 1, 32, 12, '#111'); r(-4, 11, 41, 5, '#111');
+  r(6, -2, 22, 5, '#d81c24'); r(2, 2, 30, 10, '#d81c24'); r(-3, 12, 39, 3, '#a01018');
+  r(7, -1, 8, 2, '#ff7068'); r(4, 3, 3, 7, '#ff7068'); r(15, -6, 5, 15, '#111'); r(16, -5, 3, 14, '#f2c230');
+  r(20, 2, 11, 10, '#111'); r(21, 3, 9, 8, '#f2c230'); r(24, 4, 3, 6, '#a01018'); r(22, 6, 7, 2, '#a01018');
+}
+
 const VARIANTS = {
   // kluby posła obrotowego; barwy zmyślone, bez odniesienia do prawdziwych partii
   posel: [['#8c3ca8', '#c070dc'], ['#e07c20', '#ffb050'], ['#18a098', '#58dcd0'], ['#d84888', '#ff88b8'], ['#a89c28', '#e4d850']].map(([coat, coat2]) => ({ coat, coat2, tie: coat2 })),
@@ -92,6 +103,11 @@ function drawBody(c, L, p) {
     return hand;
   };
 
+  if (L.helmet) { // peleryna
+    const [nx, ny] = at(-0.5, 0.97), lag = 12 + Math.abs(p.front[0]) * 16;
+    poly([[nx + 4, ny], [nx - 7, ny + 1], [nx - 14 - lag * 0.6, ny + 30], [nx - 16 - lag, ny + 56], [nx - 6 - lag * 0.5, ny + 52], [nx + 2, ny + 46]], '#c01820');
+    line([[nx - 5, ny + 4], [nx - 12 - lag * 0.6, ny + 34], [nx - 12 - lag, ny + 53]], 2, '#f05048');
+  }
   const nozzle = arm(p.arm2, 0.5, true);
   leg(p.back, -3, true);
   leg(p.front, 3, false);
@@ -99,12 +115,18 @@ function drawBody(c, L, p) {
   poly([at(0.05, 1), at(0.85, 1), at(0.95, 0.75), at(0.75, 0.3)], '#eceaf2');
   poly([at(0.4, 1), at(0.7, 1), at(0.85, 0.55), at(0.72, 0.3), at(0.55, 0.55)], L.tie);
   line([at(0, 0.98), at(0.65, 0.3), at(0.7, -0.2)], 1.4, L.coat2);
+  if (L.helmet) { // kurtka zapięta pod szyję, pasy odblaskowe
+    poly([at(-0.2, 1), at(0.85, 1), at(1.05, 0.5), at(1, -0.2), at(-0.2, -0.2)], L.coat);
+    for (const v of [0.62, 0.12]) { line([at(-1, v), at(1, v)], 5, '#50503c'); line([at(-1, v), at(1, v)], 3, '#e8f060'); }
+    line([at(0.5, 0.95), at(0.55, -0.15)], 1.5, '#704808');
+  }
   if (L.boss) { line([at(-0.7, 0.95), at(0.95, 0.1)], 6, '#f0ece0'); line([at(-0.75, 0.86), at(0.95, 0.01)], 3, '#d02838'); } // szarfa
 
   const hx = Math.round(neck[0] + Math.sin(p.lean) * 8 + 1), hy = Math.round(neck[1] + 5);
   if (L.weapon === 'gasnica') {
     c.imageSmoothingEnabled = false;
     c.drawImage(headImg, hx - 14, hy - 42);
+    if (L.helmet) drawHelmet(c, hx - 14, hy - 42);
   } else {
     const r = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(hx + x, hy + y, w, h); };
     const s = L.boss ? 3 : 0;
@@ -281,14 +303,15 @@ function drawMonster(c, f, name, pose) {
   if (pose.blobs) for (const [x, y, rad] of [[-12, 0, 8], [0, -3, 9], [12, 2, 8], [-5, 14, 7], [9, 16, 8], [1, 30, 6]]) { ball(x, top + y + 1, rad, '#c4d4e0'); ball(x - 1, top + y - 1, rad - 1, '#fff'); }
 }
 
+const suitShown = () => g.hot > 120 || g.hot % 12 > 5; // pod koniec mruga
 const spriteCache = new Map();
 function sprite(f) {
-  const [name, pose] = poseOf(f), white = f.flash > 3 || (f.kind === 'granatnik' && f.state === 'attack' && f.t % 15 < 5), key = f.kind + f.variant + name + white;
+  const [name, pose] = poseOf(f), white = f.flash > 3 || (f.kind === 'granatnik' && f.state === 'attack' && f.t % 15 < 5), suit = f.kind === 'hero' && suitShown(), key = f.kind + f.variant + name + white + suit;
   if (!spriteCache.has(key)) {
     const cv = canvas(SW, SH);
     const c = cv.getContext('2d', { willReadFrequently: true });
     if (MONSTERS[f.kind]) drawMonster(c, f, name, pose);
-    else drawBody(c, { ...LOOKS[f.kind], ...VARIANTS[f.kind]?.[f.variant] }, pose);
+    else drawBody(c, { ...LOOKS[f.kind], ...VARIANTS[f.kind]?.[f.variant], ...(suit && SUIT) }, pose);
     spriteCache.set(key, harden(cv, white));
   }
   return spriteCache.get(key);

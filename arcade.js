@@ -1,7 +1,7 @@
 // Dwie małe gry: zbijanie podatków (arkanoid) i kolejka do okienka (wąż). Bez DOM.
 function hurtArcade(g, dmg) {
   const p = g.player;
-  p.hp = Math.max(0, p.hp - dmg); p.flash = 10; g.events.push({ type: 'ouch' });
+  p.hp = Math.max(0, p.hp - suitTakes(g, dmg)); p.flash = 10; g.events.push({ type: 'ouch' });
   if (p.hp === 0) { g.state = 'over'; g.events.push({ type: 'over' }); }
 }
 
@@ -20,7 +20,7 @@ function initBricks(g, level = 0) {
     if (ch === 'F') bricks.push({ boss: true, kind: 'fiskus', x: W / 2, y: 100, w: 54, h: 66, hp: 12, maxHp: 12, flash: 0, vx: 1 });
     else if (TAXES[ch]) bricks.push({ kind: ch, x: 10 + (x + 0.5) * BRICK_W, y: 62 + (y + 0.5) * BRICK_H, w: BRICK_W - 2, h: BRICK_H - 2, hp: TAXES[ch][1], flash: 0 });
   }));
-  g.bricks = { level, bricks, balls: [], drops: [], wide: 0, serve: 50, beam: 0 };
+  g.bricks = { level, bricks, balls: [], drops: [], jets: [], wide: 0, serve: 50, beam: 0 };
   g.boss = bricks.find(b => b.boss) || null;
   g.player.x = W / 2;
   if (g.boss) g.events.push({ type: 'boss', kind: 'fiskus' });
@@ -34,7 +34,7 @@ function hitBrick(g, b, n = 1) {
   if (b.hp > 0) { g.events.push({ type: 'bosshit', x: b.x, y: b.y }); return; }
   g.score += b.boss ? 3000 : 50; g.events.push({ type: 'pop', x: b.x, y: b.y });
   if (b.boss) { g.events.push({ type: 'boom', x: b.x, y: b.y + 30 }); finish(g); }
-  else if (Math.random() < 0.16) m.drops.push({ kind: ['kielbasa', 'szeroka', 'druga'][Math.floor(Math.random() * 3)], x: b.x, y: b.y });
+  else if (Math.random() < 0.18) m.drops.push({ kind: ['kielbasa', 'szeroka', 'druga', 'grochowka'][Math.floor(Math.random() * 4)], x: b.x, y: b.y });
 }
 
 function stepBricks(g, inp) {
@@ -54,6 +54,13 @@ function stepBricks(g, inp) {
       for (const b of m.bricks) if (Math.abs(b.x - p.x) < b.w / 2 + 2) hitBrick(g, b, 2);
     }
   }
+  if (g.hot && g.t % 14 === 0) { m.jets.push({ x: p.x, y: PADDLE_Y }); g.events.push({ type: 'pew' }); } // sikawka strzela sama
+  m.jets = m.jets.filter(o => {
+    o.y -= 6;
+    const b = m.bricks.find(b => b.hp > 0 && Math.abs(o.x - b.x) < b.w / 2 + 2 && Math.abs(o.y - b.y) < b.h / 2 + 3);
+    if (b) hitBrick(g, b);
+    return !b && o.y > 56;
+  });
   if (!m.balls.length && --m.serve <= 0) { m.balls.push({ x: p.x, y: PADDLE_Y - 8, vx: Math.random() < 0.5 ? -1.2 : 1.2, vy: -2.6 }); g.events.push({ type: 'jump' }); }
 
   const speed = (2.9 + m.level * 0.35 + Math.min(0.8, g.t / 6000)) * (slow ? 0.5 : 1);
@@ -93,6 +100,7 @@ function stepBricks(g, inp) {
     if (d.kind === 'wezwanie') { hurtArcade(g, 15); return false; }
     g.events.push({ type: 'coin' }); g.score += 100;
     if (d.kind === 'kielbasa') p.hp = Math.min(p.maxHp, p.hp + 25);
+    if (d.kind === 'grochowka') suitUp(g);
     if (d.kind === 'szeroka') m.wide = 900;
     if (d.kind === 'druga') m.balls.push({ x: p.x, y: PADDLE_Y - 8, vx: -1, vy: -2.6 });
     return false;
@@ -105,7 +113,7 @@ function stepBricks(g, inp) {
 const QW = 24, QH = 10, TO_SERVE = 30, MIN_QUEUE = 4;
 const sameCell = (a, b) => a && b && a.x === b.x && a.y === b.y;
 function initQueue(g) {
-  g.queue = { body: [], dir: { x: 1, y: 0 }, turns: [], prev: { x: 0, y: 0 }, wait: 40, grow: 0, served: 0, boxes: [], ticket: null, desk: null, deskT: 0, beam: 0 };
+  g.queue = { body: [], dir: { x: 1, y: 0 }, turns: [], prev: { x: 0, y: 0 }, wait: 40, grow: 0, served: 0, eaten: 0, boxes: [], ticket: null, desk: null, deskT: 0, beam: 0 };
   resetQueue(g); g.queue.ticket = freeCell(g);
 }
 function resetQueue(g) {
@@ -153,10 +161,13 @@ function stepQueue(g, inp) {
   q.wait += Math.max(6, 11 - q.served / 7);
   q.dir = q.turns.shift() || q.dir;
   const next = { x: q.body[0].x + q.dir.x, y: q.body[0].y + q.dir.y };
+  if (g.hot && q.boxes.some(b => sameCell(b, next))) { // topór: przejście przez segregatory
+    q.boxes = q.boxes.filter(b => !sameCell(b, next)); g.score += 30; g.events.push({ type: 'thump' });
+  }
   if (queueBlocked(q, next)) { resetQueue(g); hurtArcade(g, 34); return; }
   q.body.unshift(next);
   if (q.grow) q.grow--; else q.body.pop();
-  if (sameCell(next, q.ticket)) { q.grow++; g.score += 20; q.ticket = freeCell(g); g.events.push({ type: 'coin' }); }
+  if (sameCell(next, q.ticket)) { q.grow++; g.score += 20; if (q.ticket.soup) suitUp(g); q.ticket = { ...freeCell(g), soup: ++q.eaten % 6 === 4 }; g.events.push({ type: 'coin' }); }
   if (sameCell(next, q.desk)) {
     q.served += people; g.score += people * people * 20; q.body.length = 1; q.grow = 1; q.desk = null; q.deskT = 60;
     g.events.push({ type: 'served', n: people });

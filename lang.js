@@ -66,6 +66,8 @@ const EN = {
   'DRZWI OTWARTE!': 'DOOR UNLOCKED!',
   'POZIOM ': 'LEVEL ',
   'MONETY ': 'COINS ',
+  'SUPERSTRAŻAK!': 'SUPER FIREFIGHTER!',
+  'GROCHÓWKA': 'PEA SOUP',
   // przeciwnicy; ZUS to polski zakład ubezpieczeń społecznych
   'WIELKI MARSZAŁEK': 'THE GRAND SPEAKER',
   'KOLUMNA RZĄDOWA': 'STATE MOTORCADE',

@@ -55,6 +55,13 @@ function loopImage(img, offset, y) {
   if (x + img.width < W) ctx.drawImage(img, x + img.width, y);
 }
 
+function drawSoup(x, y, label = true) {
+  const r = (dx, dy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x + dx, y + dy, w, h); };
+  r(-13, -14, 26, 7, '#111'); r(-11, -8, 22, 6, '#111'); r(-7, -3, 14, 3, '#111');
+  r(-12, -13, 24, 5, '#d81c24'); r(-10, -8, 20, 4, '#d81c24'); r(-6, -4, 12, 3, '#a01018'); r(-10, -13, 20, 3, '#88a838'); r(-6, -13, 3, 2, '#e08858'); r(3, -12, 3, 2, '#e08858');
+  for (const i of [-5, 0, 5]) r(i + Math.round(Math.sin(clock / 9 + i)), -20 - (i ? 0 : 2), 2, 5, '#ffffffa0');
+  if (label) text(ctx, 'GROCHÓWKA', x, y - 34, '#ffd840', 8, 'center');
+}
 function drawThing(o) {
   const x = Math.round(o.x), y = Math.round(o.y), r = (dx, dy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x + dx, y + dy, w, h); };
   const disc = (dx, dy, rad, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + dx, y + dy, rad, 0, 7); ctx.fill(); };
@@ -75,6 +82,7 @@ function drawThing(o) {
     disc(0, top, 5, '#c83c3c');
   }
   if (o.kind === 'kielbasa') { r(-13, -14 + bob, 26, 10, '#111'); r(-12, -13 + bob, 24, 8, '#b04428'); r(-10, -12 + bob, 20, 2, '#e88858'); }
+  if (o.kind === 'grochowka') drawSoup(x, y + bob);
   if (o.kind === 'bateria') { r(-8, -20 + bob, 16, 20, '#111'); r(-7, -19 + bob, 14, 18, '#ff3030'); r(-3, -23 + bob, 6, 4, '#ccc'); r(-1, -16 + bob, 3, 6, '#fff'); r(-3, -11 + bob, 3, 6, '#fff'); }
 }
 

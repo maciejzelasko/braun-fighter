@@ -12,6 +12,7 @@ const THINGS = {
   wiatrak: { w: 14, h: 120, dmg: 15 },
   kielbasa: { w: 26, h: 20, heal: 25 },
   bateria: { w: 20, h: 22, charge: 40 },
+  grochowka: { w: 26, h: 20, heal: 25, soup: true },
 };
 const EYE_FLY = { x: 34, y: -26 };
 
@@ -34,7 +35,7 @@ const touches = (a, o) => o.x + o.w / 2 > a.l && o.x - o.w / 2 < a.r && o.y > a.
 function hurtRider(g, dmg) {
   const p = g.player;
   if (p.safe > 0) return;
-  p.hp = Math.max(0, p.hp - dmg); p.safe = 60; p.flash = 6;
+  p.hp = Math.max(0, p.hp - suitTakes(g, dmg)); p.safe = 60; p.flash = 6;
   g.events.push({ type: 'hit', x: p.x, y: p.y + (g.ride.fly ? 60 : -p.z), dir: -1, knock: true, hero: true });
 }
 
@@ -115,7 +116,7 @@ function stepRide(g, inp) {
   p.x = clamp(p.x + inp.x * 2.6, 34, r.fly ? 300 : 230);
   if (r.fly) {
     p.y = clamp(p.y + inp.y * 2.6, 60, 236);
-    if ((inp.hitHeld || inp.foam) && r.gun === 0) { r.gun = 9; r.shots.push({ x: p.x + 46, y: p.y }); g.events.push({ type: 'pew' }); }
+    if ((inp.hitHeld || inp.foam) && r.gun === 0) { r.gun = 9; for (const vy of g.hot ? [-1.2, 0, 1.2] : [0]) r.shots.push({ x: p.x + 46, y: p.y, vy }); g.events.push({ type: 'pew' }); }
   } else {
     if ((inp.jump || inp.y < 0) && p.z === 0) { p.vz = 5.2; g.events.push({ type: 'jump' }); }
     p.z = Math.max(0, p.z + p.vz); p.vz = p.z > 0 ? p.vz - 0.25 : 0;
@@ -138,7 +139,7 @@ function stepRide(g, inp) {
     if (b && !r.struck && b.x - b.w / 2 < p.x + 72) { r.struck = true; hitRideBoss(g, 14 * meleeMul(g)); }
   }
   for (const s of r.shots) {
-    s.x += 7;
+    s.x += 7; s.y += s.vy;
     const o = r.objs.find(o => o.hp && !o.dead && o.kind !== 'kula' && Math.abs(o.x - s.x) < o.w / 2 + 6 && s.y > o.y - o.h - 6 && s.y < o.y + 6);
     if (o) { s.dead = true; hitThing(g, o, 6 * meleeMul(g)); }
     else if (b && s.x > b.x - b.w / 2 && s.y < b.y && s.y > b.y - b.h) { s.dead = true; hitRideBoss(g, meleeMul(g)); }
@@ -159,6 +160,8 @@ function stepRide(g, inp) {
     }
   } else if (--r.next <= 0) (r.fly ? spawnFlight : spawnChase)(g, k);
 
+  if (b ? b.t % 900 === 300 : r.t < RIDE_LEN - 200 && r.t % 1200 === 600) addThing(g, 'grochowka', W + 30, r.fly ? 140 : GROUND - 20, -3);
+
   for (const o of r.objs) {
     o.t++; o.x += o.vx; o.y += o.vy;
     if (o.wave) o.y = o.wave + Math.sin(o.x / 38) * 30;
@@ -169,6 +172,9 @@ function stepRide(g, inp) {
       o.dead = true;
       if (o.heal) p.hp = Math.min(p.maxHp, p.hp + o.heal); else g.energy = Math.min(100, g.energy + o.charge);
       g.events.push({ type: 'eat', x: p.x, y: p.y + (r.fly ? 60 : 0) });
+      if (o.soup) suitUp(g);
+    } else if (g.hot) { // strażak taranuje przeszkody
+      o.dead = true; g.score += o.score || 20; g.events.push({ type: 'pop', x: o.x, y: o.y - Math.min(o.h, 60) / 2 });
     } else { if (o.hp) o.dead = true; hurtRider(g, o.dmg); }
   }
   r.objs = r.objs.filter(o => !o.dead && o.x > -60 && o.x < W + 160 && o.y > -20 && o.y < H + 30);

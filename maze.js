@@ -1,5 +1,5 @@
 // Gabinety 3D: widok z oczu, labirynt na siatce. Jednostka = jedno pole. Bez DOM.
-// # segregatory, W okienko, P plakat, X drzwi na pieczątki; S start, s pieczątka, h kiełbasa, b bateria
+// # segregatory, W okienko, P plakat, X drzwi na pieczątki; S start, s pieczątka, h kiełbasa, b bateria, g grochówka
 // e eurokrata, k KSeF, t ETS, c komisarz, z szef ZUS
 const MAZE = [
   '######W#####P#######W#',
@@ -10,7 +10,7 @@ const MAZE = [
   '###.###...#..#####.###',
   '#.....#####..#...#...#',
   '#..e..W...#..#.t.....#',
-  '#.....#.s.#..#...#...#',
+  '#.....#.s.#g.#...#...#',
   '#.h...#...#..W...###.#',
   '###.###.c.#..#.h.#...#',
   '#.................e..#',
@@ -22,7 +22,7 @@ const MAZE = [
   '#.e..........#..k....#',
   '#.....#.......b......#',
   '#######X##############',
-  '#....................#',
+  '#.............g......#',
   '#..........z.........#',
   '#.h................b.#',
   '#....................#',
@@ -37,7 +37,7 @@ function initMaze(g) {
     const at = { mx: x + 0.5, my: y + 0.5 };
     if (ch === 'S') Object.assign(m, { x: at.mx, y: at.my });
     else if (MAZE_FOES[ch]) m.foes.push(Object.assign(fighter(MAZE_FOES[ch], 0, 0), at, { awake: false }));
-    else if ('shb'.includes(ch)) m.picks.push({ kind: ch, ...at });
+    else if ('shbg'.includes(ch)) m.picks.push({ kind: ch, ...at });
     else return;
     row[x] = '.';
   }));
@@ -79,7 +79,7 @@ function inView(m, o) {
 function hurtMaze(g, dmg, f) {
   const p = g.player;
   if (p.safe > 0 || p.hp <= 0) return;
-  p.hp = Math.max(0, p.hp - dmg); p.safe = 30; p.flash = 12;
+  p.hp = Math.max(0, p.hp - suitTakes(g, dmg)); p.safe = 30; p.flash = 12;
   g.events.push({ type: 'ouch' });
   if (f?.kind === 'zus') { g.energy = Math.max(0, g.energy - 15); g.events.push({ type: 'tax', text: 'SKŁADKA POBRANA!', x: W / 2, y: 220 }); }
 }
@@ -138,7 +138,7 @@ function stepMaze(g, inp) {
     m.swing = 24; g.events.push({ type: 'whoosh' });
   }
   if (m.swing === 14) {
-    for (const f of m.foes) { const o = inView(m, f); if (o.d > 0 && o.d < 1.7 && Math.abs(o.s) < 0.7) hitMazeFoe(g, f, 18); }
+    for (const f of m.foes) { const o = inView(m, f); if (o.d > 0 && o.d < 1.7 && Math.abs(o.s) < 0.7) hitMazeFoe(g, f, 18 * meleeMul(g)); }
     m.shots = m.shots.filter(b => { const o = inView(m, b); return !(o.d > 0 && o.d < 1.8 && Math.abs(o.s) < 0.8); });
   }
   if (inp.laser && !m.beam) {
@@ -155,7 +155,7 @@ function stepMaze(g, inp) {
     if (g.t % 6 === 0) for (const f of m.foes) {
       const o = inView(m, f);
       if (f.hp <= 0 || o.d < 0 || o.d > 4 || Math.abs(o.s) > 0.3 + o.d * 0.2 || !sees(m, f)) continue;
-      if (f.hp > 1) f.hp--;
+      f.hp = Math.max(Math.min(f.hp, 1), f.hp - (g.hot ? 4 : 1));
       f.awake = true; setState(f, 'foamed');
     }
   } else g.foam = Math.min(100, g.foam + 0.15);
@@ -169,6 +169,7 @@ function stepMaze(g, inp) {
   m.picks = m.picks.filter(o => {
     if (Math.hypot(o.mx - m.x, o.my - m.y) > 0.55) return true;
     if (o.kind === 'h') { p.hp = Math.min(p.maxHp, p.hp + 40); g.events.push({ type: 'eat', x: W / 2, y: 250 }); }
+    if (o.kind === 'g') suitUp(g);
     if (o.kind === 'b') { g.energy = 100; g.events.push({ type: 'coin' }); }
     if (o.kind === 's') {
       m.stamps++; g.score += 300; g.events.push({ type: 'stamp', n: m.stamps });
