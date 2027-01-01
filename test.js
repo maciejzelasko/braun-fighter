@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 // Pliki gry to zwykłe skrypty przeglądarki ze wspólnym zakresem, więc sklejam je tak samo.
 const src = ['logic.js', 'ride.js', 'plat.js', 'zamek.js', 'kontra.js', 'maze.js', 'arcade.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
-const { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, W, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate, damage, CASTLE, MOCE, roomOf, roomAt, enterRoom, loadCastle, snapshot, doorOpen, useDoor, able, WALKERS, brain, hurtHero } = new Function(`${src}; return { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, W, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate, damage, CASTLE, MOCE, roomOf, roomAt, enterRoom, loadCastle, snapshot, doorOpen, useDoor, able, WALKERS, brain, hurtHero };`)();
+const { newGame, addFoe, hitFoe, guards, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, W, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate, damage, CASTLE, MOCE, roomOf, roomAt, enterRoom, loadCastle, snapshot, doorOpen, useDoor, able, WALKERS, brain, hurtHero } = new Function(`${src}; return { newGame, addFoe, hitFoe, guards, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, W, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate, damage, CASTLE, MOCE, roomOf, roomAt, enterRoom, loadCastle, snapshot, doorOpen, useDoor, able, WALKERS, brain, hurtHero };`)();
 const NONE = { x: 0, y: 0, hit: false, laser: false, jump: false, foam: false };
 const run = (g, n, inp = NONE) => { while (n--) update(g, inp); };
 const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes; return g; };
@@ -382,7 +382,18 @@ for (const coins of [0, 2]) { const g = newGame(7, [], 0, 14), pl = g.plat; pl.t
   k.foes = []; k.next = 1e9; const [braun, korwin] = k.duo; run(g, 100); korwin.safe = 0; hurtHero(g, korwin, 999, 1); assert(g.player === braun && korwin.out > 0 && g.state === 'play');
   run(g, 901); assert(!korwin.out && korwin.hp > 0, 'wraca'); korwin.safe = braun.safe = 0; hurtHero(g, korwin, 999, 1); hurtHero(g, braun, 999, 1); assert.equal(g.state, 'over');
 }
-{ const g = newGame(23), k = g.kontra; k.pick = false; k.foes = []; g.cam = k.width - W; g.player.x = k.width - 200; run(g, 2); const core = k.foes.find(o => o.kind === 'pieczec'); assert(k.arena && core.shut); k.foes = [core]; run(g, 55); assert(!core.shut); core.hp = 0; core.dead = true; run(g, 2); assert(g.cleared > 0); }
+{ const g = newGame(23), k = g.kontra; k.pick = false; k.foes = []; k.spots = []; g.cam = k.width - W; g.player.x = k.width - 200; run(g, 2); const core = k.foes.find(o => o.kind === 'pieczec'); assert(k.arena && core.shut); k.foes = [core]; run(g, 55); assert(!core.shut); core.hp = 0; core.dead = true; run(g, 2); assert(g.cleared > 0); }
+// Kontra, role wrogów: tarcza puszcza tylko kule w plecy, na kruczka trzeba się położyć, bezpiecznik otwiera bramę, zasadzka trzyma ekran, kruchy kafel wraca.
+{
+  const field = (level = 0) => { const g = newGame(23, [], 0, level, level + 1), k = g.kontra; k.pick = false; k.foes = []; k.next = 1e9; k.duo[1].out = 1e9; g.player.safe = 1e9; run(g, 5); return g; };
+  const shot = (g, x, y, vx) => g.kontra.shots.push({ own: true, arm: 'zwykla', x, y, vx, vy: 0, dmg: 10, t: 0, hit: [] });
+  { const g = field(), k = g.kontra; addFoe(k, 'z', 300, 216, { awake: true }); const o = k.foes[0]; shot(g, 270, 190, 6); run(g, 8); assert.equal(o.hp, 20); shot(g, 340, 190, -6); run(g, 8); assert.equal(o.hp, 10); g.player.x = o.x - 20; run(g, 3, { ...NONE, x: 1 }); assert(g.player.x < o.x - 15, 'tarcza nie przepuszcza'); }
+  for (const y of [0, 1]) { const g = field(), k = g.kontra; addFoe(k, 'u', 230, 216, { awake: true }); run(g, 30, { ...NONE, y, hitHeld: true }); assert.equal(k.foes.length, y ? 0 : 1); }
+  { const g = field(1), k = g.kontra, wall = k.tiles[3].map((c, x) => c === '#' && k.tiles[0][x] === '#' ? x : 0).filter(Boolean)[0]; addFoe(k, 'y', (wall - 3) * TILE, 60); hitFoe(g, k.foes[0], 99); assert(k.tiles.slice(0, 9).every(r => r[wall] === ' ') && k.tiles[9][wall] === '#'); }
+  { const g = field(), k = g.kontra; g.cam = k.spots[0]; g.player.x = g.cam + 200; run(g, 60); assert(k.lock && k.foes.length === 2); for (let i = 0; i < 300 && k.lock; i++) { for (const o of k.foes) if (o.trap !== undefined) o.dead = true; const at = g.cam; run(g, 1, { ...NONE, x: 1 }); if (k.lock) assert.equal(g.cam, at); } assert(!k.lock); }
+  { const g = field(2), k = g.kontra, x = k.tiles[9].indexOf('c'); k.crumble[x + ',9'] = 2; run(g, 3); assert.equal(k.tiles[9][x], ' '); run(g, 200); assert.equal(k.tiles[9][x], 'c'); }
+  for (let l = 0; l < 4; l++) assert.equal(newGame(23, [], 0, l).kontra.spots.length, newGame(23, [], 0, l).kontra.traps.length);
+}
 // Korwin wpada raz na etap, gdy brakuje życia, bije najbliższego i odchodzi; w swojej misji nie pomaga sam sobie.
 { const f = Object.assign(fighter('sledczy', 200, 222), { cd: 1e9, hp: 500 }), g = arena(f); g.player.safe = 1e9; run(g, 5); assert(!g.ally); g.player.hp = 30; run(g, 400); assert(g.ally && f.hp < 500); f.hp = 500; run(g, 900); assert(!g.ally && g.helped); g.stage = 18; g.helped = false; run(g, 5); assert(!g.ally); }
 
@@ -630,7 +641,11 @@ function kontraBot(g) {
   const k = g.kontra, p = g.player;
   if (k.pick) return { ...NONE, hit: true };
   const wait = k.foes.some(o => 'st'.includes(o.type) && o.x > p.x && o.x - p.x < 190 && o.t < (o.seen ??= o.t) + 400);
-  return { ...NONE, laser: g.energy >= 100 && (k.arena || k.shots.filter(s => !s.own && Math.hypot(s.x - p.x, s.y - p.y) < 130).length > 2), ...brain(g, p, k.arena ? g.cam + 130 + Math.sin(k.t / 60) * 50 : wait ? p.x : p.x + 100) };
+  const near = (t, d) => k.foes.find(o => o.type === t && o.awake && Math.abs(o.x - p.x) < d), fuse = near('y', 300), wall = k.foes.filter(o => o.type === 'z' && o.awake && Math.abs(o.x - p.x) < 200).sort((a, b) => (b.flank ? 1 : 0) - (a.flank ? 1 : 0) || Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+  if (!wall || (wall.flank && (p.x - wall.x) * wall.flank > 80)) { if (wall) wall.flank = 0; } else if ((!wall.flank || p.ground) && guards(wall, p.x, p.arm)) wall.flank = -wall.face; // raz wybrana strona obejścia
+  if (wall && p.ground && wall.y - p.y > 40 && Math.abs(wall.x - p.x) > 30 && Math.abs(wall.x - p.x) < 120) return { ...NONE, y: 1, jump: true }; // zeskakuje z platformy do tarczy
+  const goal = k.arena ? g.cam + 130 + Math.sin(k.t / 60) * 50 : wall?.flank ? wall.x + wall.flank * 100 : fuse ? fuse.x : k.lock ? g.cam + W / 2 : wait ? p.x : p.x + 100;
+  return { ...NONE, laser: g.energy >= 100 && (k.arena || k.lock || k.shots.filter(s => !s.own && Math.hypot(s.x - p.x, s.y - p.y) < 130).length > 2), ...brain(g, p, goal) };
 }
 const BOTS = { kontra: kontraBot, zamek: castleBot, cegly: brickBot, kolejka: queueBot, walka: brawlBot, poscig: chaseBot, lot: flightBot, platforma: platBot, labirynt: mazeBot };
 const picks = [2, 0, 2, 0, 2, 0, 2];

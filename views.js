@@ -419,6 +419,14 @@ function drawKontra() {
     for (const [dx, dy, rad] of [[-22, 84, 24], [20, 80, 26], [0, 64, 28]]) { disc(x + dx, dy, rad, '#123018'); disc(x + dx - 3, dy - 4, rad - 5, i % 2 ? '#24602c' : '#2c6c38'); } text(ctx, '§', x, 62, '#8cc870', 16, 'center');
   }
   drawTiles(k, cam, soil, dark);
+  for (let cx = Math.floor(cam / TILE); cx <= (cam + W) / TILE; cx++) if (k.tiles[0][cx] === '#') { // brama na bezpiecznik
+    const x = cx * TILE - cam; r(x - 2, 0, 28, 216, '#111'); r(x, 0, 24, 216, '#4c5058'); for (let y = 4; y < 210; y += 24) { r(x + 3, y, 18, 18, '#f2c230'); for (let i = 0; i < 3; i++) r(x + 4 + i * 6, y + 2 + i * 4, 5, 5, '#1c1a20'); }
+  }
+  for (const j of k.jets) { const x = j.x - cam, c = jetPhase(k, j); if (x < -40 || x > W + 40) continue; // gejzer
+    r(x - 14, j.y - 3, 28, 6, '#111'); for (let i = -12; i < 12; i += 6) r(x + i, j.y - 2, 4, 4, c > 94 && clock % 6 < 3 ? '#ff6040' : '#8c9098');
+    if (c > 94 && c < 125) { r(x - 4 + c % 5, j.y - 12 - (c - 94) / 2, 7, 7, '#e8f0d8a0'); text(ctx, '!', x, j.y - 40, '#ff6040', 14, 'center'); }
+    if (c >= 125) { const h = Math.min(96, (c - 124) * 16); r(x - 13, j.y - h, 26, h, '#58b04cc0'); r(x - 8, j.y - h, 16, h, '#b0e890d0'); r(x - 3, j.y - h, 6, h, '#fff'); for (let i = 0; i < 4; i++) disc(x - 15 + i * 10, j.y - h + Math.sin(clock / 2 + i) * 4, 8, '#c8f0a8'); }
+  }
   if (k.boss === 'mur' && k.arena) { const x = k.end - 84 - cam; r(x, 0, 90, 216, '#111'); r(x + 3, 0, 84, 216, '#6c7078'); for (let y = 4; y < 216; y += 18) for (let i = 0; i < 4; i++) r(x + 5 + i * 21 - (y / 18 | 0) % 2 * 8, y, 19, 15, '#8c9098'); sign(ctx, 'MUR REGULACJI', x + 46, 34, '#24489c', '#ffd830', 8); }
   if (k.boss === 'hydra' && k.arena) for (const o of k.foes) if (o.part) for (let i = 0; i < 9; i++) { const t = i / 9, x = k.end - 14 - cam + (o.x + 14 - k.end) * t, y = 200 + (o.y - 14 - 200) * t + Math.sin(t * 6 + clock / 14 + o.n) * 6; disc(x, y, 12 - i * 0.4, '#10240c'); disc(x, y, 10 - i * 0.4, i % 2 ? '#3c8c34' : '#58b04c'); }
   for (const o of k.drops) { const x = o.x - cam, y = o.y;
@@ -437,11 +445,14 @@ function drawKontra() {
     if (h === g.player) text(ctx, '▼', x, h.y - (h.h < 30 ? 36 : 72), '#ffd840', 8, 'center');
   }
   for (const s of k.shots) { const x = s.x - cam, y = s.y;
+    if (s.mark !== undefined) { const m = s.mark - cam; if (clock % 10 < 6) { r(m - 12, 213, 24, 3, '#ff4030'); r(m - 1, 204, 3, 9, '#ff4030'); } r(x - 9, y - 7, 18, 13, '#111'); r(x - 8, y - 6, 16, 11, '#f4f0e0'); r(x - 8, y - 6, 16, 2, '#c02030'); r(x - 2, y - 2, 5, 5, '#c02030'); continue; } // wezwanie z moździerza i miejsce upadku
     if (!s.own) { if (s.look) drawThing({ kind: s.look, x, y: y + 8 }); else { disc(x, y, 6, '#2c0c48'); disc(x, y, 4, '#c060ff'); disc(x - 1, y - 1, 1.5, '#fff'); } continue; }
     if (s.arm === 'laser') { for (const [w, col] of [[6, '#ff282870'], [3, '#fff4e0']]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x - s.vx * 2.4, y - s.vy * 2.4); ctx.lineTo(x, y); ctx.stroke(); } continue; }
     if (s.variant && s.t < 14) disc(x - s.vx * 1.6, y - s.vy * 1.6, 5 - s.t / 4, '#c8c8c8a0'); // dym prochowy
     const rad = s.arm === 'fala' ? 9 : s.arm === 'seria' ? 3 : 4; disc(x, y, rad + 1.5, '#111'); disc(x, y, rad, s.arm === 'fala' ? '#a8e0ff' : s.variant ? '#8c929c' : '#f02c30'); disc(x - 1, y - 1, rad * 0.4, '#fff');
   }
+  if (k.tip) { r(W / 2 - 150, 62, 300, 15, '#000000b0'); text(ctx, k.tip.text, W / 2, 65, '#ffd840', 8, 'center'); }
+  if (k.lock && clock % 40 < 26) { r(0, 84, 4, 132, '#ff4030'); r(W - 4, 84, 4, 132, '#ff4030'); }
 }
 // Broń w Kontrze: gaśnica Brauna albo garłacz Korwina, obrócone w stronę celowania.
 function drawGun(h, x) {
@@ -466,6 +477,13 @@ function drawKontraFoe(o, x, y, r, disc) {
     const big = o.kind === 'armata' ? 1.5 : 1, a = Math.atan2(g.player.y - 25 - o.y + o.h / 2, g.player.x - o.x), cy = y - o.h / 2; if (big === 1) r(x - 13, y - 8, 26, 8, '#111');
     for (const [w, col] of [[9 * big, '#111'], [6 * big, hot ? '#fff' : '#8c9cac']]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x + Math.cos(a) * 19 * big, cy + Math.sin(a) * 19 * big); ctx.stroke(); }
     disc(x, cy, 11 * big, '#111'); disc(x, cy, 9 * big, hot ? '#fff' : '#24489c'); text(ctx, '§', x, cy - 9, '#ffd830', 12, 'center');
+  } else if (o.type === 'z') { // wróg z tarczą po stronie, w którą patrzy
+    drawCritter(o, x, y); const sx = x + o.face * 13; r(sx - 5, y - 48, 10, 46, '#111'); r(sx - 4, y - 47, 8, 44, hot ? '#fff' : '#24489c'); r(sx + (o.face > 0 ? 1 : -4), y - 47, 3, 44, '#7ca0e0'); r(sx - 4, y - 30, 8, 8, '#ffd830');
+  } else if (o.type === 'u') { // kruczek: mały haczyk z drobnego druku
+    const b = Math.abs(o.vx) > 0.5 ? clock % 12 < 6 ? 1 : 0 : 0; r(x - 12, y - 11 - b, 24, 11, '#111'); r(x - 11, y - 10 - b, 22, 9, hot ? '#fff' : '#f4f0e0'); for (let i = 0; i < 3; i++) r(x - 9, y - 8 + i * 3 - b, 12, 1, '#55555e');
+    ctx.strokeStyle = '#111'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x + 4, y - 14 - b, 5, Math.PI, Math.PI * 2.6); ctx.stroke(); ctx.strokeStyle = '#d0d4dc'; ctx.lineWidth = 2; ctx.stroke(); if (clock % 20 < 10) r(x - 11, y - 14 - b, 4, 4, '#ff3020');
+  } else if (o.type === 'v') { // moździerz wezwań
+    r(x - 16, y - 8, 32, 8, '#111'); r(x - 14, y - 6, 28, 4, '#5c6470'); ctx.save(); ctx.translate(x, y - 8); ctx.rotate(-0.45); ctx.fillStyle = '#111'; ctx.fillRect(-9, -22, 18, 24); ctx.fillStyle = hot ? '#fff' : '#3c7c4c'; ctx.fillRect(-7, -20, 14, 20); ctx.fillStyle = '#f2c230'; ctx.fillRect(-7, -20, 14, 4); ctx.restore();
   } else if (o.kind === 'pieczec') {
     disc(x, y - 26, 28, '#111'); disc(x, y - 26, 25, hot ? '#fff' : o.shut ? '#5c5c64' : '#c02030'); disc(x, y - 26, 17, '#111'); disc(x, y - 26, 15, o.shut ? '#84848c' : clock % 20 < 10 ? '#ff6050' : '#e83038'); text(ctx, 'UE', x, y - 35, '#ffd830', 14, 'center');
   } else if (o.kind === 'glowa') {
