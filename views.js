@@ -70,8 +70,8 @@ function drawPlat() {
   }
   if (pl.rule === 'mrok' && !pl.light) drawDark(pl, p, cam);
   if (pl.rule === 'lod') for (let i = 0; i < 40; i++) r(((i * 67 - cam * 0.6 + Math.sin((clock + i * 30) / 40) * 14) % W + W) % W, (i * 41 + clock * (0.5 + i % 3 * 0.3)) % H, 2, 2, '#ffffffb0');
-  const key = pl.things.filter(o => o.kind === 'odpust' && o.x < (nextGate(pl) ?? 0) * TILE).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
-  if (key && (key.x < cam || key.x > cam + W)) text(ctx, key.x < cam ? '< ODPUST' : 'ODPUST >', key.x < cam ? 8 : W - 8, 120, clock % 40 < 28 ? '#ffe8a0' : '#a87c10', 11, key.x < cam ? 'left' : 'right');
+  const key = pl.things.filter(o => o.kind === 'teza' && o.x < (nextGate(pl) ?? 0) * TILE).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+  if (key && (key.x < cam || key.x > cam + W)) text(ctx, key.x < cam ? '< TEZA' : 'TEZA >', key.x < cam ? 8 : W - 8, 120, clock % 40 < 28 ? '#ffe8a0' : '#a87c10', 11, key.x < cam ? 'left' : 'right');
   if (pl.beam > 2) {
     const x = Math.round(p.x - cam) + p.face * 5, y = Math.round(p.y) - 51, end = p.face > 0 ? W : 0, k = clock % 4 < 2 ? 2 : 0;
     for (const [h, col] of [[8 + k, '#ff101050'], [4, '#ff2828'], [2, '#fff4e0']]) r(Math.min(x, end), y - h / 2, Math.abs(end - x), h, col);
@@ -110,7 +110,7 @@ function drawCritter(o, x, y) {
   } else if (o.kind === 'drzwi') drawSmall(look('drzwi'), x, y, 1, 0.62);
   else if (o.kind === 'bezpiecznik') { r(-13, -32, 26, 32, '#111'); r(-12, -31, 24, 30, '#a8b0b8'); r(-9, -28, 18, 14, '#26303c'); r(-2, -27, 4, 6, '#ffe040'); r(-4, -22, 4, 6, '#ffe040'); r(-6, -10, 12, 6, clock % 30 < 15 ? '#ff4030' : '#601810'); }
   else if (o.kind === 'sopel') { const k = o.fall && o.fall < 20 ? clock % 4 - 1 : 0; if (!o.fall || o.fall < 20) r(-12, -27, 24, 5, '#d8f4fc'); for (let i = 0; i < 6; i++) r(-6 + i + k, -24 + i * 4, 12 - i * 2, 4, i % 2 ? '#8cd0ec' : '#c8f0fc'); r(-3 + k, -22, 2, 12, '#fff'); }
-  else if (o.kind === 'odpust') { const b = Math.round(Math.sin(clock / 12) * 2); r(-10, -23 + b, 20, 20, '#3c2810'); r(-9, -22 + b, 18, 18, '#f4e4b0'); for (let i = 0; i < 3; i++) r(-6, -19 + b + i * 4, 12, 1, '#806030'); r(1, -10 + b, 7, 7, '#c02030'); }
+  else if (o.kind === 'teza') { const b = Math.round(Math.sin(clock / 12) * 2); r(-10, -23 + b, 20, 20, '#3c2810'); r(-9, -22 + b, 18, 18, '#f4e4b0'); for (let i = 0; i < 3; i++) r(-6, -19 + b + i * 4, 12, 1, '#806030'); r(-2, -24 + b, 4, 4, '#8c8894'); }
   else if (o.kind === 'moneta') { const w = Math.max(2, Math.round(Math.abs(Math.cos(clock / 12)) * 12)); r(-w / 2 - 1, -17, w + 2, 15, '#604008'); r(-w / 2, -16, w, 13, '#f2c230'); if (w > 7) r(-1, -13, 2, 7, '#a87c10'); }
   else if (o.kind === 'sprezyna') { const h = o.squash > 0 ? (o.squash--, 20) : 12; r(-12, -h - 3, 24, 5, '#111'); r(-11, -h - 2, 22, 3, '#d02838'); for (let i = 0; i < 3; i++) r(-8, -h + 3 + i * (h / 4), 16, 2, i % 2 ? '#888' : '#ccc'); r(-11, -3, 22, 3, '#444'); }
   else if (o.kind === 'meta') { const top = -o.h - 24; r(-2, top, 4, -top, '#111'); r(-1, top, 2, -top, '#e8e8f0'); const f = Math.round(Math.sin(clock / 12) * 2); r(2, top + 2, 36, 12, '#fff'); r(2, top + 14, 36 + f, 12, '#d02838'); r(-4, top - 5, 8, 7, '#f2c230'); }
@@ -309,6 +309,13 @@ function wrapText(s, max) {
   const lines = [''];
   for (const w of s.split(' ')) { if ((lines.at(-1) + w).length > max && lines.at(-1)) lines.push(''); lines[lines.length - 1] += (lines.at(-1) ? ' ' : '') + w; }
   return lines;
+}
+function drawNote() {
+  ctx.fillStyle = '#17131c'; ctx.fillRect(0, 0, W, H); ctx.drawImage(near, 500, 0, W, H, 0, 0, W, H); shade(0.86);
+  text(ctx, 'ZASTRZEŻENIE', W / 2, 34, '#ffd840', 24, 'center');
+  ['W TEJ GRZE NIKT NIE GINIE.', 'BRAUN NIE ZABIJA LUDZI, TYLKO GASI SZKODLIWE', 'IDEOLOGIE, ZŁE USTAWY I URZĘDOWE ABSURDY.'].forEach((s, i) => text(ctx, s, W / 2, 84 + i * 20, '#fff', i ? 10 : 14, 'center'));
+  ['POSTACIE SĄ KARYKATURAMI IDEI, KTÓRE GŁOSIŁY.', 'POKONANA IDEA ZNIKA Z PLANSZY, CZŁOWIEK IDZIE DO DOMU.', 'TO SATYRA, A NIE ZACHĘTA DO PRZEMOCY.'].forEach((s, i) => text(ctx, s, W / 2, 156 + i * 16, '#c8c0d0', 8, 'center'));
+  text(ctx, 'DOWOLNY KLAWISZ LUB KLIK', W / 2, 230, clock % 60 < 40 ? '#ffd840' : '#a89858', 11, 'center');
 }
 function drawTitle() {
   ctx.fillStyle = '#17131c'; ctx.fillRect(0, 0, W, H);

@@ -19,15 +19,13 @@ const LOOKS = {
   poborca: { leg: 25, torso: 36, arm: 17, wide: 21, limb: 10, coat: '#3c3c34', coat2: '#64645a', pants: '#26261f', pants2: '#44443a', shoe: '#14121a', skin: '#d8946c', tie: '#3ca050', hat: '#26261f', weapon: 'skarbonka' },
   czerwony: { leg: 25, torso: 35, arm: 17, wide: 20, limb: 9, coat: '#8c8058', coat2: '#b4a87c', pants: '#3c4060', pants2: '#5c6084', shoe: '#14121a', skin: '#dca07c', tie: '#c81c24', cap: '#8c8058', star: true, weapon: 'szabla' },
   federalista: { leg: 24, torso: 35, arm: 16, wide: 21, limb: 10, coat: '#2c64b8', coat2: '#6c9ce8', pants: '#e8e4d8', pants2: '#fff', shoe: '#14121a', skin: '#e2a880', tie: '#ffd830', hair: '#a05c28', weapon: 'tarcza' },
-  odpustnik: { leg: 24, torso: 35, arm: 16, wide: 23, limb: 10, coat: '#74502c', coat2: '#a07848', pants: '#54381c', pants2: '#74502c', shoe: '#2c1c10', skin: '#e0a07c', tie: '#e8d8a8', hair: '#54341c', robe: true, weapon: 'skrzynka' },
+  obrazoburca: { leg: 24, torso: 35, arm: 16, wide: 23, limb: 10, coat: '#3c4450', coat2: '#687484', pants: '#2c2c34', pants2: '#4c4c58', shoe: '#1c1814', skin: '#e0a07c', tie: '#eceaf2', hair: '#54341c', weapon: 'mlotek' },
   tlumacz: { leg: 24, torso: 34, arm: 16, wide: 18, limb: 9, coat: '#30908c', coat2: '#68c8c0', pants: '#34343c', pants2: '#54545e', shoe: '#14121a', skin: '#e2a880', tie: '#fff', hair: '#281c18', phones: true, weapon: 'megafon' },
   kontroler: { leg: 24, torso: 35, arm: 17, wide: 21, limb: 10, coat: '#c8d820', coat2: '#f4fc80', pants: '#2c3c54', pants2: '#4c6080', shoe: '#14121a', skin: '#e0a07c', tie: '#c0c8cc', hat: '#2c3c54', mask: true, weapon: 'lizak' },
   lobbysta: { leg: 25, torso: 36, arm: 17, wide: 24, limb: 10, coat: '#e8e4dc', coat2: '#fff', pants: '#c8c4bc', pants2: '#e8e4dc', shoe: '#5c3018', skin: '#d88c5c', tie: '#a040c0', hair: '#26201c', shades: true, weapon: 'walizka' },
   sankiulota: { leg: 25, torso: 35, arm: 17, wide: 21, limb: 10, coat: '#704c34', coat2: '#a07858', pants: '#d8d4c8', pants2: '#5878c8', shoe: '#3c2414', skin: '#d8946c', tie: '#d02030', hair: '#3c2418', cap: '#d02030', weapon: 'pika' },
   pamflecista: { leg: 24, torso: 34, arm: 16, wide: 18, limb: 9, coat: '#2c6c4c', coat2: '#5ca07c', pants: '#c8b890', pants2: '#e4d8b4', shoe: '#14121a', skin: '#e6b08c', tie: '#fff', hair: '#8c4820', tall: true, weapon: 'ulotki' },
   kolchoz: { leg: 24, torso: 35, arm: 17, wide: 21, limb: 10, coat: '#3c5ca8', coat2: '#7c9cdc', pants: '#54493c', pants2: '#74664f', shoe: '#241c14', skin: '#d8906c', tie: '#f4c820', hat: '#1c3490', weapon: 'widly' },
-  podkanclerzy: { leg: 25, torso: 38, arm: 18, wide: 26, limb: 11, coat: '#4c2458', coat2: '#8c58a0', pants: '#2c1834', pants2: '#48305c', shoe: '#14121a', skin: '#e0a880', tie: '#f0ece0', robe: true, wig: true, boss: true, sash: false, weapon: 'ksiega' },
-  jakobin: { leg: 25, torso: 36, arm: 18, wide: 23, limb: 10, coat: '#24408c', coat2: '#5878c8', pants: '#d8d0c0', pants2: '#f4f0e4', shoe: '#14121a', skin: '#dca07c', tie: '#d02030', hair: '#4c2c18', cap: '#d02030', boss: true, sash: false, weapon: 'choragiewka', flag: ['#f4f4f4', '#d02030'] },
   kollataj: { leg: 27, torso: 42, arm: 20, wide: 32, limb: 13, coat: '#4c2458', coat2: '#a070b4', pants: '#1c1c2c', pants2: '#38384c', shoe: '#14121a', skin: '#e0a880', tie: '#f2c230', wig: true, cap: '#d02030', boss: true, weapon: 'ksiega' },
   marszalek: { leg: 27, torso: 43, arm: 20, wide: 31, limb: 13, coat: '#5e1c34', coat2: '#a03c5c', pants: '#2a2a2e', pants2: '#48484e', shoe: '#14121a', skin: '#dc9468', tie: '#f2c230', wig: true, boss: true, weapon: 'laska' },
 };
@@ -213,8 +211,6 @@ function drawBody(c, L, p) {
       r(-5, 3, 10, 3, '#c89c30'); line([[0, 5], [3, 20], [9, 34]], 4, '#a8b0bc'); line([[1, 6], [4, 20], [9, 32]], 1.5, '#fff');
     } else if (L.weapon === 'tarcza') {
       c.rotate(p.wpn); r(-4, -24, 14, 46, '#111'); r(-3, -23, 12, 44, '#24489c'); r(-3, -23, 3, 44, '#6c9ce8'); for (const y of [-16, -4, 8]) r(3, y, 4, 4, '#ffd830');
-    } else if (L.weapon === 'skrzynka') {
-      r(-11, 0, 22, 17, '#54341c'); r(-11, 0, 22, 4, '#8c5c30'); r(-5, 1, 10, 2, '#111'); r(-7, -9, 9, 10, '#f4e4b0'); r(1, -12, 8, 12, '#f4ecd0'); r(3, -5, 4, 4, '#c02030');
     } else if (L.weapon === 'lizak') {
       line([[0, -4], [0, 18]], 4, '#e8e8f0'); c.fillStyle = '#d82838'; c.beginPath(); c.arc(0, 27, 12, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 27, 9, 0, 7); c.fill(); r(-7, 25, 14, 4, '#d82838');
     } else if (L.weapon === 'walizka') {
@@ -274,6 +270,20 @@ function canvas(w, h) { const cv = document.createElement('canvas'); cv.width = 
 
 // Potwory z afer i ustaw: rysowane wokół (0,0) między stopami, przodem w prawo.
 const MONSTERS = {
+  geremek(c, r, ball, hit) { // poglądy jako chodzący segregator z tezami, bez podobizny
+    r(-18, -10, 13, 10, '#1c1a20'); r(6, -10, 13, 10, '#1c1a20');
+    r(-26, -84, 52, 76, '#080808'); r(-24, -82, 48, 72, '#2848a0'); r(-24, -82, 8, 72, '#1c3070'); r(18, -80, 5, 68, '#f4f0e0');
+    r(-12, -40, 26, 20, '#f4f0e0'); for (let i = 0; i < 4; i++) r(-9, -36 + i * 4, 20 - i * 3, 1, '#606070');
+    r(-11, -68, 11, 10, '#fff'); r(4, -68, 11, 10, '#fff'); r(-5, -65, 4, 5, '#111'); r(10, -65, 4, 5, '#111'); r(-12, -72, 13, 3, '#f2c230'); r(3, -72, 13, 3, '#f2c230');
+    r(-4, -52, 15, hit ? 8 : 4, '#14121a'); r(hit ? 24 : 20, -50, 16, 7, '#2848a0'); r(hit ? 38 : 34, -58, 14, 18, '#f4f0e0'); r(hit ? 41 : 37, -54, 8, 1, '#606070'); r(hit ? 41 : 37, -50, 8, 1, '#606070');
+  },
+  zycinski(c, r, ball, hit) { // poglądy jako chodząca gazeta z felietonem, bez podobizny
+    r(-16, -10, 12, 10, '#1c1a20'); r(6, -10, 12, 10, '#1c1a20');
+    r(-27, -86, 54, 78, '#080808'); r(-25, -84, 50, 74, '#ece8dc'); r(-25, -84, 50, 9, '#7c3c90'); r(-20, -81, 28, 3, '#fff');
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 6; i++) r(-20 + k * 22, -40 + i * 4, 18 - (i % 3) * 3, 1, '#706c64');
+    r(-11, -69, 11, 10, '#fff'); r(4, -69, 11, 10, '#fff'); r(-5, -66, 4, 5, '#111'); r(10, -66, 4, 5, '#111'); r(-12, -73, 13, 3, '#4c2458'); r(3, -73, 13, 3, '#4c2458');
+    r(-4, -54, 15, hit ? 8 : 4, '#8c1428'); r(22, -50, hit ? 24 : 12, 6, '#7c3c90'); r(hit ? 44 : 32, -54, 5, 14, '#f2c230'); r(hit ? 48 : 36, -50, 10, 5, '#26262c');
+  },
   ksef(c, r, ball, hit) { // monitor systemu faktur na taborecie z drukarki
     r(-16, -6, 10, 6, '#26262c'); r(6, -6, 10, 6, '#26262c');
     r(-20, -30, 40, 25, '#c8ccd0'); r(-20, -30, 40, 4, '#e8ecf0'); r(-14, -22, 30, 4, '#26262c'); r(-14, -12, 6, 3, '#50e070');

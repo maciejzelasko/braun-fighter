@@ -1,6 +1,8 @@
 # Braun Fighter
 
-Satyryczna bijatyka przeglądarkowa w stylu Franko. Bez zależności: otwórz `index.html`. Przeciwnikami są instytucje, podatki i ustawy, nie konkretne osoby.
+Satyryczna bijatyka przeglądarkowa w stylu Franko. Bez zależności: otwórz `index.html`. Przeciwnikami są instytucje, podatki, ustawy i ideologie, a postacie historyczne to karykatury idei, które głosiły.
+
+**Zastrzeżenie:** w tej grze nikt nie ginie. Braun nie zabija ludzi, tylko gasi szkodliwe ideologie, złe ustawy i urzędowe absurdy. To satyra, a nie zachęta do przemocy. Gra pokazuje to przy pierwszym uruchomieniu i na ekranie pauzy.
 
 Etapy: Ulica Urzędów (bijatyka), Pościg za Kolumną (bieg z przeszkodami), Centrala ZUS, Płonący Budżet (gaszenie na czas), Lot nad Przepisami (strzelanka), Skarbiec Fiskusa oraz Obrady bez Końca (fale na rekord). Po każdym etapie wybierasz ulepszenie. Postęp zapisuje się w przeglądarce.
 

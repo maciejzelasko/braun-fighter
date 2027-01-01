@@ -52,10 +52,10 @@ const STAGES = [
     ] },
   { name: 'WITTENBERGA', hint: 'ROZBIJ DRZWI Z TEZAMI: DOPÓKI STOJĄ, LUTER ZDROWIEJE', mode: 'walka', scene: 'wittenberga',
     bins: [[340, 200], [780, 206], [1220, 198]], waves: [
-      { at: 60, foes: ['odpustnik', 'rys', 'odpustnik', 'rys'] },
-      { at: 520, foes: ['odpustnik', 'odpustnik', 'rys', 'rys', 'odpustnik'] },
-      { at: 980, foes: ['rys', 'odpustnik', 'rys', 'odpustnik', 'rys'] },
-      { at: 1440, foes: ['luter', 'odpustnik', 'rys'] },
+      { at: 60, foes: ['obrazoburca', 'rys', 'obrazoburca', 'rys'] },
+      { at: 520, foes: ['obrazoburca', 'obrazoburca', 'rys', 'rys', 'obrazoburca'] },
+      { at: 980, foes: ['rys', 'obrazoburca', 'rys', 'obrazoburca', 'rys'] },
+      { at: 1440, foes: ['luter', 'obrazoburca', 'rys'] },
     ] },
   { name: 'BRUKSELSKA WIEŻA BABEL', hint: 'WIEŻA MIESZA JĘZYKI I STEROWANIE. UCISZ JĄ PIANĄ [I]', mode: 'walka', scene: 'bruksela',
     bins: [[350, 200], [800, 206], [1250, 198]], waves: [
@@ -83,14 +83,14 @@ const STAGES = [
       { at: 60, foes: ['sankiulota', 'pamflecista', 'sankiulota'] },
       { at: 520, foes: ['pamflecista', 'sankiulota', 'pamflecista', 'sankiulota'] },
       { at: 980, foes: ['sankiulota', 'sankiulota', 'pamflecista', 'pamflecista', 'sankiulota'] },
-      { at: 1440, foes: ['podkanclerzy', 'jakobin'] },
+      { at: 1440, foes: ['geremek', 'zycinski'] },
     ] },
 ];
 const ENDLESS = 6, CAMPAIGN = [0, 1, 2, 3, 4, 5, 11, 12, 13, 14, 15, 16, 17]; // etapy kampanii po kolei
 // Gry do wyboru w menu; path to adres po #/, levels to nazwy poziomów (w kampanii poziomem jest etap).
 const GAMES = [
   { path: 'campaign', name: 'KAMPANIA', par: 120, levels: CAMPAIGN.map(i => STAGES[i].name) },
-  { path: 'platformer', name: 'PLATFORMÓWKA', stage: 7, par: 80, levels: ['NOCNA ZMIANA', 'BARYKADA TROCKIEGO', 'SZKLARNIA DYREKTYW', 'DACHY STOLICY', 'FABRYKA PRZEPISÓW', 'SKARBIEC FISKUSA', 'SYBERIA', 'MAUZOLEUM', 'TARG ODPUSTÓW', 'WITTENBERGA', 'BRUKSELSKA SODOMA', 'MOST VENTOTENE'] },
+  { path: 'platformer', name: 'PLATFORMÓWKA', stage: 7, par: 80, levels: ['NOCNA ZMIANA', 'BARYKADA TROCKIEGO', 'SZKLARNIA DYREKTYW', 'DACHY STOLICY', 'FABRYKA PRZEPISÓW', 'SKARBIEC FISKUSA', 'SYBERIA', 'MAUZOLEUM', 'MIASTO TEZ', 'WITTENBERGA', 'BRUKSELSKA SODOMA', 'MOST VENTOTENE'] },
   { path: '3d', name: 'GABINETY 3D', stage: 8, par: 110, levels: ['CENTRALA ZUS', 'ARCHIWUM PODATKOWE', 'MINISTERSTWO KLIMATU', 'PODZIEMIA IZBY', 'MAUZOLEUM', 'BIBLIOTEKA MARKSA', 'WITTENBERGA'] },
   { path: 'breakout', name: 'ZBIJANIE PODATKÓW', stage: 9, par: 150, levels: ['PIERWSZY PIT', 'MUR Z FAKTUR', 'SZACHOWNICA', 'SKŁADKA ZUS', 'HANDEL EMISJAMI', 'PRZEPISY NIE DO RUSZENIA', 'TWIERDZA', 'SKARBIEC FISKUSA', 'PLAN PIĘCIOLETNI', 'KAPITAŁ', 'WIEŻA BABEL'] },
   { path: 'queue', name: 'KOLEJKA DO OKIENKA', stage: 10, par: 70, levels: ['POCZTA', 'URZĄD GMINY', 'WYDZIAŁ KOMUNIKACJI', 'URZĄD SKARBOWY', 'MINISTERSTWO KOLEJEK', 'KOLEJKA PO WSZYSTKO', 'BIURO POLITYCZNE'] },
@@ -135,7 +135,7 @@ const KINDS = {
   poborca: { hp: 52, speed: 0.95, dmg: 8, reach: 48, windup: 24, score: 220, blind: 80 }, // cios zajmuje punkty i laser
   czerwony: { hp: 46, speed: 0.9, dmg: 10, reach: 54, windup: 24, score: 200, blind: 80, eager: true }, // szarżuje
   federalista: { hp: 44, speed: 0.8, dmg: 8, reach: 46, windup: 30, score: 250, blind: 110 }, // tarcza z przodu: piana, tył albo moment jego ciosu
-  odpustnik: { hp: 50, speed: 0.75, dmg: 7, reach: 46, windup: 24, score: 200, blind: 80 }, // trafieniem sprzedaje sobie odpust i zdrowieje
+  obrazoburca: { hp: 50, speed: 0.75, dmg: 7, reach: 46, windup: 24, score: 200, blind: 80 }, // trafieniem przybija nową tezę i zdrowieje
   tlumacz: { hp: 42, speed: 0.95, dmg: 6, reach: 46, windup: 24, score: 220, blind: 80 }, // trafieniem na chwilę odwraca sterowanie
   kontroler: { hp: 50, speed: 0.85, dmg: 9, reach: 58, windup: 28, score: 220, blind: 80 }, // cios odrzuca na przepisowy dystans
   lobbysta: { hp: 46, speed: 0.8, dmg: 6, reach: 42, windup: 22, score: 300, blind: 80 }, // opłaca rannych kolegów
@@ -146,8 +146,8 @@ const KINDS = {
   sanitaryzm: { boss: true, hp: 250, speed: 0.6, dmg: 12, reach: 70, windup: 32, score: 3500, armor: true, eager: true, blind: 20 },
   reset: { boss: true, hp: 260, speed: 0.55, dmg: 13, reach: 74, windup: 32, score: 3500, armor: true, eager: true, blind: 15 },
   // duet: gdy jeden padnie, drugi przejmuje jego siły i staje się Kołłątajem
-  podkanclerzy: { boss: true, hp: 120, speed: 0.6, dmg: 11, reach: 58, windup: 30, score: 1500, armor: true, blind: 30 },
-  jakobin: { boss: true, hp: 120, speed: 0.85, dmg: 10, reach: 54, windup: 26, score: 1500, armor: true, eager: true, blind: 30 },
+  geremek: { boss: true, hp: 120, speed: 0.6, dmg: 11, reach: 58, windup: 30, score: 1500, armor: true, blind: 30 },
+  zycinski: { boss: true, hp: 120, speed: 0.85, dmg: 10, reach: 54, windup: 26, score: 1500, armor: true, eager: true, blind: 30 },
   kollataj: { boss: true, hp: 230, speed: 0.75, dmg: 13, reach: 62, windup: 28, score: 4000, armor: true, eager: true, blind: 20 },
   agitator: { hp: 30, speed: 1.15, dmg: 6, reach: 46, windup: 22, score: 120, blind: 90 },
   rys: { hp: 42, speed: 1.55, dmg: 10, reach: 84, windup: 34, score: 250, blind: 90, eager: true }, // variant 0: udaje owcę, 1: zdemaskowany
@@ -182,7 +182,7 @@ function stats(f) {
   if (f.kind === 'zielony') return { ...KINDS.zielony, dmg: Math.round(6 + 14 * f.hp / f.maxHp) }; // im większa, tym mocniej bije
   if (f.kind === 'trocki' && f.clock % 230 < 70 && f.cd <= 0) return { ...KINDS.trocki, speed: 2.6 }; // szarża
   if (f.kind === 'czerwony' && f.clock % 220 < 55 && f.cd <= 0) return { ...KINDS.czerwony, speed: 2.2 };
-  if ((f.kind === 'jakobin' || f.kind === 'kollataj') && f.clock % 240 < 60 && f.cd <= 0) return { ...KINDS[f.kind], speed: 2.5 };
+  if ((f.kind === 'zycinski' || f.kind === 'kollataj') && f.clock % 240 < 60 && f.cd <= 0) return { ...KINDS[f.kind], speed: 2.5 };
   return KINDS[f.kind];
 }
 const COMBO_TIME = 130, COMBO_WAVE = 12; // seria ciosów bez oberwania; co COMBO_WAVE trafień fala piany
@@ -222,13 +222,14 @@ function revolts(g, f, at) {
   f.again = true; f.hp = f.maxHp / 2; g.events.push({ type: 'tax', text: 'REWOLUCJA TRWA!', ...at });
 }
 // Duet: pierwszy pokonany oddaje siły drugiemu. Gdy padają naraz, Kołłątaj i tak powstaje.
-const DUO = { podkanclerzy: 'jakobin', jakobin: 'podkanclerzy' };
+// Walczą poglądy, nie osoby: złączone dają Kołłątaja, wg powiedzenia „skrzyżowanie Geremka z Życińskim”.
+const DUO = { geremek: 'zycinski', zycinski: 'geremek' };
 function merges(g, f) {
   if (f.hp > 0 || !DUO[f.kind]) return;
   const other = g.foes.find(o => o.kind === DUO[f.kind] && o.hp > 0), heir = other || f;
   if (!other && !g.foes.some(o => o.kind === DUO[f.kind])) return; // walczył sam
   const hp = Math.round(KINDS.kollataj.hp * heir.maxHp / KINDS[heir.kind].hp);
-  Object.assign(heir, { variant: heir.kind === 'jakobin' ? 1 : 0, kind: 'kollataj', hp, maxHp: hp, clock: 0, cd: 60, safe: 50 });
+  Object.assign(heir, { variant: heir.kind === 'zycinski' ? 1 : 0, kind: 'kollataj', hp, maxHp: hp, clock: 0, cd: 60, safe: 50 });
   if (heir !== f) setState(heir, 'idle');
   g.events.push({ type: 'boss', kind: 'kollataj' }, { type: 'boom', x: heir.x, y: heir.y });
 }
@@ -446,8 +447,8 @@ function stepBoss(g, f) {
     if (f.clock % 320 === 319 && idle) { setState(f, 'ghost'); g.events.push({ type: 'warp', x: f.x, y: f.y, text: 'WIDMO KRĄŻY!' }); }
   }
   if (f.kind === 'trocki' && f.clock % 230 === 0) f.cd = 0;
-  if ((f.kind === 'jakobin' || f.kind === 'kollataj') && f.clock % 240 === 0) f.cd = 0;
-  if ((f.kind === 'podkanclerzy' || f.kind === 'kollataj') && f.clock % 190 === 130 && idle) { for (const d of f.kind === 'kollataj' ? [-26, 0, 26] : [0]) g.shots.push({ x: f.x + f.face * 24, y: f.y + d, vx: f.face * 2.8, paper: true }); g.events.push({ type: 'whoosh' }); }
+  if ((f.kind === 'zycinski' || f.kind === 'kollataj') && f.clock % 240 === 0) f.cd = 0;
+  if ((f.kind === 'geremek' || f.kind === 'kollataj') && f.clock % 190 === 130 && idle) { for (const d of f.kind === 'kollataj' ? [-26, 0, 26] : [0]) g.shots.push({ x: f.x + f.face * 24, y: f.y + d, vx: f.face * 2.8, paper: true }); g.events.push({ type: 'whoosh' }); }
   if (f.kind === 'sanitaryzm') { // lockdown zwęża arenę, okrąg dystansu odrzuca
     const p = g.player, c = f.clock % 260;
     f.lock = Math.max(0, (f.lock || 0) - 1);
@@ -531,7 +532,7 @@ function stepFoe(g, f, i) {
       if (LEAPS.includes(f.kind) && f.t === k.windup - POUNCE) { unmask(g, f, { x: f.x, y: f.y }); f.vz = 2.2; f.vx = f.face * clamp((Math.abs(dx) - 18) / POUNCE, 0.5, 5); g.events.push({ type: 'whoosh' }); }
       if (f.t === k.windup && dx * f.face > -10 && dx * f.face < (LEAPS.includes(f.kind) ? 40 : k.reach + 6) && Math.abs(dy) < 13 && p.z < DODGE_Z && damage(g, p, k.dmg, f.face, !!k.boss || f.kind === 'kontroler')) {
         if (f.kind === 'poborca') { g.score = Math.max(0, g.score - 150); g.energy = Math.max(0, g.energy - 15); g.events.push({ type: 'tax', text: 'ZAJĘCIE!', x: f.x, y: f.y }); }
-        if (f.kind === 'odpustnik') { f.hp = Math.min(f.maxHp, f.hp + 12); g.events.push({ type: 'tax', text: 'ODPUST!', x: f.x, y: f.y }); }
+        if (f.kind === 'obrazoburca') { f.hp = Math.min(f.maxHp, f.hp + 12); g.events.push({ type: 'tax', text: 'NOWA TEZA!', x: f.x, y: f.y }); }
         if (f.kind === 'tlumacz') { g.mix = 100; g.events.push({ type: 'mix', x: f.x, y: f.y }); }
         if (f.kind === 'zus') { g.energy = Math.max(0, g.energy - 25); f.hp = Math.min(f.maxHp, f.hp + 10); g.events.push({ type: 'tax', text: 'SKŁADKA POBRANA!', x: f.x, y: f.y }); }
         if (f.kind === 'fiskus') { g.score = Math.max(0, g.score - 300); g.events.push({ type: 'tax', text: 'PODATEK: -300 PKT', x: f.x, y: f.y }); }
@@ -569,12 +570,12 @@ function spawn(g, kind, i) {
   g.foes.push(f);
 }
 
-const CAST = [['eurokrata', 'posel', 'sledczy'], ['urzednik', 'ksef', 'granatnik'], ['komisarz', 'ets', 'lad'], ['poborca', 'lad', 'granatnik'], ['agitator', 'czerwony'], ['rys', 'federalista'], ['odpustnik', 'rys'], ['tlumacz', 'kolchoz'], ['kontroler', 'kolchoz'], ['lobbysta', 'swierszcz'], ['sankiulota', 'pamflecista']];
+const CAST = [['eurokrata', 'posel', 'sledczy'], ['urzednik', 'ksef', 'granatnik'], ['komisarz', 'ets', 'lad'], ['poborca', 'lad', 'granatnik'], ['agitator', 'czerwony'], ['rys', 'federalista'], ['obrazoburca', 'rys'], ['tlumacz', 'kolchoz'], ['kontroler', 'kolchoz'], ['lobbysta', 'swierszcz'], ['sankiulota', 'pamflecista']];
 // Tryb bez końca: coraz liczniejsze i trudniejsze fale, co piąta z szefem.
 function endlessWave(n) {
   const pool = CAST[Math.floor(n / 5) % CAST.length]; // co pięć fal nowa obsada
   const foes = Array.from({ length: Math.min(8, 3 + Math.floor(n / 2)) }, () => pool[Math.floor(Math.random() * pool.length)]);
-  if (n % 5 === 4) foes.splice(0, 3, ...[['marszalek'], ['zus'], ['marks'], ['zielony'], ['trocki'], ['sanitaryzm'], ['fiskus'], ['lenin'], ['reset'], ['spinelli'], ['luter'], ['podkanclerzy', 'jakobin'], ['babel']][Math.floor(n / 5) % 13]);
+  if (n % 5 === 4) foes.splice(0, 3, ...[['marszalek'], ['zus'], ['marks'], ['zielony'], ['trocki'], ['sanitaryzm'], ['fiskus'], ['lenin'], ['reset'], ['spinelli'], ['luter'], ['geremek', 'zycinski'], ['babel']][Math.floor(n / 5) % 13]);
   return { at: 0, foes };
 }
 

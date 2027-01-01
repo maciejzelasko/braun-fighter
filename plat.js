@@ -3,7 +3,7 @@
 // a agitator, m winda w bok, n winda w pionie, y szef Trocki, q szef Spinelli
 // r ryś w owczej skórze (rzuca się z bliska)
 // # grunt, B cegła, ? blok z nagrodą, U zużyty, = półka (wejście od dołu), p rura, ^ pinezki
-// % szafa z aktami, * lód (pęka od ciosu i lasera), | brama (czeka na odpusty), b bezpiecznik, j sopel, K odpust, x szef Lenin, u szef Luter
+// % szafa z aktami, * lód (pęka od ciosu i lasera), | brama (czeka na zerwanie tez), b bezpiecznik, j sopel, K teza, x szef Lenin, u szef Luter
 // Litery wrogów to role; kto w nich gra, mówi CAST_PLAT (co dwa poziomy inna obsada).
 // e zwykły, v twardy, a i r i w z pomocników, k KSeF (strzela), g roślina w rurze, f koperta, o moneta, s sprężyna, F meta, Z szef
 const TILE = 24, ROWS = 11, PLAT_G = 0.36, JUMP_V = 9; // skok sięga czterech kafli
@@ -86,7 +86,7 @@ const CRITTERS = {
   q: { kind: 'spinelli', boss: true, w: 28, h: 78, hp: 140, dmg: 12, score: 3000, vx: 0 },
   b: { kind: 'bezpiecznik', w: 24, h: 30 },
   j: { kind: 'sopel', w: 12, h: 24, hp: 1, dmg: 10, score: 20, vx: 0 },
-  K: { kind: 'odpust', w: 20, h: 20 },
+  K: { kind: 'teza', w: 20, h: 20 },
   x: { kind: 'lenin', boss: true, w: 28, h: 78, hp: 120, dmg: 12, score: 3000, vx: 0, variant: 0, crack: 0, clock: 0 },
   u: { kind: 'luter', boss: true, w: 28, h: 78, hp: 150, dmg: 12, score: 3000, vx: 0 },
   Y: { kind: 'zielony', boss: true, w: 50, h: 84, hp: 160, dmg: 14, score: 2000, vx: 0 },
@@ -107,7 +107,7 @@ function initPlat(g) {
   }));
   if (RULES[g.level] === 'lot') for (const o of things) if (o.boss) o.hp = o.maxHp = 140; // w locie trudniej go trafić
   const gates = tiles[0].flatMap((ch, x) => ch === '|' ? [x] : []);
-  g.plat = { rule: RULES[g.level], light: 0, slide: 0, gates, keys: 0, allKeys: things.filter(o => o.kind === 'odpust').length, tiles, crumble: {}, things, width: tiles[0].length * TILE, coins: g.plat?.coins || 0, bumps: 0, fire: -380, age: 0, back: 0, salt: 0, swing: 0, beam: 0, hover: false, safeX: 40, arena: null };
+  g.plat = { rule: RULES[g.level], light: 0, slide: 0, gates, keys: 0, allKeys: things.filter(o => o.kind === 'teza').length, tiles, crumble: {}, things, width: tiles[0].length * TILE, coins: g.plat?.coins || 0, bumps: 0, fire: -380, age: 0, back: 0, salt: 0, swing: 0, beam: 0, hover: false, safeX: 40, arena: null };
   g.cam = 0; g.boss = null;
   Object.assign(g.player, { lift: null, x: 40, y: 9 * TILE, vx: 0, vy: 0, z: 0, ground: true, state: 'idle', face: 1 });
 }
@@ -180,7 +180,7 @@ const CAST_PLAT = [
   { e: 'komisarz', v: 'lad', i: 'ets', h: 'rys', a: 'komisarz', w: 'komisarz' },
   { e: 'poborca', v: 'urzednik', i: 'poborca', a: 'poborca', r: 'urzednik', w: 'urzednik' },
   { e: 'agitator', v: 'czerwony', i: 'agitator', h: 'czerwony', r: 'czerwony', w: 'agitator' },
-  { e: 'odpustnik', v: 'pamflecista', i: 'odpustnik', h: 'sankiulota', a: 'odpustnik', r: 'sankiulota', w: 'pamflecista' },
+  { e: 'obrazoburca', v: 'pamflecista', i: 'obrazoburca', h: 'sankiulota', a: 'obrazoburca', r: 'sankiulota', w: 'pamflecista' },
   { e: 'lobbysta', v: 'tlumacz', i: 'swierszcz', h: 'swierszcz', a: 'tlumacz', r: 'swierszcz' },
 ];
 function stepCritter(g, o) {
@@ -302,16 +302,16 @@ function stepSodom(g, inp) {
 
 // Zasada zmienia się co dwa poziomy; drugi z pary kończy się szefem.
 const RULES = ['', '', 'mrok', 'mrok', 'lot', 'lot', 'lod', 'lod', 'klucze', 'klucze', 'ogien', 'ogien'];
-const RULE_TEXT = { mrok: 'PRĄD WYŁĄCZONY!', lot: 'TRZYMAJ SKOK: LECISZ!', lod: 'ŚLISKO! ROZBIJAJ LÓD!', klucze: 'ZBIERZ ODPUSTY!', ogien: 'NIE OGLĄDAJ SIĘ!' };
+const RULE_TEXT = { mrok: 'PRĄD WYŁĄCZONY!', lot: 'TRZYMAJ SKOK: LECISZ!', lod: 'ŚLISKO! ROZBIJAJ LÓD!', klucze: 'ZERWIJ WSZYSTKIE TEZY!', ogien: 'NIE OGLĄDAJ SIĘ!' };
 const LIGHT = 480;
-// Brama otwiera się, gdy przed nią nie ma już żadnego odpustu.
+// Brama otwiera się, gdy przed nią nie ma już żadnej tezy.
 const nextGate = pl => pl.gates.find(x => pl.tiles[0][x] === '|');
 function stepGates(g) {
   const pl = g.plat, p = g.player, at = nextGate(pl);
   if (at === undefined) return;
   const x = (at + 0.5) * TILE;
-  if (!pl.things.some(o => o.kind === 'odpust' && o.x < x)) { for (const row of pl.tiles) if (row[at] === '|') row[at] = ' '; g.events.push({ type: 'lock', open: true, text: 'BRAMA OTWARTA!', x: p.x, y: p.y + 50 }); }
-  else if (x - p.x < 30 && g.t % 90 === 0) g.events.push({ type: 'clank', text: 'BRAKUJE ODPUSTU!', x: p.x, y: p.y + 60 });
+  if (!pl.things.some(o => o.kind === 'teza' && o.x < x)) { for (const row of pl.tiles) if (row[at] === '|') row[at] = ' '; g.events.push({ type: 'lock', open: true, text: 'BRAMA OTWARTA!', x: p.x, y: p.y + 50 }); }
+  else if (x - p.x < 30 && g.t % 90 === 0) g.events.push({ type: 'clank', text: 'ZOSTAŁA JESZCZE TEZA!', x: p.x, y: p.y + 60 });
 }
 function breakIce(g, cx, cy) {
   if (tileAt(g.plat, cx, cy) !== '*') return false;
@@ -406,7 +406,7 @@ function stepPlat(g, inp) {
     else if (o.kind === 'grochowka') { o.dead = true; g.events.push({ type: 'eat', x: p.x, y: p.y + 45 }); suitUp(g); }
     else if (o.kind === 'bateria') { o.dead = true; g.energy = Math.min(100, g.energy + 50); g.events.push({ type: 'coin' }); }
     else if (o.kind === 'bezpiecznik') { o.dead = true; pl.light = LIGHT; g.events.push({ type: 'tax', text: 'JEST PRĄD!', x: p.x, y: p.y + 50 }); }
-    else if (o.kind === 'odpust') { o.dead = true; pl.keys++; g.score += 100; g.events.push({ type: 'coin' }, { type: 'tax', text: 'ODPUST!', x: p.x, y: p.y + 50 }); }
+    else if (o.kind === 'teza') { o.dead = true; pl.keys++; g.score += 100; g.events.push({ type: 'coin' }, { type: 'tax', text: 'TEZA ZERWANA!', x: p.x, y: p.y + 50 }); }
     else if (o.kind === 'sprezyna') { if (p.vy >= 0) { p.vy = -11.5; p.held = false; o.squash = 10; g.events.push({ type: 'jump' }); } }
     else if (o.kind === 'meta') {
       g.score += 500; clearLevel(g); return;

@@ -20,6 +20,15 @@ let perkSel = 0, stageScore = 0, hintT = 0;
 
 let g = newGame(), mode = 'title', clock = 0, shake = 0, fx = [], banner = null;
 
+// Zastrzeżenie przy pierwszym uruchomieniu; do zamknięcia nic innego nie reaguje.
+let note = !save.note;
+for (const type of ['keydown', 'mousedown', 'click']) addEventListener(type, e => {
+  if (!note || e.ctrlKey || e.metaKey || e.altKey) return;
+  e.stopImmediatePropagation();
+  if (type === 'mousedown' || e.repeat) return;
+  e.preventDefault(); note = false; save.note = true; store();
+}, true);
+
 // --- sterowanie ---
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', KeyJ: 'hit', KeyZ: 'hit', KeyL: 'jump', KeyC: 'jump', Space: 'jump', KeyI: 'foam', KeyV: 'foam', KeyK: 'laser', KeyX: 'laser' };
 const held = {}, pressed = {};
@@ -175,7 +184,7 @@ function music() {
 function spray(n, x, y, floor, dir, cols, power) {
   for (let i = 0; i < n; i++) fx.push({ x, y, floor, vx: dir * Math.random() * power + (Math.random() - 0.5) * 2, vy: -Math.random() * 3, t: 30 + Math.random() * 40, col: cols[i % cols.length], size: 1 + (i % 3) });
 }
-const BOSSES = { marszalek: 'WIELKI MARSZAŁEK', limuzyna: 'KOLUMNA RZĄDOWA', zus: 'MOLOCH ZUS', zielony: 'ZIELONY ŁAD', konkrety: 'STO KONKRETÓW', fiskus: 'FISKUS', marks: 'WIDMO MARKSA', lenin: 'POMNIK LENINA', trocki: 'TROCKI PERMANENTNY', spinelli: 'ALTIERO SPINELLI', luter: 'MARCIN LUTER', babel: 'WIEŻA BABEL', sanitaryzm: 'SANITARYZM', reset: 'WIELKI RESET', podkanclerzy: 'PODKANCLERZY', jakobin: 'JAKOBIN', kollataj: 'HUGO KOŁŁĄTAJ', czerska: 'GWIAZDA ŚMIERCI Z CZERSKIEJ' };
+const BOSSES = { marszalek: 'WIELKI MARSZAŁEK', limuzyna: 'KOLUMNA RZĄDOWA', zus: 'MOLOCH ZUS', zielony: 'ZIELONY ŁAD', konkrety: 'STO KONKRETÓW', fiskus: 'FISKUS', marks: 'WIDMO MARKSA', lenin: 'POMNIK LENINA', trocki: 'TROCKI PERMANENTNY', spinelli: 'ALTIERO SPINELLI', luter: 'MARCIN LUTER', babel: 'WIEŻA BABEL', sanitaryzm: 'SANITARYZM', reset: 'WIELKI RESET', geremek: 'POGLĄDY GEREMKA', zycinski: 'POGLĄDY ŻYCIŃSKIEGO', kollataj: 'HUGO KOŁŁĄTAJ', czerska: 'GWIAZDA ŚMIERCI Z CZERSKIEJ' };
 const QUIPS = {
   eurokrata: ['ZŁOŻĘ REZOLUCJĘ!', 'BEZ DYREKTYWY?!', 'WYRAŻAM ZANIEPOKOJENIE!', 'TO NIE PO PROCEDURZE!'],
   komisarz: ['MÓJ ŚLAD WĘGLOWY!', 'TO NIEEKOLOGICZNE!', 'A GDZIE KAUCJA?!'],
@@ -201,7 +210,7 @@ const QUIPS = {
   poborca: ['KWIT SIĘ NALEŻY!', 'UMARZAM POSTĘPOWANIE!'],
   czerwony: ['ZA POSTĘP!', 'ZGUBIŁEM KONIA!'],
   federalista: ['GDZIE MOJA DOTACJA?!', 'WETO!'],
-  odpustnik: ['ZWROTÓW NIE PRZYJMUJĘ!', 'GRZECH TAK BIĆ!'],
+  obrazoburca: ['TYLKO ŚCIANY ZOSTAWIŁEM!', 'MÓJ MŁOTEK!'],
   tlumacz: ['NIE PRZETŁUMACZĘ TEGO!', 'ŹLE MNIE ZROZUMIANO!'],
   kontroler: ['MANDAT WYSTAWIĘ!', 'ZA BLISKO!'],
   lobbysta: ['DOGADAMY SIĘ!', 'TO NIE MOJA WALIZKA!'],
@@ -211,9 +220,9 @@ const QUIPS = {
   kolchoz: ['NORMA NIEWYKONANA!', 'A DOPŁATY?!', 'OGÓREK BYŁ PROSTY!'],
   sanitaryzm: ['KONIEC OBOSTRZEŃ!'],
   reset: ['BĘDĘ MIAŁ NIC I BĘDĘ SZCZĘŚLIWY!'],
-  podkanclerzy: ['PRZEKAZUJĘ PIECZĘĆ!'],
-  jakobin: ['DOKOŃCZ REFORMĘ!'],
-  kollataj: ['KUŹNICA WYGASZONA!'],
+  geremek: ['TEZA ODWOŁANA!'],
+  zycinski: ['FELIETON ZDJĘTY!'],
+  kollataj: ['SKRZYŻOWANIE GEREMKA Z ŻYCIŃSKIM!', 'KUŹNICA WYGASZONA!'],
   drzwi: ['DRZWI ZREFORMOWANE!', 'TEZA OBALONA!'],
 };
 const shout = (word, x, y, t, col = '#fff') => fx.push({ word, x: clamp(x, g.cam + 90, g.cam + W - 90), y, t, col, size: 10 });
@@ -358,7 +367,7 @@ function drawHud() {
   if (g.maze) drawMazeMap();
   if (g.bricks || (g.ride && g.levels > 1)) text(ctx, levelText().trim(), W - 8, 24, '#fff', 8, 'right');
   if (g.queue) text(ctx, levelText() + tr('OBSŁUŻONO: ') + g.queue.served + '/' + g.queue.need, W - 8, 24, '#fff', 8, 'right');
-  if (g.plat) text(ctx, levelText() + (g.plat.allKeys ? tr('ODPUSTY ') + g.plat.keys + '/' + g.plat.allKeys + '  ' : '') + tr('MONETY ') + g.plat.coins, W - 8, 24, '#fff', 8, 'right');
+  if (g.plat) text(ctx, levelText() + (g.plat.allKeys ? tr('TEZY ') + g.plat.keys + '/' + g.plat.allKeys + '  ' : '') + tr('MONETY ') + g.plat.coins, W - 8, 24, '#fff', 8, 'right');
   const boss = (g.boss && g.boss.hp > 0 && g.boss) || g.ride?.boss || g.foes.find(f => KINDS[f.kind].boss && f.hp > 0);
   const duo = g.foes.filter(f => DUO[f.kind] && f.hp > 0);
   if (duo.length > 1) duo.forEach((f, i) => { const x = i ? 250 : 90; text(ctx, BOSSES[f.kind], x + 70, 243, '#fff', 8, 'center'); bar(x, 258, 140, f.hp / f.maxHp, '#d02838'); });
@@ -419,7 +428,7 @@ function draw() {
   if (g.maze && mode === 'play' && g.state === 'play' && !locked() && !loose && thumbs.length && view.requestPointerLock) text(ctx, 'KLIKNIJ, ŻEBY STEROWAĆ MYSZĄ', W / 2, 150, clock % 60 < 40 ? '#ffd840' : '#fff', 10, 'center');
   if (banner && (banner.t > 60 || banner.t % 10 < 7)) text(ctx, banner.s, W / 2, 84, '#ffd840', 26, 'center');
   if (g.cleared && free) drawRating(136);
-  if (mode === 'pause') { shade(0.6); text(ctx, 'PAUZA', W / 2, 95, '#fff', 30, 'center'); text(ctx, 'ENTER - GRAJ DALEJ   ESC - MENU', W / 2, 145, '#ffd840', 11, 'center'); }
+  if (mode === 'pause') { shade(0.6); text(ctx, 'PAUZA', W / 2, 95, '#fff', 30, 'center'); text(ctx, 'ENTER - GRAJ DALEJ   ESC - MENU', W / 2, 145, '#ffd840', 11, 'center'); text(ctx, 'NIKT TU NIE GINIE: GASIMY IDEE, NIE LUDZI', W / 2, 176, '#b0a8b8', 8, 'center'); }
   if (g.state !== 'play') {
     shade(Math.min(0.72, g.endT / 60));
     const won = g.state === 'win', last = won && !free && lastStep();
@@ -460,9 +469,9 @@ function tick() {
 let last = performance.now(), acc = 0;
 function frame(now) {
   acc = Math.min(acc + now - last, 100); last = now;
-  while (acc >= 1000 / 60) { tick(); acc -= 1000 / 60; }
+  while (acc >= 1000 / 60) { if (note) clock++; else tick(); acc -= 1000 / 60; }
   music();
-  draw();
+  note ? drawNote() : draw();
   requestAnimationFrame(frame);
 }
 Promise.all([headImg.decode(), portrait.decode()]).then(() => { makeThumbs(); applyRoute(); requestAnimationFrame(frame); });

@@ -167,7 +167,7 @@ for (const face of [-1, 1]) { const f = Object.assign(fighter('federalista', 115
 { const a = fighter('lobbysta', 400, 222), b = Object.assign(fighter('swierszcz', 440, 190), { hp: 5 }), g = arena(a, b); g.player.safe = 9999; run(g, 160); assert(b.hp > 5); }
 // Duet: pokonanie jednego zamienia drugiego w Kołłątaja, także gdy padają naraz.
 for (const both of [false, true]) {
-  const a = fighter('podkanclerzy', 115, 222), b = fighter('jakobin', both ? 118 : 400, 222), g = arena(a, b); g.player.safe = 9999;
+  const a = fighter('geremek', 115, 222), b = fighter('zycinski', both ? 118 : 400, 222), g = arena(a, b); g.player.safe = 9999;
   a.hp = 1; if (both) b.hp = 1; a.cd = b.cd = 9999;
   update(g, { ...NONE, hit: true }); run(g, 12);
   const k = g.foes.filter(f => f.hp > 0); assert(k.length === 1 && k[0].kind === 'kollataj' && k[0].hp > 200);
@@ -262,11 +262,11 @@ FLOORS.forEach((_, l) => { const m = newGame(8, [], 0, l).maze, to = mazeGuide(m
 // Szefowie platformówki zostają na arenie, a Trocki wraca po pierwszej klęsce.
 LEVELS.forEach((_, l) => { const g = newGame(7, [], 0, l), o = g.plat.things.find(o => o.boss); if (!o) return; g.plat.gates = []; g.player.x = g.plat.width - 20 * 24; for (let i = 0; i < 900; i++) { g.player.hp = 100; update(g, NONE); } assert(o.x > g.plat.arena && o.x < g.plat.width && o.y > 0 && o.y < 270, o.kind); });
 LEVELS.forEach((_, l) => assert.equal(newGame(7, [], 0, l).plat.things.some(o => o.boss), l % 2 === 1, 'szef co drugi poziom'));
-// Zasady platformówki: prąd, lot, lód i jego rozbijanie, brama z odpustami.
+// Zasady platformówki: prąd, lot, lód i jego rozbijanie, brama z tezami.
 { const g = newGame(7, [], 0, 2), b = g.plat.things.find(o => o.kind === 'bezpiecznik'); g.plat.things = [b]; g.player.x = b.x; run(g, 1); assert(g.plat.light > 0); }
 { const g = newGame(7, [], 0, 4); g.plat.things = []; run(g, 40, { ...NONE, jumpHeld: true }); assert(g.player.x > 120 && g.player.y < 130); run(g, 100, { ...NONE, jumpHeld: true }); assert(g.player.y >= 52); }
 { const g = newGame(7, [], 0, 6); g.plat.things = []; run(g, 40, { ...NONE, x: 1 }); const x = g.player.x; run(g, 10); assert(g.player.x > x + 8, 'lód niesie'); g.plat.tiles[8][20] = g.plat.tiles[7][20] = '*'; Object.assign(g.player, { x: 19.4 * TILE, y: 216, vy: 0 }); run(g, 20, { ...NONE, hit: true }); assert(g.plat.tiles[8][20] === ' ' && g.plat.tiles[7][20] === ' '); }
-{ const g = newGame(7, [], 0, 8), pl = g.plat, at = nextGate(pl); pl.things = pl.things.filter(o => o.kind === 'odpust'); run(g, 1); assert.equal(nextGate(pl), at); for (const o of pl.things.filter(o => o.x < at * TILE)) for (let i = 0; i < 2; i++) { Object.assign(g.player, { x: o.x, y: o.y, vy: 0 }); run(g, 1); } run(g, 1); assert(nextGate(pl) > at && pl.keys); }
+{ const g = newGame(7, [], 0, 8), pl = g.plat, at = nextGate(pl); pl.things = pl.things.filter(o => o.kind === 'teza'); run(g, 1); assert.equal(nextGate(pl), at); for (const o of pl.things.filter(o => o.x < at * TILE)) for (let i = 0; i < 2; i++) { Object.assign(g.player, { x: o.x, y: o.y, vy: 0 }); run(g, 1); } run(g, 1); assert(nextGate(pl) > at && pl.keys); }
 // Pomnik Lenina w platformówce kruszy piana, drzwi leczą Lutra.
 { const g = newGame(7, [], 0, 7), pl = g.plat, o = pl.things.find(o => o.boss); pl.things = [o]; Object.assign(g.player, { x: o.x - 60, face: 1 }); g.player.safe = 999; pl.rule = ''; run(g, 50, { ...NONE, foam: true }); assert.equal(o.variant, 1); }
 { const g = newGame(7, [], 0, 9), pl = g.plat, o = pl.things.find(o => o.boss); pl.things = [o]; pl.rule = ''; g.player.x = o.x - 200; run(g, 60); assert(pl.things.some(d => d.kind === 'drzwi')); o.hp = 100; g.player.hp = 100; run(g, 30); assert(o.hp > 100); }
@@ -399,7 +399,7 @@ function platBot(g, i) {
       const c = structuredClone(g);
       for (let t = 0; t < 46 && c.state === 'play'; t++) update(c, t < 22 ? { ...NONE, ...m, jump: !!m.jump && t === 0, jumpHeld: !!m.jump, hit: !!m.hit && t % 8 === 0, foam: !!m.foam && t > 14 } : { ...NONE, ...then });
       const boss = c.plat.things.find(o => o.boss);
-      const gate = c.plat.arena ? undefined : nextGate(c.plat), key = gate && c.plat.things.filter(o => o.kind === 'odpust' && o.x < gate * TILE).sort((a, b) => Math.abs(a.x - c.player.x) - Math.abs(b.x - c.player.x))[0];
+      const gate = c.plat.arena ? undefined : nextGate(c.plat), key = gate && c.plat.things.filter(o => o.kind === 'teza' && o.x < gate * TILE).sort((a, b) => Math.abs(a.x - c.player.x) - Math.abs(b.x - c.player.x))[0];
       if (key) { const s = c.plat.keys * 4000 - Math.abs(key.x - c.player.x) - Math.abs(key.y - c.player.y) * 1.5 + c.player.hp * 12 + Math.random() * 30; if (s > best) { best = s; plan = { m, at: i }; } continue; }
       const score = c.plat.keys * 4000 + (boss?.kind === 'lenin' ? boss.variant * 900 + boss.crack * 120 : 0) + (c.state === 'win' || c.cleared ? 1e6 : 0) + (c.plat.arena ? 5e4 - (boss?.hp || 0) * 20 - Math.abs((boss?.x || 0) - c.player.x) * 0.2 : c.player.x) + c.player.hp * 12 + Math.random() * 6 - (c.player.ground ? 0 : 15);
       if (score > best) { best = score; plan = { m, at: i }; }
