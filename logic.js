@@ -69,7 +69,7 @@ const ENDLESS = 6, CAMPAIGN = [0, 1, 2, 3, 4, 5, 11, 12, 13, 14]; // etapy kampa
 // Gry do wyboru w menu; path to adres po #/, levels to nazwy poziomów (w kampanii poziomem jest etap).
 const GAMES = [
   { path: 'campaign', name: 'KAMPANIA', par: 120, levels: CAMPAIGN.map(i => STAGES[i].name) },
-  { path: 'platformer', name: 'PLATFORMÓWKA', stage: 7, par: 80, levels: ['NOCNA ZMIANA', 'KANAŁY MINISTERSTWA', 'SZKLARNIA DYREKTYW', 'DACHY STOLICY', 'FABRYKA PRZEPISÓW', 'SKARBIEC FISKUSA', 'BARYKADA TROCKIEGO', 'MOST VENTOTENE'] },
+  { path: 'platformer', name: 'PLATFORMÓWKA', stage: 7, par: 80, levels: ['NOCNA ZMIANA', 'KANAŁY MINISTERSTWA', 'SZKLARNIA DYREKTYW', 'DACHY STOLICY', 'FABRYKA PRZEPISÓW', 'SKARBIEC FISKUSA', 'BARYKADA TROCKIEGO', 'MOST VENTOTENE', 'BRUKSELSKA SODOMA'] },
   { path: '3d', name: 'GABINETY 3D', stage: 8, par: 110, levels: ['CENTRALA ZUS', 'ARCHIWUM PODATKOWE', 'MINISTERSTWO KLIMATU', 'PODZIEMIA IZBY', 'MAUZOLEUM', 'BIBLIOTEKA MARKSA', 'WITTENBERGA'] },
   { path: 'breakout', name: 'ZBIJANIE PODATKÓW', stage: 9, par: 150, levels: ['PIERWSZY PIT', 'MUR Z FAKTUR', 'SZACHOWNICA', 'SKŁADKA ZUS', 'HANDEL EMISJAMI', 'PRZEPISY NIE DO RUSZENIA', 'TWIERDZA', 'SKARBIEC FISKUSA', 'PLAN PIĘCIOLETNI', 'KAPITAŁ', 'WIEŻA BABEL'] },
   { path: 'queue', name: 'KOLEJKA DO OKIENKA', stage: 10, par: 70, levels: ['POCZTA', 'URZĄD GMINY', 'WYDZIAŁ KOMUNIKACJI', 'URZĄD SKARBOWY', 'MINISTERSTWO KOLEJEK', 'KOLEJKA PO WSZYSTKO', 'BIURO POLITYCZNE'] },

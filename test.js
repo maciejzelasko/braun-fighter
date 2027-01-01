@@ -164,6 +164,9 @@ for (const dodge of [false, true]) {
   assert.equal(g.player.hp, dodge ? 100 : 80);
   const hp = b.hp; hitRideBoss(g, 10); assert.equal(b.hp, hp - 10);
 }
+// Sodoma: ogień dogania stojącego, oglądanie się unieruchamia, krótki krok w tył nie.
+{ const g = newGame(7, [], 0, 8); g.plat.things = []; run(g, 300); assert(g.player.hp < 100 && g.plat.fire < g.player.x); }
+{ const g = newGame(7, [], 0, 8); g.player.x = 200; run(g, 10, { ...NONE, x: -1 }); run(g, 1); assert.equal(g.plat.salt, 0); run(g, 16, { ...NONE, x: -1 }); assert(g.plat.salt > 0); const x = g.player.x; run(g, 20, { ...NONE, x: 1 }); assert.equal(g.player.x, x); }
 // Luter: przybija drzwi z tezami, które go leczą; bez niego padają same.
 {
   const f = fighter('luter', 400, 222), g = arena(f); g.player.safe = 9999; f.hp = 100;
@@ -268,6 +271,7 @@ LEVELS.forEach((_, l) => { const g = newGame(7, [], 0, l), o = g.plat.things.fin
 // Platformówka: na każdą platformę da się wejść samym skokiem (bez piany), startując z ziemi.
 LEVELS.forEach((_, l) => {
   const g = newGame(7, [], 0, l), pl = g.plat, p = g.player, springs = pl.things.filter(o => o.kind === 'sprezyna'), tiles = pl.tiles.map(r => [...r]);
+  g.level = 0; // bez ognia i siarki Sodomy: liczy się sam zasięg skoku
   const firm = (x, y) => isSolid(tileAt(pl, x, y)), want = new Set();
   tiles[0].forEach((_, x) => { for (let y = 1; y < ROWS; y++) if ((firm(x, y) || tileAt(pl, x, y) === '=') && tileAt(pl, x, y - 1) !== '^' && ![1, 2, 3].some(d => firm(x, y - d))) want.add(x + ',' + y); });
   const seen = new Set([...want].filter(k => k.split(',')[1] >= 9));

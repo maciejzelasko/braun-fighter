@@ -30,9 +30,11 @@ const CHUNKS = {
   W: ['', '', '', '      o         ', '           o    ', '', '', '     n     n    ', '', '###          ###', '###          ###'],
   N: ['', '', '', '', '', '  ?    ooo   ?  ', '', '', '     a     a   a', ...FLAT],
   Z: ['', '', '', '', '', '', '    ooo   ooo   ', '', '      r     r  r', ...FLAT],
+  U: ['', '', '', '', '    o o o o     ', '   ==     ==    ', '  o o     o o   ', '', '       r    e   ', ...FLAT],
   X: ['', '', '', '', '', '', '     ====            ====       ', '', '                    Z           ', '#'.repeat(32), '#'.repeat(32)],
 };
-const LEVELS = ['ABCBPCSDEFBM', 'APEKSTCBFEDPKM', 'AOPFICZTOEPSR', 'ACGEQJZIFLCTQM', 'AHBJKHGSILHQDM', 'AFTHESKQPIJCTDSKAX', 'ANVIBWKNGLHVCJNt', 'AZWFVQIWLDCVZSJGWNs'];
+const LEVELS = ['ABCBPCSDEFBM', 'APEKSTCBFEDPKM', 'AOPFICZTOEPSR', 'ACGEQJZIFLCTQM', 'AHBJKHGSILHQDM', 'AFTHESKQPIJCTDSKAX', 'ANVIBWKNGLHVCJNt', 'AZWFVQIWLDCVZSJGWNs', 'AUFNSCUDGBIUHEKJUOLM'];
+const SODOM = 8, SALT = 70; // ucieczka przed ścianą ognia; kto idzie w lewo, zamienia się w słup soli
 CHUNKS.t = CHUNKS.R.map(r => r.replace('Y', 'y')); CHUNKS.s = CHUNKS.R.map(r => r.replace('Y', 'q'));
 const CRITTERS = {
   e: { kind: 'eurokrata', w: 20, h: 46, hp: 20, dmg: 12, score: 100, vx: -0.8 },
@@ -68,7 +70,7 @@ function initPlat(g) {
     things.push({ ...c, maxHp: c.hp, x: (cx + 0.5) * TILE + (ch === 'g' ? TILE / 2 : 0), y: (cy + 1) * TILE, vy: 0, t: 0, baseX: (cx + 0.5) * TILE, baseY: (cy + 1) * TILE });
     return ' ';
   }));
-  g.plat = { tiles, crumble: {}, things, width: tiles[0].length * TILE, coins: g.plat?.coins || 0, bumps: 0, swing: 0, beam: 0, hover: false, safeX: 40, arena: null };
+  g.plat = { tiles, crumble: {}, things, width: tiles[0].length * TILE, coins: g.plat?.coins || 0, bumps: 0, fire: -380, age: 0, back: 0, salt: 0, swing: 0, beam: 0, hover: false, safeX: 40, arena: null };
   g.cam = 0; g.boss = null;
   Object.assign(g.player, { lift: null, x: 40, y: 9 * TILE, vx: 0, vy: 0, z: 0, ground: true, state: 'idle', face: 1 });
 }
@@ -162,6 +164,7 @@ function stepCritter(g, o) {
     o.x += Math.cos(o.t / 50) * 1.3; o.y = o.baseY + Math.sin(o.t / 25) * 6;
     if (o.t % 120 === 60) pl.things.push({ kind: 'kula', x: o.x, y: o.y + 10, w: 10, h: 10, hp: 1, dmg: 8, score: 0, vx: 0, vy: 1.5, t: 0, grav: 0.03 });
   } else if (o.kind === 'kula' || o.kind === 'fala') { o.x += o.vx; if (o.grav) { o.vy += o.grav; o.y += o.vy; } if (o.t > 170 || (o.kind === 'kula' && blocked(pl, o))) o.dead = true; }
+  else if (o.kind === 'siarka') { o.x -= 0.5; o.y += 2.4; if (o.y > H || blocked(pl, o)) { o.dead = true; if (o.y <= H) g.events.push({ type: 'pop', x: o.x, y: o.y - 8 }); } }
   else if (o.boss) stepPlatBoss(g, o);
 }
 
@@ -204,13 +207,27 @@ function sprayPlat(g, p) {
   for (const o of g.plat.things) {
     const ahead = (o.x - p.x) * p.face;
     if (!(o.hp > 0) || ahead < 0 || ahead > 120 || o.y < p.y - 60 || o.y - o.h > p.y) continue;
-    if (o.kind === 'kula') { o.dead = true; continue; }
+    if (o.kind === 'kula' || o.kind === 'siarka') { o.dead = true; continue; }
     o.hp = Math.max(Math.min(o.hp, 1), o.hp - (g.hot ? 4 : 1));
     if (!o.boss) o.foamed = 100;
   }
 }
 
+// Sodoma: ogień goni od lewej, siarka spada z nieba, oglądanie się kończy się słupem soli.
+function stepSodom(g, inp) {
+  const pl = g.plat, p = g.player;
+  if (++pl.age === 20) g.events.push({ type: 'sodom' });
+  pl.fire = Math.max(pl.fire + 1.6, p.x - 430);
+  if (p.x - 12 < pl.fire && !p.safe) { hurtPlat(g, 12, 1); pl.fire -= 150; }
+  if (pl.age % 75 === 0) pl.things.push({ kind: 'siarka', x: g.cam + 200 + Math.random() * (W - 180), y: 0, w: 14, h: 16, hp: 1, dmg: 8, score: 20, t: 0 });
+  if (pl.salt > 0) { pl.salt--; return { ...inp, x: 0, jump: false, upTap: false, hit: false, laser: false, foam: false }; }
+  pl.back = inp.x < 0 ? pl.back + 1 : 0;
+  if (pl.back > 14) { pl.back = 0; pl.salt = SALT; g.events.push({ type: 'tax', text: 'SŁUP SOLI!', x: p.x, y: p.y + 50 }); }
+  return inp;
+}
+
 function stepPlat(g, inp) {
+  if (g.level === SODOM) inp = stepSodom(g, inp);
   const pl = g.plat, p = g.player;
   Object.assign(p, { w: 18, h: 50 });
   p.t++; p.safe = Math.max(0, p.safe - 1); p.flash = Math.max(0, p.flash - 1);

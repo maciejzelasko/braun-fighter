@@ -240,6 +240,7 @@ const EVENTS = {
   clank(e) { tone(1600, 900, 0.08, 'square', 0.1); shout(e.text || 'OKIENKO ZAMKNIĘTE!', e.x, e.y - 145, 20, '#c8d0b8'); },
   mix(e) { [300, 520, 240, 610, 350].forEach((f, i) => tone(f, f * 1.3, 0.09, 'sawtooth', 0.1, i * 0.08)); shout('POMIESZANIE JĘZYKÓW!', e.x, e.y - 138, 80, '#ff8070'); },
   floor(e) { noise(0.5, 500, 0.5); shake = 12; shout('PIĘTRO MNIEJ!', e.x, e.y - 138, 50, '#80e070'); spray(24, e.x, e.y - 100, e.y, 0, ['#d8b070', '#a87c48', '#f0dcb0'], 0); },
+  sodom() { say('NIE OGLĄDAJ SIĘ!', 150); noise(1.2, 500, 0.4); tone(70, 45, 1, 'sawtooth', 0.2); },
   nail(e) { for (const d of [0, 0.14, 0.28]) { tone(1300, 500, 0.06, 'square', 0.14, d); noise(0.06, 2500, 0.25, d); } shout(tr('TEZA NR ') + e.n + '!', e.x, e.y - 130, 60, '#f0ece0'); },
   lock(e) { tone(e.open ? 300 : 200, e.open ? 600 : 80, 0.3, 'square', 0.14); shout(e.open ? 'NASTĘPNY PROSZĘ!' : 'PRZERWA!', e.x, e.y - 145, 60, e.open ? '#80e070' : '#ff8070'); },
   quake() { noise(0.5, 300, 0.6); tone(70, 30, 0.5, 'sine', 0.5); shake = 14; },

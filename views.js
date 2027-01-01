@@ -3,7 +3,8 @@ function drawSmall(f, x, y, face, scale) {
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(face * scale, scale);
   ctx.drawImage(sprite(f), -FX, -FY); ctx.restore();
 }
-const PLAT_SKY = [['#322c46', '#77726e', '#5a5558'], ['#1c3040', '#5c7c5c', '#40583e'], ['#244c40', '#7c6848', '#5c4a30'], ['#4c2c5c', '#8c5448', '#683a34'], ['#402c20', '#6c7078', '#4c5058'], ['#3c1c28', '#68606c', '#48424c'], ['#581820', '#74504c', '#543834'], ['#285888', '#a89468', '#80704c']]; // niebo, grunt, cień na poziom
+const PLAT_SKY = [['#322c46', '#77726e', '#5a5558'], ['#1c3040', '#5c7c5c', '#40583e'], ['#244c40', '#7c6848', '#5c4a30'], ['#4c2c5c', '#8c5448', '#683a34'], ['#402c20', '#6c7078', '#4c5058'], ['#3c1c28', '#68606c', '#48424c'], ['#581820', '#74504c', '#543834'], ['#285888', '#a89468', '#80704c'], ['#6c1c14', '#6c4438', '#4c2c24']];
+const SODOM_SIGNS = ['BANKIET DLA LOBBYSTÓW', 'WALIZKI: SZATNIA', 'ZŁOTY CIELEC: WEJŚCIE VIP', 'ŁAPÓWKI BEZ KOLEJKI']; // niebo, grunt, cień na poziom
 
 function drawPlat() {
   const pl = g.plat, p = g.player, cam = Math.round(g.cam), [sky, soil, dark] = PLAT_SKY[g.level];
@@ -11,6 +12,11 @@ function drawPlat() {
   r(-8, -8, W + 16, H + 16, sky); loopImage(far, cam * 0.3, 72); r(-8, -8, W + 16, H + 16, sky + '70'); r(-8, 222, W + 16, 60, sky);
   const tiles = (fn) => { for (let cx = Math.floor(cam / TILE); cx <= Math.floor((cam + W) / TILE); cx++) for (let cy = 0; cy < ROWS; cy++) fn(pl.tiles[cy][cx], cx * TILE - cam, cy * TILE, cx, cy); };
   const things = front => { for (const o of pl.things) if (o.x > cam - 80 && o.x < cam + W + 80 && (o.kind !== 'roslina') === front) drawCritter(o, o.x - cam, o.y); };
+  if (g.level === SODOM) for (let i = 0; i < 12; i++) { // szyldy i złote cielce w tle
+    const x = 260 + i * 620 - cam; if (x < -200 || x > W + 200) continue;
+    sign(ctx, SODOM_SIGNS[i % 4], x, 64, '#3c0c28', '#ffd840', 8); r(x - 62, 82, 3, 134, '#2c1420'); r(x + 60, 82, 3, 134, '#2c1420');
+    r(x - 26, 192, 52, 24, '#58404c'); r(x - 30, 188, 60, 5, '#7c5c6c'); r(x - 18, 158, 34, 15, '#e0a820'); r(x - 18, 158, 34, 3, '#fff0a0'); for (const lx of [-17, -9, 5, 12]) r(x + lx, 172, 4, 16, '#b88010'); r(x + 12, 148, 16, 13, '#f2c230'); r(x + 24, 154, 7, 6, '#e0a820'); r(x + 12, 142, 3, 7, '#fff0a0'); r(x + 23, 142, 3, 7, '#fff0a0'); r(x + 21, 151, 2, 2, '#111'); r(x - 22, 159, 3, 12, '#b88010');
+  }
   things(false);
   tiles((ch, x, y, cx, cy) => {
     if (ch === '#') {
@@ -40,8 +46,12 @@ function drawPlat() {
   });
   things(true);
   if (!(p.safe > 0 && p.safe % 6 < 3) && p.hp > 0) {
-    const attack = pl.swing > 4, pose = { ...p, state: attack ? 'attack' : p.state, combo: 0, t: attack ? (pl.swing > 15 ? 2 : 12) : p.t };
+    const attack = pl.swing > 4, pose = { ...p, ...(pl.salt && { flash: 6 }), state: attack ? 'attack' : p.state, combo: 0, t: attack ? (pl.swing > 15 ? 2 : 12) : p.t };
     drawSmall(pose, p.x - cam, p.y, p.face, 0.5);
+  }
+  if (g.level === SODOM) for (let x = -8, edge = pl.fire - cam; x < edge + 10; x += 8) { // ściana ognia
+    const h = 150 + ((x * 7 + (clock >> 2) * 23) % 70) - Math.max(0, x - edge + 30) * 2;
+    r(x, H - h, 9, h, '#a01c10'); r(x + 1, H - h * 0.82, 7, h, '#e84818'); r(x + 2, H - h * 0.6, 5, h, '#f8a020'); r(x + 3, H - h * 0.35, 3, h, '#fff0a0');
   }
   if (pl.beam > 2) {
     const x = Math.round(p.x - cam) + p.face * 5, y = Math.round(p.y) - 51, end = p.face > 0 ? W : 0, k = clock % 4 < 2 ? 2 : 0;
