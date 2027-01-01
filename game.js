@@ -308,6 +308,10 @@ const EVENTS = {
   rule(e) { say(e.text, 170); noise(1.2, 500, 0.4); tone(70, 45, 1, 'sawtooth', 0.2); },
   nail(e) { for (const d of [0, 0.14, 0.28]) { tone(1300, 500, 0.06, 'square', 0.14, d); noise(0.06, 2500, 0.25, d); } shout(tr('TEZA NR ') + e.n + '!', e.x, e.y - 130, 60, '#f0ece0'); },
   lock(e) { tone(e.open ? 300 : 200, e.open ? 600 : 80, 0.3, 'square', 0.14); shout(e.text || e.open ? e.text || 'NASTĘPNY PROSZĘ!' : 'PRZERWA!', e.x, e.y - 145, 60, e.open ? '#80e070' : '#ff8070'); },
+  parry(e) { tone(1900, 2600, 0.12, 'square', 0.16); tone(300, 90, 0.2, 'sawtooth', 0.16); shake = 10; shout('KONTRA!', e.x, e.y - 138, 45, '#80e8ff'); spray(18, e.x, e.y - 70, e.y, 0, ['#fff', '#80e8ff'], 3); },
+  roll() { noise(0.4, 500, 0.35); tone(260, 120, 0.25, 'square', 0.1); },
+  boost(e) { [523, 784, 1047].forEach((f, i) => tone(f, f, 0.12, 'square', 0.12, i * 0.09)); shout(PERK_TEXT[e.n][0], e.x, e.y - 138, 110, '#80e070'); },
+  pound(e) { noise(0.35, 400, 0.5); tone(110, 35, 0.35, 'sine', 0.45); shake = 12; for (const d of [-1, 1]) spray(12, e.x, e.y - 4, e.y, d, ['#fff', '#c4d4e0'], 2); },
   quake() { noise(0.5, 300, 0.6); tone(70, 30, 0.5, 'sine', 0.5); shake = 14; },
   tax(e) { tone(900, 1300, 0.07, 'square', 0.12); tone(1300, 1700, 0.1, 'square', 0.12, 0.08); shout(e.text, e.x, e.y - 125, 60, '#ffd840'); spray(8, e.x, e.y - 60, e.y, 0, ['#f2c230', '#fff0a0'], 0); },
   ignite(e) { noise(0.4, 1200, 0.2); shout('POŻAR!', e.x, e.y - 70, 50, '#ff8030'); },
@@ -469,7 +473,7 @@ function draw() {
   if (g.maze && mode === 'play' && g.state === 'play' && !locked() && !loose && thumbs.length && view.requestPointerLock) text(ctx, 'KLIKNIJ, ŻEBY STEROWAĆ MYSZĄ', W / 2, 150, clock % 60 < 40 ? '#ffd840' : '#fff', 10, 'center');
   if (banner && (banner.t > 60 || banner.t % 10 < 7)) text(ctx, banner.s, W / 2, 84, '#ffd840', 26, 'center');
   if (g.cleared && free) drawRating(136);
-  if (mode === 'pause') { shade(0.6); text(ctx, 'PAUZA', W / 2, 95, '#fff', 30, 'center'); text(ctx, 'ENTER - GRAJ DALEJ   ESC - MENU', W / 2, 145, '#ffd840', 11, 'center'); text(ctx, 'NIKT TU NIE GINIE: GASIMY IDEE, NIE LUDZI', W / 2, 176, '#b0a8b8', 8, 'center'); }
+  if (mode === 'pause') { shade(0.6); text(ctx, 'PAUZA', W / 2, 95, '#fff', 30, 'center'); text(ctx, 'ENTER - GRAJ DALEJ   ESC - MENU', W / 2, 145, '#ffd840', 11, 'center'); if (g.plat || STAGES[g.stage].mode === 'walka') text(ctx, g.plat ? 'W POWIETRZU W DÓŁ [S] - UDERZENIE Z GÓRY' : 'UDERZ TUŻ PRZED CIOSEM WROGA - KONTRA', W / 2, 166, '#80e8ff', 9, 'center'); text(ctx, 'NIKT TU NIE GINIE: GASIMY IDEE, NIE LUDZI', W / 2, 186, '#b0a8b8', 8, 'center'); }
   if (g.state !== 'play') {
     shade(Math.min(0.72, g.endT / 60));
     const won = g.state === 'win', last = won && !free && lastStep();
@@ -507,9 +511,23 @@ function tick() {
   for (const k in pressed) pressed[k] = false;
 }
 
+// Pad wciska te same klawisze co klawiatura, więc działa w każdym trybie i w menu.
+const PAD = { 0: 'KeyL', 1: 'KeyI', 2: 'KeyJ', 3: 'KeyK', 12: 'KeyW', 13: 'KeyS', 14: 'KeyA', 15: 'KeyD' }, padHeld = {};
+function readPad() {
+  const pad = [...navigator.getGamepads?.() || []].find(Boolean); if (!pad) return;
+  const now = {}, [x = 0, y = 0, rx = 0] = pad.axes;
+  for (const b in PAD) if (pad.buttons[b]?.pressed) now[PAD[b]] = true;
+  if (x < -0.5) now.KeyA = true; if (x > 0.5) now.KeyD = true; if (y < -0.5) now.KeyW = true; if (y > 0.5) now.KeyS = true;
+  if (pad.buttons[9]?.pressed) now[padHeld.KeyP || (mode === 'play' && g.state === 'play' && !padHeld.Enter) ? 'KeyP' : 'Enter'] = true;
+  if (pad.buttons[0]?.pressed && (padHeld.Enter || (!padHeld.KeyL && (note || mode !== 'play' || g.state !== 'play')))) { delete now.KeyL; now.Enter = true; }
+  if (pad.buttons[8]?.pressed) now.Escape = true;
+  for (const code of new Set([...Object.keys(now), ...Object.keys(padHeld)])) if (!!now[code] !== !!padHeld[code]) { padHeld[code] = now[code]; dispatchEvent(new KeyboardEvent(now[code] ? 'keydown' : 'keyup', { code, cancelable: true })); }
+  if (g.maze && mode === 'play' && Math.abs(rx) > 0.15) look += rx * 0.05;
+}
+
 let last = performance.now(), acc = 0;
 function frame(now) {
-  acc = Math.min(acc + now - last, 100); last = now;
+  acc = Math.min(acc + now - last, 100); last = now; readPad();
   while (acc >= 1000 / 60) { if (note) clock++; else tick(); acc -= 1000 / 60; }
   music();
   note ? drawNote() : draw();

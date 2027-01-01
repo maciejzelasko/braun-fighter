@@ -166,6 +166,12 @@ for (const jump of [false, true]) {
 { const code = fs.readFileSync(`${__dirname}/game.js`, 'utf8'), part = n => new Function('return {' + code.split(`const ${n} = {`)[1].split('\n};')[0] + '}')(), names = new Set([...STAGES.map(s => s.name), ...GAMES.flatMap(o => o.levels)]);
   for (const k in part('VOICES')) assert(fs.existsSync(`${__dirname}/glos/${k}.mp3`), 'brak nagrania: ' + k);
   for (const [k, list] of Object.entries(part('INTRO'))) { assert(k in part('VOICES')); for (const n of list) assert(names.has(n), 'nie ma etapu: ' + n); } }
+// Kontra odbija cios tylko w oknie tuż przed trafieniem.
+for (const late of [false, true]) { const f = Object.assign(fighter('eurokrata', 110, 222), { face: -1, state: 'attack', t: KINDS.eurokrata.windup - (late ? 1 : 5) }), g = arena(f); const hp = f.hp; update(g, { ...NONE, hit: !late }); run(g, 5); assert.equal(f.hp < hp, !late); assert.equal(g.player.hp < 100, late); }
+// Toczący się śmietnik przewraca wroga, płonący stoi.
+for (const fire of [0, 3]) { const f = Object.assign(fighter('eurokrata', 300, 222), { cd: 9999, face: -1 }), g = arena(f); g.player.x = 100; g.player.safe = 9999; g.bins = [{ x: 140, y: 222, fire }]; update(g, { ...NONE, hit: true }); run(g, 60); assert.equal(f.hp < f.maxHp, !fire); }
+// Uderzenie z góry powala wroga obok, a nie tylko pod nogami.
+{ const g = newGame(7, [], 0, 0), pl = g.plat; run(g, 30); const o = pl.things.find(o => o.hp > 0 && o.h > 30 && !o.boss); pl.things = [o]; Object.assign(o, { x: g.player.x + 45, y: g.player.y }); update(g, { ...NONE, jump: true, jumpHeld: true }); run(g, 12); Object.assign(o, { x: g.player.x + 45 }); for (let i = 0; i < 40; i++) update(g, { ...NONE, y: 1 }); assert(!pl.things.some(t => t.hp > 0)); }
 // Federalista zasłania się z przodu, z tyłu nie; lobbysta leczy kolegów.
 for (const face of [-1, 1]) { const f = Object.assign(fighter('federalista', 115, 222), { face, cd: 999 }), g = arena(f); f.state = 'hurt'; f.vx = 0; update(g, { ...NONE, hit: true }); run(g, 12); assert.equal(f.hp > 38, face === -1); }
 { const a = fighter('lobbysta', 400, 222), b = Object.assign(fighter('swierszcz', 440, 190), { hp: 5 }), g = arena(a, b); g.player.safe = 9999; run(g, 160); assert(b.hp > 5); }

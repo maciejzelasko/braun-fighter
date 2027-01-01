@@ -361,6 +361,7 @@ function stepPlayer(g, inp) {
       if (p.t === c.hit) {
         g.events.push({ type: 'swing', x: p.x + p.face * 50, y: p.y, dir: p.face, foam: !!c.knock });
         g.energy = Math.min(100, g.energy + 7 * strike(g, p, c.reach, 15, c.dmg * meleeMul(g), c.knock));
+        if (!STAGES[g.stage].budget) for (const b of g.bins) if (!b.fire && (b.x - p.x) * p.face > -8 && (b.x - p.x) * p.face < c.reach && Math.abs(b.y - p.y) < 18) { b.vx = p.face * 5; b.hits = []; g.events.push({ type: 'roll' }); }
       }
       if (p.t >= c.len) {
         const next = p.queued && p.combo < 2 ? p.combo + 1 : -1;
@@ -505,6 +506,27 @@ function stepBoss(g, f) {
   return false;
 }
 
+// Kontra: pierwszy cios zaczęty tuż przed trafieniem wroga odbija jego atak.
+const PARRY = 9;
+function parries(g, f, k) {
+  const p = g.player, d = f.x - p.x;
+  if (p.state !== 'attack' || p.combo || p.t > PARRY || d * p.face < 0 || Math.abs(d) > k.reach + 6 || Math.abs(f.y - p.y) > 13) return false;
+  g.energy = Math.min(100, g.energy + 25); g.score += 50; p.safe = Math.max(p.safe, 14);
+  g.events.push({ type: 'parry', x: f.x, y: f.y });
+  setState(f, 'idle'); f.cd = 80;
+  damage(g, f, 20, p.face, true);
+  return true;
+}
+// Ugaszony śmietnik po ciosie toczy się i przewraca wrogów.
+function rollBins(g) {
+  for (const b of g.bins) {
+    if (!b.vx) continue;
+    b.x += b.vx; b.vx *= 0.985;
+    if ((b.x < g.cam + 16 && b.vx < 0) || (b.x > g.cam + W - 16 && b.vx > 0)) b.vx *= -0.6;
+    if (Math.abs(b.vx) < 0.7) { b.vx = 0; continue; }
+    for (const f of g.foes) if (!b.hits.includes(f) && Math.abs(f.x - b.x) < 24 && Math.abs(f.y - b.y) < 16 && damage(g, f, 22, Math.sign(b.vx), true)) b.hits.push(f);
+  }
+}
 function stepFoe(g, f, i) {
   if (f.kind === 'drzwi') { // bez Lutra padają same
     f.t++; f.flash = Math.max(0, f.flash - 1);
@@ -528,6 +550,7 @@ function stepFoe(g, f, i) {
     } else if (f.state === 'attack' && f.kind === 'granatnik') {
       if (f.t % 15 === 0) g.events.push({ type: 'tick' });
       if (f.t >= k.windup) { explode(g, f); return; }
+    } else if (f.state === 'attack' && f.t === k.windup && parries(g, f, k)) { // odbity
     } else if (f.state === 'attack') {
       if (LEAPS.includes(f.kind) && f.t === k.windup - POUNCE) { unmask(g, f, { x: f.x, y: f.y }); f.vz = 2.2; f.vx = f.face * clamp((Math.abs(dx) - 18) / POUNCE, 0.5, 5); g.events.push({ type: 'whoosh' }); }
       if (f.t === k.windup && dx * f.face > -10 && dx * f.face < (LEAPS.includes(f.kind) ? 40 : k.reach + 6) && Math.abs(dy) < 13 && p.z < DODGE_Z && damage(g, p, k.dmg, f.face, !!k.boss || f.kind === 'kontroler')) {
@@ -603,6 +626,12 @@ function stepBudget(g) {
   else if (!g.foes.length) finish(g);
 }
 
+// Bez końca: po każdych pięciu falach losowe ulepszenie.
+function boost(g) {
+  const n = Math.floor(Math.random() * PERKS.length), p = g.player; g.perks[PERKS[n]]++;
+  if (PERKS[n] === 'pancerz') { p.maxHp += 25; p.hp += 25; }
+  g.events.push({ type: 'boost', n, x: p.x, y: p.y });
+}
 function stepLevel(g) {
   const p = g.player, s = STAGES[g.stage], last = g.foes[g.foes.length - 1];
   g.foes = g.foes.filter(f => f.hp > 0 || f.t < 80);
@@ -636,7 +665,7 @@ function stepLevel(g) {
     if (!s.endless && g.wave === s.waves.length) return finish(g);
     // Prawa część ekranu: kamera zaraz ruszy i lewą zasłoni.
     g.items.push({ x: clamp(last ? last.x : 0, g.cam + W * 0.6, g.cam + W - 40), y: last ? last.y : 222, soup: g.wave % 2 === 0 });
-    if (s.endless) { g.rest = 90; g.bins.forEach(b => { b.fire = BIN_FIRE; }); g.events.push({ type: 'wave', n: g.wave + 1 }); }
+    if (s.endless) { g.rest = 90; g.bins.forEach(b => { b.fire = BIN_FIRE; }); g.events.push({ type: 'wave', n: g.wave + 1 }); if (g.wave % 5 === 0) boost(g); }
     else g.events.push({ type: 'go' });
   }
 }
@@ -657,6 +686,7 @@ function update(g, inp) {
     if (g.mix) inp = { ...inp, x: -inp.x };
   }
   stepPlayer(g, inp);
+  rollBins(g);
   stepCombo(g);
   g.foes.forEach((f, i) => stepFoe(g, f, i));
   stepLevel(g);

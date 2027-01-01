@@ -6,6 +6,8 @@ Satyryczna bijatyka przeglądarkowa w stylu Franko. Bez zależności: otwórz `i
 
 Głos w grze to autentyczne wypowiedzi Grzegorza Brauna z mównicy Sejmu, całe frazy bez montażu: [9 maja 2024](https://api.sejm.gov.pl/sejm/term10/proceedings/11/2024-05-09/transcripts/060) i [22 maja 2024](https://api.sejm.gov.pl/sejm/term10/proceedings/12/2024-05-22/transcripts/127). Klawisz M wycisza.
 
+Sztuczki: cios tuż przed trafieniem wroga to kontra; ugaszony śmietnik uderzony gaśnicą toczy się i przewraca wrogów; w platformówce w powietrzu `S` lub strzałka w dół to uderzenie z góry; w bijatyce bez końca co pięć fal dostajesz ulepszenie. Działa też pad (A skok, X gaśnica, B piana, Y laser, Start pauza).
+
 Etapy: Ulica Urzędów (bijatyka), Pościg za Kolumną (bieg z przeszkodami), Centrala ZUS, Płonący Budżet (gaszenie na czas), Lot nad Przepisami (strzelanka), Skarbiec Fiskusa oraz Obrady bez Końca (fale na rekord). Po każdym etapie wybierasz ulepszenie. Postęp zapisuje się w przeglądarce.
 
 Gry do wyboru w menu, każda ma swój adres z numerem poziomu: `#/campaign/1`…`13`, `#/platformer/1`…`12`, `#/3d/1`…`7` (labirynt widziany z oczu), `#/breakout/1`…`11` (arkanoid z podatkami), `#/queue/1`…`7` (wąż: kolejka do okienka), `#/chase/1`…`4`, `#/flight/1`…`5` i `#/endless`. Poziom, którego jeszcze nie odblokowano, cofa do najdalszego dostępnego. Za poziom są do trzech gwiazdek: za ukończenie, za co najmniej połowę życia i za czas.

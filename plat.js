@@ -347,7 +347,9 @@ function stepPlat(g, inp) {
   if (p.vy >= 0) p.held = false;
   const thrust = fly && (inp.jumpHeld || inp.foam);
   if (thrust) { p.vy = Math.max(-4.2, p.vy - 0.75); g.events.push({ type: 'puff', x: p.x - p.face * 6, y: p.y }); }
-  pl.hover = !fly && !!inp.foam && !p.ground && g.foam > 0 && p.vy > -1.8; // nie hamuje wybicia
+  if (!fly && inp.y > 0 && !p.ground && !p.coyote && !pl.pound) { pl.pound = true; p.vy = 9; p.held = false; }
+  if (p.vy < 0) pl.pound = false; // odbity od wroga
+  pl.hover = !fly && !pl.pound && !!inp.foam && !p.ground && g.foam > 0 && p.vy > -1.8; // nie hamuje wybicia
   if (pl.hover) { g.foam = Math.max(0, g.foam - 1.3); p.vy = Math.max(-1.8, p.vy - 0.75); g.events.push({ type: 'puff', x: p.x - p.face * 6, y: p.y }); }
   const lifts = pl.things.filter(o => o.kind === 'winda');
   for (const o of lifts) { // winda zabiera pasażera
@@ -358,6 +360,11 @@ function stepPlat(g, inp) {
   const fell = p.y; p.lift = null;
   moveBody(pl, p);
   for (const o of lifts) if (p.vy >= 0 && Math.abs(p.x - o.x) < (o.w + p.w) / 2 && fell <= o.y - o.h + 4 && p.y >= o.y - o.h) { p.y = o.y - o.h; p.vy = 0; p.ground = true; p.lift = o; }
+  if (pl.pound && p.ground) { // uderzenie z góry: fala powala wszystko dookoła
+    pl.pound = false; g.events.push({ type: 'pound', x: p.x, y: p.y });
+    for (const o of pl.things) if (o.hp > 0 && o.h > 4 && Math.abs(o.x - p.x) < 62 && Math.abs(o.y - p.y) < 40) hitCritter(g, o, o.boss ? 12 : 40);
+    for (const d of [-1, 0, 1]) for (const k of [1, 2]) breakIce(g, Math.floor(p.x / TILE) + d, Math.floor((p.y + 2) / TILE) - k);
+  }
   if (fly) { if (p.y < 52) { p.y = 52; p.vy = Math.max(0, p.vy); } if (p.wall && !pl.arena) hurtPlat(g, 6, -1); }
   if (Math.abs(p.vx) > 0.1 && p.ground) p.walk += 2.6;
   if (p.bump) bumpTile(g, p.bump);
