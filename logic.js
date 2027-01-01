@@ -114,6 +114,8 @@ const STAGES = [
       { at: 980, foes: ['czekista', 'donosiciel', 'czekista', 'czekista', 'donosiciel'] },
       { at: 1440, foes: ['dzierzynski', 'czekista'] },
     ] },
+  { name: 'ZAMEK EUROKOŁCHOZU', hint: 'SKOK [L], CIOS [J], DRZWI I SKLEP [W], MAPA W PAUZIE [P]', mode: 'zamek' },
+  { name: 'KONTRA', hint: 'STRZAŁ [J] TRZYMAJ, CELUJ STRZAŁKAMI, SKOK [L], PADNIJ [S]', mode: 'kontra' },
 ];
 const ENDLESS = 6, CAMPAIGN = [0, 1, 2, 3, 4, 5, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21]; // etapy kampanii po kolei
 // Gry do wyboru w menu; path to adres po #/, levels to nazwy poziomów (w kampanii poziomem jest etap).
@@ -126,6 +128,8 @@ const GAMES = [
   { path: 'endless', name: 'BIJATYKA BEZ KOŃCA', stage: ENDLESS, levels: [] },
   { path: 'chase', name: 'POŚCIG', stage: 1, par: 75, levels: ['KARETA BISMARCKA', 'ZUS NA KÓŁKACH', 'WALEC REWOLUCJI', 'POCIĄG PANCERNY', 'SANIE CARYCY', 'CZARNY SAMOCHÓD'] },
   { path: 'flight', name: 'LOT', stage: 4, par: 75, levels: ['STO KONKRETÓW', 'ZIELONY ŁAD', 'FISKUS W CHMURACH', 'FEDERACJA', 'GWIAZDA ŚMIERCI'] },
+  { path: 'castle', name: 'ZAMEK EUROKOŁCHOZU', stage: 22, par: 1500, levels: ['SZEŚĆ MOCY, SIEDMIU BOSSÓW'] },
+  { path: 'contra', name: 'KONTRA', stage: 23, par: 110, levels: ['DŻUNGLA PRZEPISÓW', 'KANAŁY FISKUSA', 'DACHY INFLACJI', 'GNIAZDO PLANISTÓW'] },
   { path: 'korwin', name: 'TAJNA MISJA', stage: 18, par: 110, hidden: true, levels: ['WOLNY RYNEK'] }, // ukryte zawsze na końcu
 ];
 // Adres -> { game, stage, level } albo null (menu); unlocked: najdalszy dostępny poziom każdej gry. Zablokowany albo brakujący numer cofa do niego.
@@ -290,7 +294,7 @@ function fighter(kind, x, y) {
   return { kind, x, y, z: 0, vx: 0, vz: 0, face: 1, hp, maxHp: hp, state: 'idle', t: 0, combo: 0, queued: false, cd: 40, safe: 0, flash: 0, walk: 0, variant: 0, side: 1, warp: 100, clock: 0, crack: 0 };
 }
 
-const MODE_INIT = { platforma: g => initPlat(g), labirynt: g => initMaze(g), cegly: g => initBricks(g), kolejka: g => initQueue(g), poscig: g => initRide(g), lot: g => initRide(g) };
+const MODE_INIT = { kontra: g => initKontra(g), zamek: g => initCastle(g), platforma: g => initPlat(g), labirynt: g => initMaze(g), cegly: g => initBricks(g), kolejka: g => initQueue(g), poscig: g => initRide(g), lot: g => initRide(g) };
 // Koniec poziomu: chwila na wybuchy, potem następny poziom albo wygrana.
 function clearLevel(g) { if (!g.cleared) { g.cleared = 70; g.events.push({ type: 'cleared' }); } }
 function nextLevel(g) {
@@ -795,6 +799,7 @@ function update(g, inp) {
   if (g.bricks) return stepBricks(g, inp);
   if (g.queue) return stepQueue(g, inp);
   if (g.ride) return stepRide(g, inp);
+  if (g.kontra) return stepKontra(g, inp);
   if (g.mix > 0) { // pomieszanie języków: lewo to prawo
     g.mix = g.foes.some(f => (f.kind === 'babel' || f.kind === 'tlumacz') && f.hp > 0) ? g.mix - 1 : 0;
     if (g.mix) inp = { ...inp, x: -inp.x };

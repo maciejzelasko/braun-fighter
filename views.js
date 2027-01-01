@@ -12,23 +12,18 @@ const PLAT_SKY = [ // niebo, grunt, cień na poziom
 const PLAT_SCENE = ['', 'muzeum', 'archiwum', '', 'archiwum', 'skarbiec', '', 'muzeum', 'wittenberga', 'wittenberga', '', 'bruksela', '', 'palac', '', 'lubianka'];
 const SODOM_SIGNS = ['BANKIET DLA LOBBYSTÓW', 'WALIZKI: SZATNIA', 'ZŁOTY CIELEC: WEJŚCIE VIP', 'ŁAPÓWKI BEZ KOLEJKI'];
 
-function drawPlat() {
-  const pl = g.plat, p = g.player, cam = Math.round(g.cam), [sky, soil, dark] = PLAT_SKY[g.level];
+function drawBackdrop(scene, sky, cam) {
   const r = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
-  r(-8, -8, W + 16, H + 16, sky); const scene = PLAT_SCENE[g.level];
+  r(-8, -8, W + 16, H + 16, sky);
   if (scene) { // wnętrze lub miasto z bijatyki, dociągnięte do góry
     const img = halls['plat ' + scene] ??= buildHall(scene, 1920), x = -(Math.round(cam * 0.4) % img.width);
     for (const ix of [x, x + img.width]) if (ix < W) { ctx.drawImage(img, 0, 0, img.width, 10, ix, -8, img.width, 54); ctx.drawImage(img, 0, 0, img.width, 172, ix, 44, img.width, 172); }
   } else loopImage(far, cam * 0.3, 72);
   r(-8, -8, W + 16, H + 16, sky + '70'); r(-8, scene ? 214 : 222, W + 16, 70, sky);
+}
+function drawTiles(pl, cam, soil, dark) {
+  const r = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   const tiles = (fn) => { for (let cx = Math.floor(cam / TILE); cx <= Math.floor((cam + W) / TILE); cx++) for (let cy = 0; cy < ROWS; cy++) fn(pl.tiles[cy][cx], cx * TILE - cam, cy * TILE, cx, cy); };
-  const things = front => { for (const o of pl.things) if (o.x > cam - 80 && o.x < cam + W + 80 && (o.kind !== 'roslina') === front) drawCritter(o, o.x - cam, o.y); };
-  if (pl.rule === 'ogien') for (let i = 0; i < 12; i++) { // szyldy i złote cielce w tle
-    const x = 260 + i * 620 - cam; if (x < -200 || x > W + 200) continue;
-    sign(ctx, SODOM_SIGNS[i % 4], x, 64, '#3c0c28', '#ffd840', 8); r(x - 62, 82, 3, 134, '#2c1420'); r(x + 60, 82, 3, 134, '#2c1420');
-    r(x - 26, 192, 52, 24, '#58404c'); r(x - 30, 188, 60, 5, '#7c5c6c'); r(x - 18, 158, 34, 15, '#e0a820'); r(x - 18, 158, 34, 3, '#fff0a0'); for (const lx of [-17, -9, 5, 12]) r(x + lx, 172, 4, 16, '#b88010'); r(x + 12, 148, 16, 13, '#f2c230'); r(x + 24, 154, 7, 6, '#e0a820'); r(x + 12, 142, 3, 7, '#fff0a0'); r(x + 23, 142, 3, 7, '#fff0a0'); r(x + 21, 151, 2, 2, '#111'); r(x - 22, 159, 3, 12, '#b88010');
-  }
-  things(false);
   tiles((ch, x, y, cx, cy) => {
     if (ch === '#') {
       const top = pl.tiles[cy - 1]?.[cx] !== '#';
@@ -51,6 +46,7 @@ function drawPlat() {
       for (const [a, b] of [[3, 4], [19, 4], [3, 19], [19, 19]]) r(x + a, y + b, 2, 2, '#201408');
       if (on) text(ctx, '§', x + 12, y + (clock % 60 < 30 ? 1 : 2), '#fff', 14, 'center');
     }
+    if (ch === 'O') for (let i = 0; i < 4; i++) { const h = 14 + ((clock >> 2) * 7 + i * 5 + cx * 3) % 14; r(x + i * 6, y + TILE - h, 6, h + 1, '#a01c10'); r(x + i * 6 + 1, y + TILE - h * 0.8, 4, h * 0.8 + 1, '#e84818'); r(x + i * 6 + 2, y + TILE - h * 0.45, 2, h * 0.45, '#ffd060'); }
     if (ch === 'X') { r(x, y, TILE, TILE, '#26303c'); r(x + 1, y + 1, 22, 22, '#5c7488'); r(x + 1, y + 1, 22, 2, '#90a8bc'); for (const k of [7, 15]) for (let i = 0; i < 4; i++) { r(x + 5 + i, y + k + 3 - i, 2, 2, '#ffd840'); r(x + 17 - i, y + k + 3 - i, 2, 2, '#ffd840'); } }
     if (ch === 'R' || ch === 'N') { const on = tileAt(pl, cx, cy) === ch, [a, b] = ch === 'R' ? ['#d02838', '#ff8080'] : ['#2c60b8', '#88b8ff']; if (on) { r(x, y, TILE, TILE, '#180c14'); r(x + 1, y + 1, 22, 22, a); r(x + 1, y + 1, 22, 3, b); r(x + 8, y + 9, 8, 8, b); } else for (const [dx, dy, w, h] of [[1, 1, 7, 2], [16, 1, 7, 2], [1, 21, 7, 2], [16, 21, 7, 2], [1, 1, 2, 7], [21, 1, 2, 7], [1, 16, 2, 7], [21, 16, 2, 7]]) r(x + dx, y + dy, w, h, a); }
     if (ch === '=') { r(x, y, TILE, 8, '#201408'); r(x, y + 1, TILE, 5, '#a87444'); r(x, y + 1, TILE, 1, '#e0b078'); r(x + 11, y + 2, 1, 4, '#6c4020'); }
@@ -61,6 +57,19 @@ function drawPlat() {
     }
     if (ch === '^') for (let i = 0; i < 3; i++) { r(x + 3 + i * 7, y + 10, 2, 14, '#e8e8f0'); r(x + 1 + i * 7, y + 19, 6, 5, ['#d02838', '#3c6ca8', '#e8a820'][i]); }
   });
+}
+function drawPlat() {
+  const pl = g.plat, p = g.player, cam = Math.round(g.cam), look = g.castle ? roomOf(g).look : g.level, [sky, soil, dark] = PLAT_SKY[look];
+  const r = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  drawBackdrop(PLAT_SCENE[look], sky, cam);
+  const things = front => { for (const o of pl.things) if (o.x > cam - 80 && o.x < cam + W + 80 && (o.kind !== 'roslina') === front) drawCritter(o, o.x - cam, o.y); };
+  if (pl.rule === 'ogien') for (let i = 0; i < 12; i++) { // szyldy i złote cielce w tle
+    const x = 260 + i * 620 - cam; if (x < -200 || x > W + 200) continue;
+    sign(ctx, SODOM_SIGNS[i % 4], x, 64, '#3c0c28', '#ffd840', 8); r(x - 62, 82, 3, 134, '#2c1420'); r(x + 60, 82, 3, 134, '#2c1420');
+    r(x - 26, 192, 52, 24, '#58404c'); r(x - 30, 188, 60, 5, '#7c5c6c'); r(x - 18, 158, 34, 15, '#e0a820'); r(x - 18, 158, 34, 3, '#fff0a0'); for (const lx of [-17, -9, 5, 12]) r(x + lx, 172, 4, 16, '#b88010'); r(x + 12, 148, 16, 13, '#f2c230'); r(x + 24, 154, 7, 6, '#e0a820'); r(x + 12, 142, 3, 7, '#fff0a0'); r(x + 23, 142, 3, 7, '#fff0a0'); r(x + 21, 151, 2, 2, '#111'); r(x - 22, 159, 3, 12, '#b88010');
+  }
+  things(false);
+  drawTiles(pl, cam, soil, dark);
   things(true);
   if (pl.rule === 'lot' && !p.ground && p.hp > 0) for (let i = 0; i < 4; i++) { const k = (clock * 2 + i * 7) % 26; r(p.x - cam - p.face * 8 - 4 + (i % 2) * 5, p.y - 8 + k, 6 - k / 6, 6 - k / 6, i % 2 ? '#fff' : '#c4d4e0'); }
   if (!(p.safe > 0 && p.safe % 6 < 3) && p.hp > 0) {
@@ -117,6 +126,16 @@ function drawCritter(o, x, y) {
     ctx.drawImage(sprite(look('zielony', { t: 0 })), -FX, -FY + 22); ctx.restore();
   } else if (o.kind === 'drzwi') drawSmall(look('drzwi'), x, y, 1, 0.62);
   else if (o.kind === 'bezpiecznik') { r(-13, -32, 26, 32, '#111'); r(-12, -31, 24, 30, '#a8b0b8'); r(-9, -28, 18, 14, '#26303c'); r(-2, -27, 4, 6, '#ffe040'); r(-4, -22, 4, 6, '#ffe040'); r(-6, -10, 12, 6, clock % 30 < 15 ? '#ff4030' : '#601810'); }
+  else if (o.kind === 'przejscie') {
+    const open = doorOpen(g, o); r(-16, -60, 32, 60, '#111'); r(-14, -58, 28, 58, '#a87444'); r(-11, -54, 22, 54, open ? '#1c1420' : '#6c4828'); if (!open) { r(0, -54, 1, 54, '#3c2414'); r(-6, -32, 12, 10, '#111'); r(-5, -31, 10, 8, '#f2c230'); r(-1, -29, 2, 4, '#111'); }
+    text(ctx, o.dir < 0 ? '▲' : '▼', x, y - 76, open ? '#80e070' : '#a89858', 11, 'center'); if (open && Math.abs(g.player.x - g.cam - x) < 20) text(ctx, '[W]', x, y - 92, '#ffd840', 9, 'center');
+  } else if (o.kind === 'hydrant') { r(-9, -32, 18, 32, '#111'); r(-7, -30, 14, 28, '#d02828'); r(-7, -30, 4, 28, '#ff6858'); r(-12, -24, 24, 8, '#111'); r(-11, -23, 22, 6, '#f2c230'); r(-5, -37, 10, 7, '#111'); r(-4, -36, 8, 5, '#f2c230'); text(ctx, 'ZAPIS', x, y - 52, clock % 60 < 40 ? '#fff' : '#ffd840', 8, 'center'); }
+  else if (o.kind === 'serce') { const b = Math.sin(clock / 12) * 2; for (const [k, col] of [[2, '#111'], [0, '#e02838']]) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x - 5, y - 14 + b, 6 + k, 0, 7); ctx.arc(x + 5, y - 14 + b, 6 + k, 0, 7); ctx.moveTo(x - 11 - k, y - 11 + b); ctx.lineTo(x, y + 2 + k + b); ctx.lineTo(x + 11 + k, y - 11 + b); ctx.fill(); } r(-7, -17 + b, 3, 3, '#ffb0b0'); }
+  else if (o.kind === 'moc') { const b = Math.round(Math.sin(clock / 14) * 3), a = clock / 20; for (let i = 0; i < 8; i++) r(Math.cos(a + i * 0.785) * 22 - 1, -20 + b + Math.sin(a + i * 0.785) * 22, 3, 3, i % 2 ? '#ffd840' : '#fff'); r(-13, -33 + b, 26, 26, '#111'); r(-11, -31 + b, 22, 22, '#8c1428'); text(ctx, { foam: 'P', slide: 'S', laser: 'K', climb: 'L', pound: 'U', air: '2' }[o.moc], x, y - 33 + b, '#ffd840', 15, 'center'); }
+  else if (o.kind === 'sklep') {
+    drawSmall({ ...fighter('hero', 0, 0), variant: 1, t: o.t }, x, y, g.player.x - g.cam < x ? -1 : 1, 0.5); r(-34, -22, 26, 22, '#111'); r(-32, -20, 22, 20, '#a87444'); r(-35, -25, 28, 5, '#f2c230');
+    text(ctx, 'WOLNY RYNEK', x, y - 96, '#ffd840', 9, 'center'); text(ctx, tr(PERK_TEXT[g.castle.bought % 3][0]) + ': ' + price(g) + ' $', x, y - 82, g.plat.coins >= price(g) ? '#80e070' : '#ff8070', 8, 'center'); text(ctx, '[W] - KUP', x, y - 70, '#fff', 8, 'center');
+  }
   else if (o.kind === 'sopel') { const k = o.fall && o.fall < 20 ? clock % 4 - 1 : 0; if (!o.fall || o.fall < 20) r(-12, -27, 24, 5, '#d8f4fc'); for (let i = 0; i < 6; i++) r(-6 + i + k, -24 + i * 4, 12 - i * 2, 4, i % 2 ? '#8cd0ec' : '#c8f0fc'); r(-3 + k, -22, 2, 12, '#fff'); }
   else if (o.kind === 'teza') { const b = Math.round(Math.sin(clock / 12) * 2); r(-10, -23 + b, 20, 20, '#3c2810'); r(-9, -22 + b, 18, 18, '#f4e4b0'); for (let i = 0; i < 3; i++) r(-6, -19 + b + i * 4, 12, 1, '#806030'); r(-2, -24 + b, 4, 4, '#8c8894'); }
   else if (o.kind === 'moneta') { const w = Math.max(2, Math.round(Math.abs(Math.cos(clock / 12)) * 12)); r(-w / 2 - 1, -17, w + 2, 15, '#604008'); r(-w / 2, -16, w, 13, '#f2c230'); if (w > 7) r(-1, -13, 2, 7, '#a87c10'); }
@@ -125,6 +144,20 @@ function drawCritter(o, x, y) {
   else if (o.kind === 'fala') for (let i = 0; i < 3; i++) r(-Math.sign(o.vx) * i * 5 - 3, -16 + i * 4, 6, 16 - i * 4, i % 2 ? '#a87c10' : '#f2c230');
   else drawThing({ ...o, x, y });
   if (o.foamed && !WALKERS.includes(o.kind) && o.kind !== 'ksef') for (const [a, b, s] of [[-12, -4, 9], [-3, -9, 11], [6, -3, 8]]) { r(a, b - o.h / 2, s, s, '#c4d4e0'); r(a + 1, b - o.h / 2, s - 2, s - 2, '#fff'); }
+}
+
+// Mapa zamku: odwiedzone komnaty, a obok nich zarysy tych, do których widać przejście.
+function drawCastleMap(x0, y0, cw, ch, full) {
+  const { seen, can } = g.castle, r = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+  for (const o of CASTLE) {
+    if (!seen[o.id]) continue;
+    const x = x0 + o.x * cw, y = y0 + o.y * ch, w = o.w * cw, here = o.id === g.castle.room, boss = o.put.find(([, , s]) => CRITTERS[s]?.boss), won = boss && g.castle.taken[o.id + ',' + boss[0] + ',' + boss[1]];
+    r(x, y, w - 1, ch - 1, '#111'); r(x + 1, y + 1, w - 3, ch - 3, here ? (clock % 40 < 26 ? '#ffd840' : '#a87c10') : boss ? (won ? '#4c6c4c' : '#8c2030') : '#4c5c7c');
+    if (o.out.includes('L')) r(x - 1, y + ch / 2 - 1, 2, 2, '#fff'); if (o.out.includes('P')) r(x + w - 2, y + ch / 2 - 1, 2, 2, '#fff');
+    if (!full) continue;
+    for (const [px, , s] of o.put) { const at = x + (px / 20) * cw; if (['+', '-', '_', '!'].includes(s)) text(ctx, s === '+' || s === '!' ? '▲' : '▼', at, y + ch - 14, '#fff', 7, 'center'); if (s === 'S') r(at - 2, y + 4, 4, 7, '#ff5040'); if (s === 'Q') text(ctx, '$', at, y + 2, '#ffd840', 10, 'center'); if (s.includes('H') && !g.castle.taken[o.id + ',' + (px + s.indexOf('H')) + ',' + o.put.find(q => q[2] === s)[1]]) r(at - 2, y + 4, 4, 4, '#ff80a0'); }
+  }
+  if (full) Object.keys(MOCE).forEach((k, i) => text(ctx, can[k] ? MOCE[k] : '???', i % 2 ? 250 : 20, 214 + (i >> 1) * 14, can[k] ? '#80e070' : '#6c6878', 8));
 }
 
 // --- 3D ---
@@ -282,7 +315,7 @@ function drawQueue() {
 
 // --- menu: kafelki z kadrem z każdej gry ---
 const MENU = GAMES.filter(o => !o.hidden);
-const TILES = MENU.map((_, i) => ({ x: 158 + (i % 2) * 160, y: 40 + (i >> 1) * 46, w: 156, h: 43 }));
+const TILES = MENU.map((_, i) => ({ x: 158 + (i % 2) * 160, y: 38 + (i >> 1) * 37, w: 156, h: 35 }));
 const levelText = () => g.levels > 1 || g.level ? tr('POZIOM ') + (g.level + 1) + '/' + GAMES[gameSel].levels.length + '   ' : '';
 const STAGE_BOX = i => { const gap = Math.min(24, 214 / GAMES[gameSel].levels.length); return { x: Math.round(262 + i * gap), y: 227, w: Math.round(gap) - 3, h: 16 }; };
 function drawStar(x, y, rad, on) {
@@ -300,7 +333,8 @@ function makeThumbs() {
     [8, 1, 130, 75, g => { Object.assign(g.maze, { x: 11.5, y: 23.5, a: -Math.PI / 2 }); }],
     [9, 90, 130, 60], [10, 1, 20, 90, g => { g.queue.body = [9, 8, 7, 6, 5, 4].map(x => ({ x, y: 5 })); g.queue.ticket = { x: 11, y: 5 }; g.queue.desk = { x: 8, y: 3 }; g.queue.deskT = 500; }],
     [6, 1, 120, 120, g => { g.player.x = 230; g.foes = ['posel', 'lad'].map((k, i) => Object.assign(fighter(k, [170, 300][i], 222), { face: i ? -1 : 1 })); }],
-    [1, 200, 30, 130], [4, 260, 30, 90],
+    [1, 200, 30, 130], [4, 260, 30, 90], [22, 1, 120, 120, g => { enterRoom(g, CASTLE.find(r => r.id === 'mauzoleum'), 300); g.plat.things.find(o => o.boss).x = 400; }],
+    [23, 46, 50, 120, g => { g.kontra.pick = false; g.player.x = 150; g.kontra.duo[1].x = 100; addFoe(g.kontra, 'r', 290, 216, { awake: true }); for (const h of g.kontra.duo) h.arm = 'rozprysk'; }],
   ];
   thumbs = shots.map(([stage, ticks, x, y, setup], i) => {
     g = newGame(stage); mode = 'play'; hintT = 0;
@@ -339,9 +373,9 @@ function drawTitle() {
   TILES.forEach((b, i) => {
     const on = i === gameSel;
     ctx.fillStyle = on ? '#ffd840' : '#3c3844'; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = on ? '#8c1428' : '#1c1a22'; ctx.fillRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4);
-    ctx.drawImage(thumbs[i], b.x + 2, b.y + 2);
-    const lines = wrapText(tr(GAMES[i].name), 11);
-    lines.forEach((l, n) => text(ctx, l, b.x + 113, b.y + 14 - (lines.length - 1) * 6 + n * 12, on ? '#ffd840' : '#e8e4f0', 8, 'center'));
+    ctx.drawImage(thumbs[i], b.x + 2, b.y + 2, 55, 31);
+    const lines = wrapText(tr(GAMES[i].name), 13);
+    lines.forEach((l, n) => text(ctx, l, b.x + 106, b.y + 10 - (lines.length - 1) * 6 + n * 12, on ? '#ffd840' : '#e8e4f0', 8, 'center'));
   });
   const { levels, stage } = GAMES[gameSel];
   if (levels.length) {
@@ -358,4 +392,75 @@ function drawTitle() {
   const all = MENU.reduce((n, o) => n + o.levels.length * 3, 0), got = MENU.flatMap(o => save.stars[o.path] || []).reduce((n, s) => n + (s || 0), 0);
   drawStar(50, 258, 6, true); text(ctx, got + '/' + all, 62, 252, '#ffd840', 10);
   text(ctx, 'ENTER LUB KLIK - GRAJ   P - PAUZA   M - DŹWIĘK', 316, 256, clock % 60 < 40 ? '#ffd840' : '#a89858', 8, 'center');
+}
+
+// --- Kontra ---
+const KONTRA_LOOK = [['', '#1c4430', '#5c6c3c', '#40502c'], ['skarbiec', '#24384c', '#64707c', '#48525c'], ['', '#6c3424', '#7c6c64', '#5c504c'], ['kuznica', '#3c1820', '#6c4c50', '#4c3438']];
+const ARM_COL = { zwykla: '#e8f4fc', seria: '#ffd840', rozprysk: '#ff8040', laser: '#ff3030', fala: '#a8e0ff' }, ARM_SIGN = { rozprysk: 'R', seria: 'S', laser: 'L', fala: 'F' };
+function drawKontra() {
+  const k = g.kontra, cam = Math.round(g.cam), [scene, sky, soil, dark] = KONTRA_LOOK[g.level];
+  const r = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  const disc = (x, y, rad, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill(); };
+  drawBackdrop(scene, sky, cam);
+  if (!g.level) for (let i = 0; i < 9; i++) { // dżungla: pnie i korony
+    const x = ((i * 83 - cam * 0.55) % 747 + 747) % 747 - 110; r(x - 6, 90, 12, 130, '#2c2014'); r(x - 4, 90, 4, 130, '#4c3820');
+    for (const [dx, dy, rad] of [[-22, 84, 24], [20, 80, 26], [0, 64, 28]]) { disc(x + dx, dy, rad, '#123018'); disc(x + dx - 3, dy - 4, rad - 5, i % 2 ? '#24602c' : '#2c6c38'); } text(ctx, '§', x, 62, '#8cc870', 16, 'center');
+  }
+  drawTiles(k, cam, soil, dark);
+  if (k.boss === 'mur' && k.arena) { const x = k.end - 84 - cam; r(x, 0, 90, 216, '#111'); r(x + 3, 0, 84, 216, '#6c7078'); for (let y = 4; y < 216; y += 18) for (let i = 0; i < 4; i++) r(x + 5 + i * 21 - (y / 18 | 0) % 2 * 8, y, 19, 15, '#8c9098'); sign(ctx, 'MUR REGULACJI', x + 46, 34, '#24489c', '#ffd830', 8); }
+  if (k.boss === 'hydra' && k.arena) for (const o of k.foes) if (o.part) for (let i = 0; i < 9; i++) { const t = i / 9, x = k.end - 14 - cam + (o.x + 14 - k.end) * t, y = 200 + (o.y - 14 - 200) * t + Math.sin(t * 6 + clock / 14 + o.n) * 6; disc(x, y, 12 - i * 0.4, '#10240c'); disc(x, y, 10 - i * 0.4, i % 2 ? '#3c8c34' : '#58b04c'); }
+  for (const o of k.drops) { const x = o.x - cam, y = o.y;
+    if (o.kind === 'paczka' || o.kind === 'bron') {
+      r(x - 13, y - 20, 26, 18, '#111'); r(x - 11, y - 18, 22, 14, o.arm ? '#8c1428' : '#5c7488'); r(x - 11, y - 18, 22, 2, '#c8d8e4');
+      if (o.kind === 'paczka') { const f = clock % 8 < 4 ? 3 : 0; r(x - 24, y - 16 - f, 10, 4, '#e8e8f0'); r(x + 14, y - 16 - f, 10, 4, '#e8e8f0'); }
+      text(ctx, o.arm ? ARM_SIGN[o.arm] : '?', x, y - 20, '#ffd840', 12, 'center');
+    } else drawThing({ ...o, x, y });
+  }
+  for (const o of k.foes) { const x = Math.round(o.x - cam), y = Math.round(o.y); if (x > -80 && x < W + 80) drawKontraFoe(o, x, y, r, disc); }
+  for (const h of [...k.duo].sort(a => a === g.player ? 1 : -1)) if (!h.out && !(h.safe > 0 && h.safe % 6 < 3)) {
+    const x = h.x - cam, [mx, my] = muzzle(h);
+    if (h.h < 30) { ctx.save(); ctx.translate(Math.round(x), Math.round(h.y) - 9); ctx.rotate(h.face * 1.4); drawSmall({ ...h, state: 'idle' }, 0, 14, h.face, 0.44); ctx.restore(); }
+    else drawSmall(h, x, h.y, h.face, 0.5);
+    ctx.lineCap = 'butt'; for (const [w, col] of [[7, '#111'], [4, h.variant ? '#a87444' : '#d02828'], [1, '#ffffff90']]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x + (h.h < 30 ? h.face * 8 : 0), h.y - (h.h < 30 ? 9 : 31)); ctx.lineTo(mx - cam, my); ctx.stroke(); }
+    if (h === g.player) text(ctx, '▼', x, h.y - (h.h < 30 ? 36 : 72), '#ffd840', 8, 'center');
+  }
+  for (const s of k.shots) { const x = s.x - cam, y = s.y;
+    if (!s.own) { if (s.look) drawThing({ kind: s.look, x, y: y + 8 }); else { disc(x, y, 6, '#50101c'); disc(x, y, 4, '#ff4858'); disc(x - 1, y - 1, 1.5, '#fff'); } continue; }
+    if (s.arm === 'laser') { for (const [w, col] of [[6, '#ff282870'], [3, '#fff4e0']]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x - s.vx * 2.4, y - s.vy * 2.4); ctx.lineTo(x, y); ctx.stroke(); } continue; }
+    const rad = s.arm === 'fala' ? 9 : s.arm === 'seria' ? 3 : 4; disc(x, y, rad + 1.5, '#111'); disc(x, y, rad, s.variant && s.arm === 'zwykla' ? '#f06070' : ARM_COL[s.arm]); disc(x - 1, y - 1, rad * 0.4, '#fff');
+  }
+}
+function drawKontraFoe(o, x, y, r, disc) {
+  const hot = o.flash > 2;
+  if (o.kind === 'dzialko' || o.kind === 'armata') {
+    const big = o.kind === 'armata' ? 1.5 : 1, a = Math.atan2(g.player.y - 25 - o.y + o.h / 2, g.player.x - o.x), cy = y - o.h / 2; if (big === 1) r(x - 13, y - 8, 26, 8, '#111');
+    for (const [w, col] of [[9 * big, '#111'], [6 * big, hot ? '#fff' : '#8c9cac']]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x + Math.cos(a) * 19 * big, cy + Math.sin(a) * 19 * big); ctx.stroke(); }
+    disc(x, cy, 11 * big, '#111'); disc(x, cy, 9 * big, hot ? '#fff' : '#24489c'); text(ctx, '§', x, cy - 9, '#ffd830', 12, 'center');
+  } else if (o.kind === 'pieczec') {
+    disc(x, y - 26, 28, '#111'); disc(x, y - 26, 25, hot ? '#fff' : o.shut ? '#5c5c64' : '#c02030'); disc(x, y - 26, 17, '#111'); disc(x, y - 26, 15, o.shut ? '#84848c' : clock % 20 < 10 ? '#ff6050' : '#e83038'); text(ctx, 'UE', x, y - 35, '#ffd830', 14, 'center');
+  } else if (o.kind === 'glowa') {
+    r(x - 24, y - 37, 48, 38, '#10240c'); r(x - 22, y - 35, 44, 34, hot ? '#fff' : '#58b04c'); r(x - 22, y - 35, 44, 5, '#98e080'); r(x - 30, y - (o.open ? 20 : 15), 14, o.open ? 6 : 12, '#10240c'); r(x - 28, y - (o.open ? 24 : 14), 14, 5, '#3c8c34');
+    if (o.open) { r(x - 28, y - 7, 16, 6, '#3c8c34'); r(x - 24, y - 15, 10, 7, '#ff8030'); } for (const d of [-14, 0]) { r(x + d, y - 29, 9, 7, '#fff'); r(x + d + 1, y - 27, 4, 5, '#c01820'); } text(ctx, o.name, x + 6, y - 20, '#ffe8a0', 11, 'center');
+  } else if (o.kind === 'helikopter') {
+    const f = o.face || -1, s = (dx, dy, w, h, col) => r(x + (f < 0 ? dx : -dx - w), y + dy, w, h, col);
+    s(20, -32, 42, 10, '#111'); s(20, -30, 40, 6, '#3c7c4c'); s(54, -44, 8, 20, '#111'); s(-38, -42, 66, 38, '#111'); s(-36, -40, 62, 34, hot ? '#fff' : '#48985c'); s(-36, -40, 62, 5, '#88d098'); s(-33, -33, 22, 15, '#a8e0f4'); s(-33, -33, 8, 4, '#fff'); s(-28, 0, 50, 4, '#111'); s(-20, -5, 3, 6, '#111'); s(10, -5, 3, 6, '#111');
+    r(x - 7, y - 50, 4, 9, '#111'); const w = clock % 4 < 2 ? 62 : 34; r(x - 5 - w, y - 53, w * 2, 4, '#c8d0d8'); text(ctx, '2%', x + 6, y - 32, '#ffd840', 14, 'center');
+  } else if (o.kind === 'serce') {
+    const b = 1 + Math.sin(clock / (o.hp < o.maxHp / 2 ? 5 : 9)) * 0.06; for (let i = 0; i < 5; i++) { ctx.strokeStyle = '#701020'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(x, y - 42); ctx.quadraticCurveTo(x + 30, y - 110 + i * 40 + Math.sin(clock / 20 + i) * 8, x + 70, y - 120 + i * 46); ctx.stroke(); }
+    ctx.save(); ctx.translate(x, y - 42); ctx.scale(b, b);
+    for (const [q, col] of [[3, '#2c0810'], [0, hot ? '#fff' : o.shut ? '#8c2c3c' : '#e83048']]) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(-19, -16, 22 + q, 0, 7); ctx.arc(19, -16, 22 + q, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(-40 - q, -8); ctx.lineTo(0, 42 + q); ctx.lineTo(40 + q, -8); ctx.fill(); }
+    ctx.fillStyle = '#ffb0b0'; ctx.fillRect(-28, -28, 9, 6); if (o.shut) { ctx.fillStyle = '#c01828'; for (const a of [-0.5, 0.5]) { ctx.save(); ctx.rotate(a); ctx.fillRect(-46, -6, 92, 10); ctx.restore(); } ctx.fillStyle = '#f2c230'; ctx.fillRect(-7, -7, 14, 14); }
+    ctx.restore();
+  } else if (o.kind === 'paragraf' || o.kind === 'dron') drawThing({ ...o, x, y });
+  else drawCritter(o, x, y);
+}
+// Wybór bohatera przed pierwszym poziomem.
+function drawPick() {
+  shade(0.72); text(ctx, 'KTO PROWADZI?', W / 2, 40, '#ffd840', 20, 'center');
+  ['BRAUN', 'KORWIN'].forEach((name, i) => {
+    const x = 130 + i * 130, on = g.player.variant === i;
+    ctx.fillStyle = on ? '#ffd840' : '#3c3844'; ctx.fillRect(x - 6, 76, 102, 112); ctx.fillStyle = on ? '#8c1428' : '#1c1a22'; ctx.fillRect(x - 3, 79, 96, 106);
+    ctx.drawImage(sprite({ ...fighter('hero', 0, 0), variant: i, t: on ? clock : 0 }), FX - 40, FY - 112, 80, 84, x + 5, 82, 80, 84); text(ctx, name, x + 45, 167, on ? '#ffd840' : '#a8a0b0', 12, 'center');
+  });
+  text(ctx, 'DRUGI BIEGNIE Z TOBĄ. GDY PADNIESZ, PRZEJMUJESZ JEGO.', W / 2, 200, '#fff', 8, 'center'); text(ctx, '< >  I  ENTER', W / 2, 218, clock % 60 < 40 ? '#ffd840' : '#a89858', 11, 'center');
 }
