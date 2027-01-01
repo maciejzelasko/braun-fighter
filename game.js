@@ -81,8 +81,11 @@ function spray(n, x, y, floor, dir, cols, power) {
 const QUIPS = {
   eurokrata: ['ZŁOŻĘ REZOLUCJĘ!', 'BEZ DYREKTYWY?!', 'WYRAŻAM ZANIEPOKOJENIE!', 'TO NIE PO PROCEDURZE!'],
   komisarz: ['MÓJ ŚLAD WĘGLOWY!', 'TO NIEEKOLOGICZNE!', 'A GDZIE KAUCJA?!'],
+  posel: ['ZAWSZE BYŁEM Z WAMI!', 'ZAKŁADAM WŁASNY KLUB!', 'TO NIE BYŁ MÓJ PODPIS!'],
+  sledczy: ['NIE MAM WIĘCEJ PYTAŃ!', 'PROSZĘ O PRZERWĘ!', 'RAPORT ZA PÓŁ ROKU!'],
   marszalek: ['ZAMYKAM POSIEDZENIE!'],
 };
+const shout = (word, x, y, t, col = '#fff') => fx.push({ word, x: clamp(x, g.cam + 90, g.cam + W - 90), y, t, col, size: 10 });
 const EVENTS = {
   swing(e) { noise(0.12, 900, 0.12); if (e.foam) { noise(0.4, 5000, 0.15); spray(26, e.x, e.y - 40, e.y, e.dir, ['#fff', '#d8e4ec'], 4); } },
   hit(e) {
@@ -97,8 +100,11 @@ const EVENTS = {
   },
   quip(e) {
     const q = QUIPS[e.kind];
-    fx.push({ word: q[Math.floor(Math.random() * q.length)], x: clamp(e.x, g.cam + 90, g.cam + W - 90), y: e.y - 128, t: 75, col: '#fff', size: 10 });
+    shout(q[Math.floor(Math.random() * q.length)], e.x, e.y - 128, 75);
   },
+  switch(e) { tone(330, 660, 0.1, 'triangle', 0.15); if (Math.random() < 0.5) shout('ZMIENIAM KLUB!', e.x, e.y - 128, 45, '#ffb050'); },
+  question(e) { tone(500, 500, 0.08, 'square', 0.1); tone(700, 700, 0.12, 'square', 0.1, 0.1); shout('PYTANIE KOMISJI!', e.x, e.y - 124, 32, '#ff8070'); },
+  probe() { say('KOMISJA ŚLEDCZA', 130); tone(110, 70, 0.6, 'sawtooth', 0.2); },
   thud() { tone(90, 35, 0.2, 'sine', 0.4); shake = Math.max(shake, 5); },
   laser() { tone(1800, 120, 0.4, 'sawtooth', 0.14); tone(900, 90, 0.4, 'square', 0.08); shake = 8; },
   jump() { tone(220, 520, 0.14, 'square', 0.08); },
@@ -120,7 +126,7 @@ function drawFighter(f) {
   if (dead && f.kind !== 'hero' && f.t > 50 && f.t % 6 < 3) return;
   if (f.safe > 0 && f.kind === 'hero' && f.safe % 6 < 3) return;
   ctx.save();
-  ctx.translate(x, y - Math.round(f.z)); ctx.scale(f.face, 1);
+  ctx.translate(x, y - Math.round(f.z)); ctx.scale(f.kind === 'posel' && f.state === 'hurt' && f.t % 8 < 4 ? -f.face : f.face, 1); // poseł się obraca
   if (f.state === 'down') {
     const rise = !dead && f.t > 48 ? (62 - f.t) / 14 : 1;
     ctx.translate(0, -8); ctx.rotate(-Math.PI / 2 * Math.min(1, f.t / 14) * Math.max(0, rise)); ctx.translate(-10, 8);

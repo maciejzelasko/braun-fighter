@@ -7,7 +7,15 @@ const LOOKS = {
   hero: { leg: 25, torso: 37, arm: 17, wide: 19, limb: 9, tie: '#a01828', coat: '#26242b', coat2: '#45434d', pants: '#1c1b21', pants2: '#33313a', shoe: '#0d0c10', skin: '#e08a58', weapon: 'gasnica' },
   eurokrata: { leg: 24, torso: 34, arm: 16, wide: 18, limb: 9, coat: '#1c3c94', coat2: '#4468cc', pants: '#182c6c', pants2: '#2c4694', shoe: '#14121a', skin: '#e2a077', tie: '#f4c820', hair: '#6a4426', glasses: true, weapon: 'teczka' },
   komisarz: { leg: 24, torso: 35, arm: 16, wide: 20, limb: 9, coat: '#2c7a3c', coat2: '#5cb45c', pants: '#6c5c40', pants2: '#8c7a58', shoe: '#3b1d14', skin: '#d99468', tie: '#a4d844', hair: '#c87030', weapon: 'wiatrak' },
+  posel: { leg: 24, torso: 34, arm: 16, wide: 19, limb: 9, pants: '#3c3a44', pants2: '#5a5864', shoe: '#14121a', skin: '#e6a880', hair: '#2c2420', weapon: 'choragiewka' },
+  sledczy: { leg: 24, torso: 35, arm: 16, wide: 19, limb: 9, coat: '#a08458', coat2: '#c8ac78', pants: '#4c4438', pants2: '#686050', shoe: '#2a1c14', skin: '#dc9c74', weapon: 'lupa' },
   marszalek: { leg: 27, torso: 43, arm: 20, wide: 31, limb: 13, coat: '#5e1c34', coat2: '#a03c5c', pants: '#2a2a2e', pants2: '#48484e', shoe: '#14121a', skin: '#dc9468', tie: '#f2c230', wig: true, boss: true, weapon: 'laska' },
+};
+
+const VARIANTS = {
+  // kluby posła obrotowego; barwy zmyślone, bez odniesienia do prawdziwych partii
+  posel: [['#8c3ca8', '#c070dc'], ['#e07c20', '#ffb050'], ['#18a098', '#58dcd0'], ['#d84888', '#ff88b8'], ['#a89c28', '#e4d850']].map(([coat, coat2]) => ({ coat, coat2, tie: coat2 })),
+  sledczy: [{ tie: '#a01828', hat: '#6c5434' }, { tie: '#2c5ca0', hat: '#3c3c44', coat: '#5c6068', coat2: '#888c98' }, { tie: '#3c8048', hat: '#4c3828', coat: '#74543c', coat2: '#a07c5c' }],
 };
 
 // Kąty od pionu w dół, dodatnie do przodu: [udo, łydka], [ramię, przedramię], broń.
@@ -104,6 +112,7 @@ function drawBody(c, L, p) {
     r(11 + s, -16, 3, 6, L.skin); r(11 + s, -11, 3, 1, '#b8704a');
     r(5, -7, 7, 2, '#5c1a18');
     if (L.hair) { r(-12, -31, 22, 7, L.hair); r(-12, -26, 7, 11, L.hair); r(8, -28, 4, 4, L.hair); }
+    if (L.hat) { r(-10, -36, 19, 11, L.hat); r(-16, -27, 32, 4, L.hat); r(-10, -29, 19, 2, '#111'); r(9, -8, 6, 3, '#4a2a1c'); }
     if (L.glasses) { r(3, -18, 9, 7, '#111'); r(4, -17, 7, 5, '#a8d8f0'); r(7, -16, 2, 3, '#111'); r(-4, -17, 7, 1, '#111'); }
     if (L.wig) { // peruka z lokami
       r(-15, -36, 27, 9, '#e8e4d8'); r(-17, -30, 13, 28, '#e8e4d8');
@@ -125,6 +134,11 @@ function drawBody(c, L, p) {
     } else if (L.weapon === 'teczka') {
       r(-2, -1, 4, 5, '#2b2b30'); r(-10, 4, 20, 15, '#24489c'); r(-10, 4, 20, 2, '#5c84dc');
       for (const [x, y] of [[-1, 7], [4, 9], [4, 13], [-1, 15], [-6, 13], [-6, 9]]) r(x, y, 2, 2, '#ffd830');
+    } else if (L.weapon === 'choragiewka') {
+      line([[0, -5], [0, 32]], 3, '#c89c5c'); r(0, 15, 17, 14, L.coat2); r(0, 20, 17, 4, L.coat); r(13, 15, 4, 3, L.coat);
+    } else if (L.weapon === 'lupa') {
+      line([[0, -5], [0, 14]], 4, '#4a2c18'); c.fillStyle = '#d8b040'; c.beginPath(); c.arc(0, 22, 10, 0, 7); c.fill();
+      c.fillStyle = '#b8e4f4'; c.beginPath(); c.arc(0, 22, 7, 0, 7); c.fill(); r(-4, 18, 3, 4, '#fff');
     } else if (L.weapon === 'wiatrak') {
       line([[0, -5], [0, 24]], 4, '#e8ecec');
       for (const a of [0.4, 2.5, 4.6]) line([[0, 24], [Math.sin(a) * 13, 24 + Math.cos(a) * 13]], 4, '#f8fafa');
@@ -168,10 +182,10 @@ function canvas(w, h) { const cv = document.createElement('canvas'); cv.width = 
 
 const spriteCache = new Map();
 function sprite(f) {
-  const [name, pose] = poseOf(f), white = f.flash > 3, key = f.kind + name + white;
+  const [name, pose] = poseOf(f), white = f.flash > 3, key = f.kind + f.variant + name + white;
   if (!spriteCache.has(key)) {
     const cv = canvas(SW, SH);
-    drawBody(cv.getContext('2d', { willReadFrequently: true }), LOOKS[f.kind], pose);
+    drawBody(cv.getContext('2d', { willReadFrequently: true }), { ...LOOKS[f.kind], ...VARIANTS[f.kind]?.[f.variant] }, pose);
     spriteCache.set(key, harden(cv, white));
   }
   return spriteCache.get(key);

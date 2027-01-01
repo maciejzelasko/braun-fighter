@@ -3,15 +3,17 @@ const W = 480, H = 270, FLOOR_TOP = 186, FLOOR_BOT = 260;
 const LASER_COST = 35, LASER_TIME = 32, LASER_ON = 10;
 const WAVES = [
   { at: 60, foes: ['eurokrata', 'eurokrata', 'eurokrata'] },
-  { at: 480, foes: ['eurokrata', 'komisarz', 'eurokrata', 'komisarz'] },
-  { at: 900, foes: ['komisarz', 'eurokrata', 'komisarz', 'eurokrata', 'komisarz'] },
-  { at: 1340, foes: ['eurokrata', 'komisarz', 'komisarz', 'eurokrata', 'eurokrata', 'komisarz', 'eurokrata'] },
-  { at: 1780, foes: ['marszalek', 'eurokrata', 'komisarz', 'eurokrata', 'komisarz'] },
+  { at: 480, foes: ['eurokrata', 'posel', 'eurokrata', 'komisarz'] },
+  { at: 900, foes: ['sledczy', 'sledczy', 'sledczy', 'eurokrata', 'komisarz'] },
+  { at: 1340, foes: ['posel', 'komisarz', 'sledczy', 'sledczy', 'sledczy', 'posel', 'eurokrata'] },
+  { at: 1780, foes: ['marszalek', 'posel', 'komisarz', 'eurokrata', 'komisarz'] },
 ];
 const LEVEL = 1780 + W;
 const KINDS = {
   eurokrata: { hp: 32, speed: 0.95, dmg: 6, reach: 40, windup: 20, score: 100, blind: 80 },
   komisarz: { hp: 46, speed: 0.75, dmg: 10, reach: 56, windup: 26, score: 200, blind: 80 },
+  posel: { hp: 55, speed: 1.2, dmg: 8, reach: 50, windup: 22, score: 250, blind: 80 },
+  sledczy: { hp: 44, speed: 1.05, dmg: 5, reach: 46, windup: 32, score: 150, blind: 80 },
   marszalek: { hp: 230, speed: 0.7, dmg: 16, reach: 64, windup: 30, score: 1000, armor: true, blind: 25 },
 };
 // Trzy ciosy gaśnicą; ostatni przewraca.
@@ -25,11 +27,12 @@ const FOAM = { min: 10, drain: 1, refill: 0.12, reach: 150, band: 18, pulse: 6 }
 // Płonące śmietniki: ugaszenie pianą leczy.
 const BINS = [[400, 200], [800, 206], [1200, 198], [1620, 204], [2090, 200]], BIN_FIRE = 6, BIN_HEAL = 20;
 const DODGE_Z = 20; // powyżej tej wysokości ciosy wrogów chybiają
+const BARWY = 5; // ile klubów ma poseł obrotowy
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function fighter(kind, x, y) {
   const hp = kind === 'hero' ? 100 : KINDS[kind].hp;
-  return { kind, x, y, z: 0, vx: 0, vz: 0, face: 1, hp, maxHp: hp, state: 'idle', t: 0, combo: 0, queued: false, cd: 40, safe: 0, flash: 0, walk: 0 };
+  return { kind, x, y, z: 0, vx: 0, vz: 0, face: 1, hp, maxHp: hp, state: 'idle', t: 0, combo: 0, queued: false, cd: 40, safe: 0, flash: 0, walk: 0, variant: 0, side: 1 };
 }
 
 function newGame() {
@@ -47,6 +50,10 @@ function damage(g, f, dmg, dir, knock) {
     setState(f, 'down'); f.vx = dir * 3; f.vz = 3.4; f.face = -dir;
   } else if (!armor || knock) {
     setState(f, 'hurt'); f.vx = dir * 1.6;
+  }
+  if (f.kind === 'posel' && f.hp > 0) { // zmienia klub i przechodzi na drugą stronę
+    f.variant = (f.variant + 1) % BARWY; f.side = f.x > g.player.x ? -1 : 1; f.cd = 45;
+    g.events.push({ type: 'switch', x: f.x, y: f.y });
   }
   if (f.hp === 0 && f.kind !== 'hero') { g.score += KINDS[f.kind].score; g.events.push({ type: 'quip', kind: f.kind, x: f.x, y: f.y }); }
   g.events.push({ type: 'hit', x: f.x, y: f.y, dir, knock: !!knock, hero: f.kind === 'hero' });
@@ -152,6 +159,27 @@ function stepPlayer(g, inp) {
   if (p.state !== 'foam') g.foam = Math.min(100, g.foam + FOAM.refill);
 }
 
+// Komisja śledcza: otacza z dwóch stron i uderza jednocześnie, gdy wszyscy sprawni są na miejscu.
+function stepProbe(g, f) {
+  const p = g.player, k = KINDS.sledczy;
+  const team = g.foes.filter(o => o.kind === 'sledczy' && o.hp > 0), slot = team.indexOf(f);
+  const near = o => Math.abs(p.x - o.x) < k.reach && Math.abs(p.y - o.y) < 12;
+  const able = team.filter(o => o.state === 'idle' || o.state === 'walk');
+  f.face = p.x < f.x ? -1 : 1;
+  f.cd--;
+  const chase = p.state !== 'down' && p.hp > 0;
+  // po 90 klatkach czekania na resztę uderza ten, kto może
+  if (chase && f.cd <= 0 && near(f) && (f.cd < -90 || able.every(o => o.cd <= 0 && near(o)))) {
+    const squad = f.cd < -90 ? [f] : able;
+    for (const o of squad) { setState(o, 'attack'); o.face = p.x < o.x ? -1 : 1; }
+    g.events.push({ type: 'question', x: f.x, y: f.y });
+    return;
+  }
+  const gap = !chase ? 120 : f.cd > 0 ? 74 : 32, off = slot === 2 ? (p.y + 10 > FLOOR_BOT ? -10 : 10) : 0;
+  const mx = clamp(p.x + (slot === 1 ? -gap : gap), g.cam + 14, g.cam + W - 14) - f.x, my = clamp(p.y + off, FLOOR_TOP, FLOOR_BOT) - f.y;
+  move(f, Math.abs(mx) > 3 ? mx : 0, Math.abs(my) > 1 ? my : 0, k.speed);
+}
+
 function stepFoe(g, f, i) {
   const p = g.player, k = KINDS[f.kind];
   if (!stunned(g, f)) {
@@ -159,7 +187,8 @@ function stepFoe(g, f, i) {
     if (f.state === 'attack') {
       if (f.t === k.windup && dx * f.face > -10 && dx * f.face < k.reach + 6 && Math.abs(dy) < 13 && p.z < DODGE_Z) damage(g, p, k.dmg, f.face, f.kind === 'marszalek');
       if (f.t > k.windup + 18) { setState(f, 'idle'); f.cd = 45 + Math.random() * 60; }
-    } else {
+    } else if (f.kind === 'sledczy') stepProbe(g, f);
+    else {
       f.face = dx < 0 ? -1 : 1;
       f.cd--;
       // Naraz napiera najwyżej dwóch, reszta krąży.
@@ -167,7 +196,7 @@ function stepFoe(g, f, i) {
       if (engaged && f.cd <= 0 && Math.abs(dx) < k.reach && Math.abs(dy) < 8) setState(f, 'attack');
       else {
         const gap = engaged ? (f.cd > 0 ? k.reach + 22 : k.reach - 8) : 130;
-        const tx = clamp(p.x - f.face * gap, g.cam + 14, g.cam + W - 14), ty = engaged ? p.y : p.y + (i % 2 ? 34 : -34);
+        const tx = clamp(p.x + (f.kind === 'posel' ? f.side : -f.face) * gap, g.cam + 14, g.cam + W - 14), ty = engaged ? p.y : p.y + (i % 2 ? 34 : -34);
         const mx = tx - f.x, my = clamp(ty, FLOOR_TOP, FLOOR_BOT) - f.y;
         move(f, Math.abs(mx) > 3 ? mx : 0, Math.abs(my) > 3 ? my : 0, k.speed);
       }
@@ -187,9 +216,12 @@ function stepLevel(g) {
       g.locked = true;
       wave.foes.forEach((kind, i) => {
         const side = i % 2 ? -1 : 1;
-        g.foes.push(fighter(kind, side > 0 ? g.cam + W + 30 + i * 12 : g.cam - 30 - i * 10, FLOOR_TOP + 12 + (i * 29) % 60));
+        const f = fighter(kind, side > 0 ? g.cam + W + 30 + i * 12 : g.cam - 30 - i * 10, FLOOR_TOP + 12 + (i * 29) % 60);
+        f.side = side; f.variant = kind === 'sledczy' ? i % 3 : 0;
+        g.foes.push(f);
       });
       if (wave.foes.includes('marszalek')) g.events.push({ type: 'boss' });
+      else if (wave.foes.includes('sledczy')) g.events.push({ type: 'probe' });
     }
   }
   const last = g.foes[g.foes.length - 1];

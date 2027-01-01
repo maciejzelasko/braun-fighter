@@ -64,6 +64,31 @@ const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes
   run(g, 95, { ...NONE, foam: true });
   assert(g.bins[0].fire === 0 && g.player.hp === 70);
 }
+// Poseł obrotowy: trafiony zmienia barwy i przechodzi na drugą stronę.
+{
+  const f = fighter('posel', 120, 222), g = arena(f);
+  update(g, { ...NONE, hit: true });
+  run(g, 12);
+  assert(f.variant === 1 && f.side === -1);
+  g.player.safe = 999;
+  run(g, 120);
+  assert(f.x < g.player.x);
+}
+// Komisja śledcza: trójka uderza w jednej chwili, z obu stron; sam ocalały też atakuje.
+{
+  const team = [fighter('sledczy', 300, 222), fighter('sledczy', 40, 200), fighter('sledczy', 330, 240)], g = arena(...team);
+  g.player.x = 200;
+  let i = 0;
+  while (i++ < 600 && !team.some(f => f.state === 'attack')) update(g, NONE);
+  update(g, NONE);
+  assert(team.every(f => f.state === 'attack'));
+  assert(team.some(f => f.x < 200) && team.some(f => f.x > 200));
+  run(g, 40);
+  assert.equal(g.player.hp, 85);
+  g.foes = [team[0]];
+  run(g, 400);
+  assert(g.player.hp < 85);
+}
 // Bierny gracz przegrywa, prosty bot przechodzi całą grę.
 {
   const g = newGame();
