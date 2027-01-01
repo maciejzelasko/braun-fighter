@@ -146,6 +146,14 @@ for (const jump of [false, true]) {
   assert.equal(f.variant, 1); assert.equal(g.player.hp, jump ? 100 : 90);
 }
 { const f = fighter('rys', 120, 222), g = arena(f); update(g, { ...NONE, hit: true }); run(g, 12); assert.equal(f.variant, 1); }
+// Wieża Babel: miesza sterowanie, piana ją ucisza; zburzone piętro nie wraca.
+{
+  const f = Object.assign(fighter('babel', 300, 222), { variant: 5 }), g = arena(f); g.player.safe = 9999; f.cd = 9999;
+  f.clock = 159; run(g, 1); assert(g.mix > 0);
+  const x = g.player.x; run(g, 5, { ...NONE, x: 1 }); assert(g.player.x < x);
+  f.x = g.player.x + 100; g.player.face = 1; run(g, 14, { ...NONE, foam: true }); assert.equal(g.mix, 0);
+  f.hp = 230; run(g, 400); assert(f.variant === 4 && f.hp <= 240);
+}
 // Luter: przybija drzwi z tezami, które go leczą; bez niego padają same.
 {
   const f = fighter('luter', 400, 222), g = arena(f); g.player.safe = 9999; f.hp = 100;
@@ -288,7 +296,8 @@ LEVELS.forEach((_, l) => {
 }
 
 // --- boty: każdy etap da się przejść, żaden się nie zacina ---
-function brawlBot(g, i) {
+const brawlBot = (g, i) => { const inp = brawlMoves(g, i); return g.mix > 1 ? { ...inp, x: -inp.x } : inp; }; // zna odwrócone sterowanie
+function brawlMoves(g, i) {
   const p = g.player, inp = { ...NONE };
   const fire = STAGES[g.stage].budget && g.foam > 40 && g.bins.filter(b => b.fire).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
   if (p.state === 'foam' && g.foam > 0 && g.bins.some(b => b.fire && (b.x - p.x) * p.face > 0 && Math.abs(b.x - p.x) < 150 && Math.abs(b.y - p.y) < 18)) return { ...NONE, foam: true };

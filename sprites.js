@@ -332,6 +332,19 @@ const MONSTERS = {
     if (v) { r(x + 2, y + 8, 11, hit ? 7 : 4, '#601018'); r(x + 3, y + 8, 2, 4, '#fff'); r(x + 10, y + 8, 2, 4, '#fff'); for (let i = 0; i < 3; i++) ball(x - 15 - i * 5, y + 5 - i * 2, 7, i % 2 ? shade : wool); }
     else { r(x + 4, y + 9, 7, 1, '#601018'); for (const [a, b] of [[-12, 2], [-12, -6], [-7, -12], [1, -13], [8, -11]]) ball(x + a, y + b, 6, wool); r(x - 21, y - 6, 11, 6, shade); r(x - 20, y - 5, 8, 3, '#e8a8a0'); } // kaptur z owczym uchem
   },
+  babel(c, r, ball, hit, v) { // wieża: parter z twarzą, wyżej tyle pięter, ile zostało
+    const arch = (x, y, w, h) => { r(x, y, w, h, '#3c2814'); ball(x + w / 2, y, w / 2, '#3c2814'); };
+    r(-44, -8, 24, 8, '#6c5030'); r(20, -8, 24, 8, '#6c5030');
+    for (let i = (v || FLOORS_UP) - 1; i > 0; i--) {
+      const w = 88 - i * 12, x = -w / 2, y = -42 - i * 20; r(x, y, w, 21, i % 2 ? '#c8a068' : '#d8b47c'); r(x, y, w, 3, '#f0d8a4'); r(x + w - 7, y, 7, 21, '#9c7848');
+      for (let a = x + 6; a < x + w - 11; a += 13) arch(a, y + 10, 7, 9);
+    }
+    r(-46, -42, 92, 36, '#d8b47c'); r(-46, -42, 92, 4, '#f0d8a4'); r(38, -42, 8, 36, '#9c7848'); r(-46, -42, 6, 36, '#e8c890');
+    r(-16, -34, 15, 12, '#fff'); r(12, -34, 15, 12, '#fff'); r(-8, -31, 6, 7, '#1c3490'); r(20, -31, 6, 7, '#1c3490'); r(-18, -38, 18, 4, '#5c3c1c'); r(11, -38, 18, 4, '#5c3c1c');
+    r(-14, -18, 40, hit ? 14 : 9, '#50141c'); for (let x = -13; x < 24; x += 7) r(x, -18, 4, 3, '#fff');
+    const top = -42 - ((v || FLOORS_UP) - 1) * 20; r(-1, top - 20, 2, 20, '#e8e8f0'); r(1, top - 20, 20, 13, '#1c3490'); for (let a = 0; a < 6; a++) r(Math.round(10 + Math.sin(a * Math.PI / 3) * 4), Math.round(top - 14 + Math.cos(a * Math.PI / 3) * 4), 2, 2, '#ffd830');
+    const l = hit ? 46 : 14; r(44, -30, l, 8, '#c8a068'); r(44, -24, l, 2, '#9c7848'); r(42 + l, -38, 12, 24, '#a84c38'); r(42 + l, -27, 12, 2, '#e8c0a0'); // cegła w garści
+  },
   drzwi(c, r, ball) { // kościelne drzwi z tezami
     ball(0, -66, 25, '#4c5864'); r(-25, -66, 50, 66, '#4c5864'); ball(0, -65, 20, '#8c5830'); r(-20, -65, 40, 65, '#8c5830');
     for (const x of [-11, -1, 9]) r(x, -82, 2, 82, '#5c3818'); for (const y of [-62, -14]) r(-20, y, 40, 4, '#30343c'); ball(15, -34, 3, '#f2c230');
@@ -353,7 +366,7 @@ function drawMonster(c, f, name, pose) {
   const ball = (x, y, rad, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); };
   c.translate(FX, FY - 1); c.rotate(pose.lean * 0.6);
   MONSTERS[f.kind](c, r, ball, name === 'foe1', f.variant, pose);
-  const ox = f.kind === 'rys' ? 24 : 0, top = ox ? -62 : f.kind === 'granatnik' ? -52 : KINDS[f.kind].boss ? -104 : -82;
+  const ox = f.kind === 'rys' ? 24 : 0, top = ox ? -62 : f.kind === 'babel' ? -42 : f.kind === 'granatnik' ? -52 : KINDS[f.kind].boss ? -104 : -82;
   if (pose.blobs) for (const [x, y, rad] of [[-12, 0, 8], [0, -3, 9], [12, 2, 8], [-5, 14, 7], [9, 16, 8], [1, 30, 6]]) { ball(x + ox, top + y + 1, rad, '#c4d4e0'); ball(x + ox - 1, top + y - 1, rad - 1, '#fff'); }
 }
 

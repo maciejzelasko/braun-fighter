@@ -19,6 +19,7 @@ const WALLS = [
   { rows: ['....F.....', '', '', '', '', 'ze.zeez.ez', 'pcvxvpxcvp', 'r..r..r..r'] },
   { rows: ['ppxppppxpp', 'cccccccccc', 'vvvxvvxvvv', 'pppppppppp', 'cc.zzzz.cc', 'vvvvvvvvvv'], down: 0.02 }, // down: mur powoli opada
   { rows: ['....M.....', '', '', '', '', 'cvx.pp.xvc', 'pcvpcvpcvp', '.r..rr..r.'] },
+  { rows: ['....ee....', '...zvvz...', '...pccp...', '..vpxxpv..', '..cvppvc..', '.zpcvvcpz.', '.vcpxxpcv.'], slide: true },
 ];
 const PADDLE_Y = 206, BALL_R = 5, BRICK_W = 46, BRICK_H = 15;
 

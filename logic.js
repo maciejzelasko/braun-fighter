@@ -57,14 +57,21 @@ const STAGES = [
       { at: 980, foes: ['sledczy', 'sledczy', 'sledczy', 'lad', 'rys'] },
       { at: 1440, foes: ['luter', 'agitator', 'rys'] },
     ] },
+  { name: 'BRUKSELSKA WIEŻA BABEL', hint: 'WIEŻA MIESZA JĘZYKI I STEROWANIE. UCISZ JĄ PIANĄ [I]', mode: 'walka', scene: 'bruksela',
+    bins: [[350, 200], [800, 206], [1250, 198]], waves: [
+      { at: 60, foes: ['eurokrata', 'komisarz', 'eurokrata', 'ets', 'rys'] },
+      { at: 520, foes: ['posel', 'lad', 'ksef', 'granatnik', 'eurokrata'] },
+      { at: 980, foes: ['sledczy', 'sledczy', 'sledczy', 'ets', 'komisarz'] },
+      { at: 1440, foes: ['babel', 'eurokrata', 'komisarz'] },
+    ] },
 ];
-const ENDLESS = 6, CAMPAIGN = [0, 1, 2, 3, 4, 5, 11, 12, 13]; // etapy kampanii po kolei
+const ENDLESS = 6, CAMPAIGN = [0, 1, 2, 3, 4, 5, 11, 12, 13, 14]; // etapy kampanii po kolei
 // Gry do wyboru w menu; path to adres po #/, levels to nazwy poziomów (w kampanii poziomem jest etap).
 const GAMES = [
   { path: 'campaign', name: 'KAMPANIA', par: 120, levels: CAMPAIGN.map(i => STAGES[i].name) },
   { path: 'platformer', name: 'PLATFORMÓWKA', stage: 7, par: 80, levels: ['NOCNA ZMIANA', 'KANAŁY MINISTERSTWA', 'SZKLARNIA DYREKTYW', 'DACHY STOLICY', 'FABRYKA PRZEPISÓW', 'SKARBIEC FISKUSA', 'BARYKADA TROCKIEGO', 'MOST VENTOTENE'] },
   { path: '3d', name: 'GABINETY 3D', stage: 8, par: 110, levels: ['CENTRALA ZUS', 'ARCHIWUM PODATKOWE', 'MINISTERSTWO KLIMATU', 'PODZIEMIA IZBY', 'MAUZOLEUM', 'BIBLIOTEKA MARKSA', 'WITTENBERGA'] },
-  { path: 'breakout', name: 'ZBIJANIE PODATKÓW', stage: 9, par: 150, levels: ['PIERWSZY PIT', 'MUR Z FAKTUR', 'SZACHOWNICA', 'SKŁADKA ZUS', 'HANDEL EMISJAMI', 'PRZEPISY NIE DO RUSZENIA', 'TWIERDZA', 'SKARBIEC FISKUSA', 'PLAN PIĘCIOLETNI', 'KAPITAŁ'] },
+  { path: 'breakout', name: 'ZBIJANIE PODATKÓW', stage: 9, par: 150, levels: ['PIERWSZY PIT', 'MUR Z FAKTUR', 'SZACHOWNICA', 'SKŁADKA ZUS', 'HANDEL EMISJAMI', 'PRZEPISY NIE DO RUSZENIA', 'TWIERDZA', 'SKARBIEC FISKUSA', 'PLAN PIĘCIOLETNI', 'KAPITAŁ', 'WIEŻA BABEL'] },
   { path: 'queue', name: 'KOLEJKA DO OKIENKA', stage: 10, par: 70, levels: ['POCZTA', 'URZĄD GMINY', 'WYDZIAŁ KOMUNIKACJI', 'URZĄD SKARBOWY', 'MINISTERSTWO KOLEJEK', 'KOLEJKA PO WSZYSTKO', 'BIURO POLITYCZNE'] },
   { path: 'endless', name: 'BIJATYKA BEZ KOŃCA', stage: ENDLESS, levels: [] },
   { path: 'chase', name: 'POŚCIG', stage: 1, par: 75, levels: ['KOLUMNA RZĄDOWA', 'ZUS NA KÓŁKACH', 'WALEC MARSZAŁKA', 'POCIĄG PANCERNY'] },
@@ -111,6 +118,7 @@ const KINDS = {
   trocki: { boss: true, hp: 170, speed: 0.9, dmg: 11, reach: 56, windup: 24, score: 2500, armor: true, eager: true, blind: 25 },
   spinelli: { boss: true, hp: 210, speed: 0.7, dmg: 13, reach: 60, windup: 28, score: 3000, armor: true, eager: true, blind: 25 },
   luter: { boss: true, hp: 240, speed: 0.7, dmg: 12, reach: 60, windup: 28, score: 3000, armor: true, eager: true, blind: 25 },
+  babel: { boss: true, hp: 300, speed: 0.4, dmg: 14, reach: 78, windup: 34, score: 4000, armor: true, eager: true, blind: 12 },
   drzwi: { hp: 32, speed: 0, dmg: 0, reach: 0, windup: 1, score: 95, armor: true, blind: 20 }, // stoją, dopóki ktoś ich nie rozbije
   marszalek: { boss: true, hp: 230, speed: 0.7, dmg: 16, reach: 64, windup: 30, score: 1000, armor: true, blind: 25 },
 };
@@ -151,6 +159,7 @@ function unmask(g, f, at) {
   f.variant = 1; g.events.push({ type: 'unmask', ...at });
 }
 const POUNCE = 14; // tyle klatek leci ryś, zanim uderzy
+const FLOORS_UP = 5, MIX_TIME = 260; // wieża Babel: piętra i czas pomieszania języków
 const CRACK = 6; // tyle porcji piany kruszy pomnik
 // Osłony szefów: pomnik Lenina i federacja Spinellego. Zwraca obrażenia, które naprawdę przejdą.
 function shielded(g, f, dmg, foes, at) {
@@ -280,6 +289,7 @@ function sprayFoam(g, p) {
     if (ahead < 0 || ahead > FOAM.reach || Math.abs(f.y - p.y) > FOAM.band || f.state === 'down' || f.state === 'ghost' || f.safe > 0) continue;
     f.hp = Math.max(Math.min(f.hp, 1), f.hp - (g.hot ? 4 : 1));
     crack(g, f, { x: f.x, y: f.y });
+    if (f.kind === 'babel') g.mix = 0;
     setState(f, 'foamed'); f.vx = p.face * (KINDS[f.kind].armor ? 0.3 : 1);
   }
 }
@@ -384,6 +394,13 @@ function stepBoss(g, f) {
     if (g.t % 620 === 0 && g.foes.length < 4) for (const i of [0, 1]) spawn(g, 'agitator', i);
   }
   if (f.kind === 'spinelli' && f.clock % 700 === 0 && g.foes.length < 3) for (const i of [0, 1]) spawn(g, 'eurokrata', i);
+  if (f.kind === 'babel') { // traci piętra, odbudowuje tylko bieżące; co jakiś czas miesza języki
+    const part = f.maxHp / FLOORS_UP, floors = Math.max(1, Math.ceil(f.hp / part));
+    if (floors < f.variant) { f.variant = floors; g.events.push({ type: 'floor', x: f.x, y: f.y }); }
+    f.hp = Math.min(f.variant * part, f.hp + 0.05);
+    if (f.clock % 520 === 160) { g.mix = MIX_TIME; g.events.push({ type: 'mix', x: f.x, y: f.y }); }
+    if (f.clock % 210 === 120 && idle) { g.shots.push({ x: f.x + f.face * 40, y: g.player.y, vx: f.face * 2.9, word: Math.floor(f.clock / 210) }); g.events.push({ type: 'whoosh' }); }
+  }
   if (f.kind === 'luter') { // przybija tezy do drzwi; każde stojące drzwi go leczą
     const doors = g.foes.filter(o => o.kind === 'drzwi' && o.hp > 0).length;
     f.hp = Math.min(f.maxHp, f.hp + doors * 0.05);
@@ -460,6 +477,7 @@ function spawn(g, kind, i) {
   const side = i % 2 ? -1 : 1;
   const f = fighter(kind, side > 0 ? g.cam + W + 30 + i * 12 : g.cam - 30 - i * 10, FLOOR_TOP + 12 + (i * 29) % 60);
   f.side = side; f.variant = kind === 'sledczy' ? i % 3 : 0;
+  if (kind === 'babel') f.variant = FLOORS_UP;
   if (kind === 'zielony') f.hp = f.maxHp * 0.4;
   if (STAGES[g.stage].endless) f.hp = f.maxHp = Math.round(f.maxHp * (1 + g.wave * 0.04));
   if (KINDS[kind].boss) g.events.push({ type: 'boss', kind });
@@ -470,7 +488,7 @@ function spawn(g, kind, i) {
 function endlessWave(n) {
   const pool = ['eurokrata', 'agitator', 'komisarz', 'posel', 'granatnik', 'rys', 'ksef', 'ets', 'lad', 'sledczy'].slice(0, 2 + n);
   const foes = Array.from({ length: Math.min(8, 3 + Math.floor(n / 2)) }, () => pool[Math.floor(Math.random() * pool.length)]);
-  if (n % 5 === 4) foes.splice(0, 3, ['marszalek', 'zus', 'marks', 'zielony', 'trocki', 'fiskus', 'lenin', 'spinelli', 'luter'][Math.floor(n / 5) % 9]);
+  if (n % 5 === 4) foes.splice(0, 3, ['marszalek', 'zus', 'marks', 'zielony', 'trocki', 'fiskus', 'lenin', 'spinelli', 'luter', 'babel'][Math.floor(n / 5) % 10]);
   return { at: 0, foes };
 }
 
@@ -547,6 +565,10 @@ function update(g, inp) {
   if (g.bricks) return stepBricks(g, inp);
   if (g.queue) return stepQueue(g, inp);
   if (g.ride) return stepRide(g, inp);
+  if (g.mix > 0) { // pomieszanie języków: lewo to prawo
+    g.mix = g.foes.some(f => f.kind === 'babel' && f.hp > 0) ? g.mix - 1 : 0;
+    if (g.mix) inp = { ...inp, x: -inp.x };
+  }
   stepPlayer(g, inp);
   stepCombo(g);
   g.foes.forEach((f, i) => stepFoe(g, f, i));
