@@ -6,6 +6,9 @@ function hurtArcade(g, dmg) {
 }
 
 // --- zbijanie podatków: p PIT, c CIT, v VAT, z ZUS, e ETS, x granat (wybucha), r przepis nie do ruszenia, F i Z szefowie ---
+// co dwa poziomy inne daniny na tych samych klockach
+const DUES = [['PIT', 'CIT', 'VAT'], ['CŁO', 'PCC', 'NFZ'], ['CO2', 'ESG', 'SUP'], ['JPK', 'BDO', 'WHT'], ['PLAN', 'NORMA', 'KOŁCHOZ'], ['WAS?', 'QUOI?', 'CHE?']];
+const brickName = (kind, level) => DUES[level >> 1]['pcv'.indexOf(kind)] || TAXES[kind][0];
 const TAXES = { p: ['PIT', 1], c: ['CIT', 1], v: ['VAT', 1], z: ['ZUS', 2], e: ['ETS', 2], x: ['BUM', 1], r: ['RODO', 1] };
 // slide: co drugi rząd jeździ na boki
 const WALLS = [

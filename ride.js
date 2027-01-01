@@ -7,6 +7,11 @@ const THINGS = {
   skuter: { w: 30, h: 72, dmg: 14, hp: 12, score: 100 },
   teczka: { w: 22, h: 15, dmg: 8, hp: 1, score: 30 },
   koperta: { w: 20, h: 14, dmg: 7, hp: 6, score: 30 },
+  ogorek: { w: 20, h: 12, dmg: 7, hp: 6, score: 30 },
+  faktura: { w: 20, h: 22, dmg: 7, hp: 6, score: 35 },
+  paragraf: { w: 18, h: 22, dmg: 7, hp: 6, score: 35 },
+  balon: { w: 30, h: 40, dmg: 10, hp: 18, score: 90 },
+  swierszcz: { w: 30, h: 28, dmg: 10, hp: 14, score: 90 },
   gazeta: { w: 24, h: 18, dmg: 8, hp: 6, score: 40 },
   dron: { w: 28, h: 16, dmg: 10, hp: 18, score: 80 },
   kula: { w: 9, h: 9, dmg: 7, hp: 1, score: 0 },
@@ -76,8 +81,8 @@ function spawnChase(g, k) {
   if (g.level && Math.random() < 0.3) addThing(g, 'rolka', W + 30, GROUND, speed, -3);
   else   if (r < 0.32) addThing(g, 'pacholek', W + 30, GROUND, speed);
   else if (r < 0.52) addThing(g, 'barierka', W + 30, GROUND, speed);
-  else if (r < 0.74) addThing(g, 'skuter', W + 30, GROUND, speed - 0.5);
-  else if (r < 0.88) addThing(g, 'teczka', W + 30, GROUND - 114, speed - 1); // nad głową: nie skacz
+  else if (r < 0.74) addThing(g, 'skuter', W + 30, GROUND, speed - 0.5, 0, { rider: ['eurokrata', 'urzednik', 'posel', 'czerwony'][g.level] });
+  else if (r < 0.88) addThing(g, g.level === 1 ? 'faktura' : g.level === 3 ? 'paragraf' : 'teczka', W + 30, GROUND - 114, speed - 1); // nad głową: nie skacz
   else addThing(g, r < 0.95 ? 'kielbasa' : 'bateria', W + 30, GROUND - (Math.random() < 0.5 ? 0 : 50), speed);
   g.ride.next = 62 - k * 10 + Math.random() * 34;
 }
@@ -85,8 +90,8 @@ function spawnChase(g, k) {
 function spawnFlight(g, k) {
   const r = Math.random(), y = 70 + Math.random() * 140;
   if (g.level && Math.random() < 0.3) addThing(g, 'smog', W + 30, y, -1.4 - g.level * 0.2);
-  else   if (r < 0.42) for (let i = 0; i < 5; i++) addThing(g, g.level === 4 ? 'gazeta' : 'koperta', W + 20 + i * 24, y, -2.4 - k, 0, { wave: y });
-  else if (r < 0.68) addThing(g, 'dron', W + 20, y, -1.5);
+  else   if (r < 0.42) for (let i = 0; i < 5; i++) addThing(g, ['koperta', 'ogorek', 'faktura', 'paragraf', 'gazeta'][g.level], W + 20 + i * 24, y, -2.4 - k, 0, { wave: y });
+  else if (r < 0.68) addThing(g, ['dron', 'swierszcz', 'dron', 'balon', 'dron'][g.level], W + 20, y, -1.5);
   else if (r < 0.84) addThing(g, 'wiatrak', W + 40, 262, -2, 0, { h: 90 + Math.random() * 60 });
   else addThing(g, r < 0.93 ? 'kielbasa' : 'bateria', W + 20, y, -2);
   g.ride.next = 88 - k * 30 - g.level * 6;

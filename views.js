@@ -3,16 +3,26 @@ function drawSmall(f, x, y, face, scale) {
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(face * scale, scale);
   ctx.drawImage(sprite(f), -FX, -FY); ctx.restore();
 }
-const PLAT_SKY = [['#322c46', '#77726e', '#5a5558'], ['#1c3040', '#5c7c5c', '#40583e'], ['#244c40', '#7c6848', '#5c4a30'], ['#4c2c5c', '#8c5448', '#683a34'], ['#402c20', '#6c7078', '#4c5058'], ['#3c1c28', '#68606c', '#48424c'], ['#581820', '#74504c', '#543834'], ['#285888', '#a89468', '#80704c'], ['#6c1c14', '#6c4438', '#4c2c24']];
-const SODOM_SIGNS = ['BANKIET DLA LOBBYSTÓW', 'WALIZKI: SZATNIA', 'ZŁOTY CIELEC: WEJŚCIE VIP', 'ŁAPÓWKI BEZ KOLEJKI']; // niebo, grunt, cień na poziom
+const PLAT_SKY = [ // niebo, grunt, cień na poziom
+  ['#322c46', '#77726e', '#5a5558'], ['#581820', '#74504c', '#543834'], ['#244c40', '#7c6848', '#5c4a30'], ['#4c2c5c', '#8c5448', '#683a34'],
+  ['#402c20', '#6c7078', '#4c5058'], ['#3c1c28', '#68606c', '#48424c'], ['#5c90b8', '#5c7c9c', '#3c5878'], ['#2c4468', '#6c5468', '#4c384c'],
+  ['#6c4c68', '#8c7458', '#685040'], ['#383048', '#787068', '#545048'], ['#6c1c14', '#6c4438', '#4c2c24'], ['#8c3c18', '#a89468', '#80704c'],
+];
+const PLAT_SCENE = ['', 'muzeum', 'archiwum', '', 'archiwum', 'skarbiec', '', 'muzeum', 'wittenberga', 'wittenberga', '', 'bruksela'];
+const SODOM_SIGNS = ['BANKIET DLA LOBBYSTÓW', 'WALIZKI: SZATNIA', 'ZŁOTY CIELEC: WEJŚCIE VIP', 'ŁAPÓWKI BEZ KOLEJKI'];
 
 function drawPlat() {
   const pl = g.plat, p = g.player, cam = Math.round(g.cam), [sky, soil, dark] = PLAT_SKY[g.level];
   const r = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
-  r(-8, -8, W + 16, H + 16, sky); loopImage(far, cam * 0.3, 72); r(-8, -8, W + 16, H + 16, sky + '70'); r(-8, 222, W + 16, 60, sky);
+  r(-8, -8, W + 16, H + 16, sky); const scene = PLAT_SCENE[g.level];
+  if (scene) { // wnętrze lub miasto z bijatyki, dociągnięte do góry
+    const img = halls['plat ' + scene] ??= buildHall(scene, 1920), x = -(Math.round(cam * 0.4) % img.width);
+    for (const ix of [x, x + img.width]) if (ix < W) { ctx.drawImage(img, 0, 0, img.width, 10, ix, -8, img.width, 54); ctx.drawImage(img, 0, 0, img.width, 172, ix, 44, img.width, 172); }
+  } else loopImage(far, cam * 0.3, 72);
+  r(-8, -8, W + 16, H + 16, sky + '70'); r(-8, scene ? 214 : 222, W + 16, 70, sky);
   const tiles = (fn) => { for (let cx = Math.floor(cam / TILE); cx <= Math.floor((cam + W) / TILE); cx++) for (let cy = 0; cy < ROWS; cy++) fn(pl.tiles[cy][cx], cx * TILE - cam, cy * TILE, cx, cy); };
   const things = front => { for (const o of pl.things) if (o.x > cam - 80 && o.x < cam + W + 80 && (o.kind !== 'roslina') === front) drawCritter(o, o.x - cam, o.y); };
-  if (g.level === SODOM) for (let i = 0; i < 12; i++) { // szyldy i złote cielce w tle
+  if (pl.rule === 'ogien') for (let i = 0; i < 12; i++) { // szyldy i złote cielce w tle
     const x = 260 + i * 620 - cam; if (x < -200 || x > W + 200) continue;
     sign(ctx, SODOM_SIGNS[i % 4], x, 64, '#3c0c28', '#ffd840', 8); r(x - 62, 82, 3, 134, '#2c1420'); r(x + 60, 82, 3, 134, '#2c1420');
     r(x - 26, 192, 52, 24, '#58404c'); r(x - 30, 188, 60, 5, '#7c5c6c'); r(x - 18, 158, 34, 15, '#e0a820'); r(x - 18, 158, 34, 3, '#fff0a0'); for (const lx of [-17, -9, 5, 12]) r(x + lx, 172, 4, 16, '#b88010'); r(x + 12, 148, 16, 13, '#f2c230'); r(x + 24, 154, 7, 6, '#e0a820'); r(x + 12, 142, 3, 7, '#fff0a0'); r(x + 23, 142, 3, 7, '#fff0a0'); r(x + 21, 151, 2, 2, '#111'); r(x - 22, 159, 3, 12, '#b88010');
@@ -22,7 +32,8 @@ function drawPlat() {
     if (ch === '#') {
       const top = pl.tiles[cy - 1]?.[cx] !== '#';
       r(x, y, TILE, TILE, soil); r(x, y, 1, TILE, dark); r(x, y + TILE - 1, TILE, 1, dark);
-      if (top) { r(x, y, TILE, 5, '#c8c0b4'); r(x, y + 5, TILE, 2, '#26222c'); } else r(x + 6 + (cx * 7) % 9, y + 8, 5, 3, dark);
+      if (top && pl.rule === 'lod') { r(x, y, TILE, 7, '#a8e0f4'); r(x, y, TILE, 2, '#fff'); r(x + (cx * 5) % 12, y + 3, 8, 1, '#fff'); }
+      else if (top) { r(x, y, TILE, 5, '#c8c0b4'); r(x, y + 5, TILE, 2, '#26222c'); } else r(x + 6 + (cx * 7) % 9, y + 8, 5, 3, dark);
     }
     if (ch === 'c') { const k = pl.crumble[cx + ',' + cy] > 0 ? clock % 4 - 1 : 0; r(x + k, y, TILE, 12, '#201408'); r(x + k + 1, y + 1, TILE - 2, 9, '#c8a468'); r(x + k + 1, y + 1, TILE - 2, 1, '#f0d8a0'); r(x + k + 7, y + 3, 1, 6, '#7c5c30'); r(x + k + 15, y + 2, 1, 5, '#7c5c30'); }
     if (ch === '>' || ch === '<') {
@@ -30,6 +41,9 @@ function drawPlat() {
       const d = ch === '>' ? 1 : -1, o = Math.floor(clock / 3) * d; for (let i = 0; i < 3; i++) { const sx = (((i * 8 + o) % 24) + 24) % 24; r(x + Math.min(sx, 21), y + 2, 3, 4, '#f2c230'); }
       r(x + 8, y + 10, 8, 8, '#18181c'); r(x + 10, y + 12, 4, 4, '#a8a8b0');
     }
+    if (ch === '%') { r(x, y, TILE, TILE, '#14181c'); r(x + 1, y + 1, 22, 22, '#5c7080'); r(x + 1, y + 1, 22, 2, '#8ca4b4'); for (const k of [3, 13]) { r(x + 3, y + k, 18, 8, '#465662'); r(x + 7, y + k + 2, 10, 2, '#ece8dc'); r(x + 10, y + k + 5, 4, 2, '#c8d0d8'); } }
+    if (ch === '*') { r(x, y, TILE, TILE, '#2c5c84'); r(x + 1, y + 1, 22, 22, '#8cd0ec'); r(x + 1, y + 1, 22, 3, '#e8fcff'); r(x + 4, y + 7, 2, 9, '#e8fcff'); r(x + 14, y + 11, 6, 2, '#c0ecfc'); r(x + 10, y + 16, 2, 5, '#58a8d0'); }
+    if (ch === '|') { r(x + 4, y, 16, TILE, '#181008'); for (const k of [5, 10, 15]) { r(x + k, y, 4, TILE, '#a87c20'); r(x + k, y, 1, TILE, '#f2d060'); } if (cy % 3 === 0) r(x + 2, y + 9, 20, 5, '#6c4c10'); if (cy === 7) { r(x + 5, y + 2, 14, 14, '#111'); r(x + 7, y + 4, 10, 10, '#f2c230'); r(x + 11, y + 7, 2, 4, '#111'); } }
     if (ch === 'B') { r(x, y, TILE, TILE, '#3c1810'); for (let i = 0; i < 3; i++) for (let j = -1; j < 2; j++) { const bx = x + j * 12 + (i % 2) * 6 + 1; const l = Math.max(x + 1, bx), w = Math.min(x + 23, bx + 10) - l; if (w > 0) { r(l, y + 1 + i * 8, w, 6, '#b85838'); r(l, y + 1 + i * 8, w, 1, '#e08860'); } } }
     if (ch === '?' || ch === 'U') {
       const on = ch === '?'; r(x, y, TILE, TILE, '#201408'); r(x + 1, y + 1, 22, 22, on ? '#e8a820' : '#786858'); r(x + 1, y + 1, 22, 2, on ? '#ffe080' : '#988878');
@@ -45,19 +59,36 @@ function drawPlat() {
     if (ch === '^') for (let i = 0; i < 3; i++) { r(x + 3 + i * 7, y + 10, 2, 14, '#e8e8f0'); r(x + 1 + i * 7, y + 19, 6, 5, ['#d02838', '#3c6ca8', '#e8a820'][i]); }
   });
   things(true);
+  if (pl.rule === 'lot' && !p.ground && p.hp > 0) for (let i = 0; i < 4; i++) { const k = (clock * 2 + i * 7) % 26; r(p.x - cam - p.face * 8 - 4 + (i % 2) * 5, p.y - 8 + k, 6 - k / 6, 6 - k / 6, i % 2 ? '#fff' : '#c4d4e0'); }
   if (!(p.safe > 0 && p.safe % 6 < 3) && p.hp > 0) {
     const attack = pl.swing > 4, pose = { ...p, ...(pl.salt && { flash: 6 }), state: attack ? 'attack' : p.state, combo: 0, t: attack ? (pl.swing > 15 ? 2 : 12) : p.t };
     drawSmall(pose, p.x - cam, p.y, p.face, 0.5);
   }
-  if (g.level === SODOM) for (let x = -8, edge = pl.fire - cam; x < edge + 10; x += 8) { // ściana ognia
+  if (pl.rule === 'ogien' && !pl.arena) for (let x = -8, edge = pl.fire - cam; x < edge + 10; x += 8) { // ściana ognia
     const h = 150 + ((x * 7 + (clock >> 2) * 23) % 70) - Math.max(0, x - edge + 30) * 2;
     r(x, H - h, 9, h, '#a01c10'); r(x + 1, H - h * 0.82, 7, h, '#e84818'); r(x + 2, H - h * 0.6, 5, h, '#f8a020'); r(x + 3, H - h * 0.35, 3, h, '#fff0a0');
   }
+  if (pl.rule === 'mrok' && !pl.light) drawDark(pl, p, cam);
+  if (pl.rule === 'lod') for (let i = 0; i < 40; i++) r(((i * 67 - cam * 0.6 + Math.sin((clock + i * 30) / 40) * 14) % W + W) % W, (i * 41 + clock * (0.5 + i % 3 * 0.3)) % H, 2, 2, '#ffffffb0');
+  const key = pl.things.filter(o => o.kind === 'odpust' && o.x < (nextGate(pl) ?? 0) * TILE).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+  if (key && (key.x < cam || key.x > cam + W)) text(ctx, key.x < cam ? '< ODPUST' : 'ODPUST >', key.x < cam ? 8 : W - 8, 120, clock % 40 < 28 ? '#ffe8a0' : '#a87c10', 11, key.x < cam ? 'left' : 'right');
   if (pl.beam > 2) {
     const x = Math.round(p.x - cam) + p.face * 5, y = Math.round(p.y) - 51, end = p.face > 0 ? W : 0, k = clock % 4 < 2 ? 2 : 0;
     for (const [h, col] of [[8 + k, '#ff101050'], [4, '#ff2828'], [2, '#fff4e0']]) r(Math.min(x, end), y - h / 2, Math.abs(end - x), h, col);
     r(x - 3, y - 3, 6, 6, '#ff5040');
   }
+}
+
+// Ciemność z dziurami: widać okolicę bohatera, szefa, bezpieczniki i pociski.
+let darkCv = null;
+function drawDark(pl, p, cam) {
+  darkCv ||= canvas(W, H);
+  const c = darkCv.getContext('2d'); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H); c.fillStyle = '#04060cf4'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'destination-out';
+  const hole = (x, y, rad) => { const d = c.createRadialGradient(x, y, rad * 0.35, x, y, rad); d.addColorStop(0, '#000'); d.addColorStop(1, '#0000'); c.fillStyle = d; c.fillRect(x - rad, y - rad, rad * 2, rad * 2); };
+  hole(p.x - cam + p.face * 14, p.y - 30, 92 + Math.sin(clock / 9) * 2);
+  for (const o of pl.things) { const rad = { bezpiecznik: 34, kula: 24, meta: 70, grochowka: 30, kielbasa: 30 }[o.kind] || (o.boss ? 84 : 0); if (rad && Math.abs(o.x - cam - W / 2) < W) hole(o.x - cam, o.y - Math.min(o.h, 80) / 2, rad); }
+  ctx.drawImage(darkCv, 0, 0);
+  for (const o of pl.things) if (WALKERS.includes(o.kind) && o.x > cam - 20 && o.x < cam + W + 20) for (const d of [-3, 2]) { ctx.fillStyle = '#ff5040'; ctx.fillRect(Math.round(o.x - cam + d + Math.sign(o.vx) * 2), Math.round(o.y - o.h + 7), 2, 2); } // oczy w mroku
 }
 
 function drawCritter(o, x, y) {
@@ -66,7 +97,7 @@ function drawCritter(o, x, y) {
   const look = (kind, more) => ({ ...fighter(kind, 0, 0), flash: o.flash || 0, t: o.t, ...more });
   if (WALKERS.includes(o.kind)) drawSmall(look(o.kind, { state: o.foamed ? 'foamed' : o.ground ? 'walk' : 'jump', walk: o.t, variant: o.variant || (o.kind === 'posel' && o.hp < o.maxHp ? 1 : 0) }), x, y, Math.sign(o.vx), 0.45);
   else if (o.kind === 'winda') { r(-30, -11, 60, 11, '#111'); r(-29, -10, 58, 4, '#f2c230'); r(-29, -6, 58, 4, '#a87c10'); for (let i = -26; i < 26; i += 12) r(i, -10, 5, 4, '#26242b'); r(-29, -24, 2, 13, '#888'); r(27, -24, 2, 13, '#888'); }
-  else if (o.kind === 'trocki' || o.kind === 'spinelli') drawSmall(look(o.kind, { state: !o.ground ? 'jump' : Math.abs(o.vx) > 0.2 ? 'walk' : 'idle', walk: o.t * 2, flash: o.flash > 24 ? 6 : 0 }), x, y, o.face || -1, 0.72);
+  else if (['trocki', 'spinelli', 'lenin', 'luter'].includes(o.kind)) drawSmall(look(o.kind, { state: !o.ground ? 'jump' : Math.abs(o.vx) > 0.2 ? 'walk' : 'idle', walk: o.t * 2, variant: o.variant || 0, flash: o.flash > 24 ? 6 : 0 }), x, y, o.face || -1, 0.72);
   else if (o.kind === 'zielony') drawSmall(look('zielony', { flash: o.flash > 24 ? 6 : 0 }), x, y, o.face || -1, 0.72);
   else if (o.kind === 'ksef') { drawSmall(look('ksef', o.foamed ? { state: 'foamed' } : o.t % 130 > 80 && o.t % 130 < 100 ? { state: 'attack', t: 30 } : {}), x, y, o.face || -1, 0.5); text(ctx, 'KSeF', x, y - 56, '#ffe8a0', 8, 'center'); }
   else if (o.kind === 'fiskus') {
@@ -76,7 +107,11 @@ function drawCritter(o, x, y) {
     if (o.h < 3) return;
     ctx.save(); ctx.beginPath(); ctx.rect(x - 30, y - 60, 60, 60); ctx.clip(); ctx.translate(x, y + 40 - o.h); ctx.scale(0.42, 0.42);
     ctx.drawImage(sprite(look('zielony', { t: 0 })), -FX, -FY + 22); ctx.restore();
-  } else if (o.kind === 'moneta') { const w = Math.max(2, Math.round(Math.abs(Math.cos(clock / 12)) * 12)); r(-w / 2 - 1, -17, w + 2, 15, '#604008'); r(-w / 2, -16, w, 13, '#f2c230'); if (w > 7) r(-1, -13, 2, 7, '#a87c10'); }
+  } else if (o.kind === 'drzwi') drawSmall(look('drzwi'), x, y, 1, 0.62);
+  else if (o.kind === 'bezpiecznik') { r(-13, -32, 26, 32, '#111'); r(-12, -31, 24, 30, '#a8b0b8'); r(-9, -28, 18, 14, '#26303c'); r(-2, -27, 4, 6, '#ffe040'); r(-4, -22, 4, 6, '#ffe040'); r(-6, -10, 12, 6, clock % 30 < 15 ? '#ff4030' : '#601810'); }
+  else if (o.kind === 'sopel') { const k = o.fall && o.fall < 20 ? clock % 4 - 1 : 0; if (!o.fall || o.fall < 20) r(-12, -27, 24, 5, '#d8f4fc'); for (let i = 0; i < 6; i++) r(-6 + i + k, -24 + i * 4, 12 - i * 2, 4, i % 2 ? '#8cd0ec' : '#c8f0fc'); r(-3 + k, -22, 2, 12, '#fff'); }
+  else if (o.kind === 'odpust') { const b = Math.round(Math.sin(clock / 12) * 2); r(-10, -23 + b, 20, 20, '#3c2810'); r(-9, -22 + b, 18, 18, '#f4e4b0'); for (let i = 0; i < 3; i++) r(-6, -19 + b + i * 4, 12, 1, '#806030'); r(1, -10 + b, 7, 7, '#c02030'); }
+  else if (o.kind === 'moneta') { const w = Math.max(2, Math.round(Math.abs(Math.cos(clock / 12)) * 12)); r(-w / 2 - 1, -17, w + 2, 15, '#604008'); r(-w / 2, -16, w, 13, '#f2c230'); if (w > 7) r(-1, -13, 2, 7, '#a87c10'); }
   else if (o.kind === 'sprezyna') { const h = o.squash > 0 ? (o.squash--, 20) : 12; r(-12, -h - 3, 24, 5, '#111'); r(-11, -h - 2, 22, 3, '#d02838'); for (let i = 0; i < 3; i++) r(-8, -h + 3 + i * (h / 4), 16, 2, i % 2 ? '#888' : '#ccc'); r(-11, -3, 22, 3, '#444'); }
   else if (o.kind === 'meta') { const top = -o.h - 24; r(-2, top, 4, -top, '#111'); r(-1, top, 2, -top, '#e8e8f0'); const f = Math.round(Math.sin(clock / 12) * 2); r(2, top + 2, 36, 12, '#fff'); r(2, top + 14, 36 + f, 12, '#d02838'); r(-4, top - 5, 8, 7, '#f2c230'); }
   else if (o.kind === 'fala') for (let i = 0; i < 3; i++) r(-Math.sign(o.vx) * i * 5 - 3, -16 + i * 4, 6, 16 - i * 4, i % 2 ? '#a87c10' : '#f2c230');
@@ -187,7 +222,7 @@ function drawBricks() {
     const [base, light] = BRICK_COL[b.kind], l = b.x - b.w / 2, t = b.y - b.h / 2;
     r(l, t, b.w, b.h, '#100c14'); r(l + 1, t + 1, b.w - 2, b.h - 2, b.flash ? '#fff' : base); r(l + 1, t + 1, b.w - 2, 1, light);
     if (b.hp > 1) { r(l + 3, t + 3, 3, 7, light); r(l + b.w - 6, t + 3, 3, 7, light); }
-    text(ctx, TAXES[b.kind][0], b.x, t, '#fff', 8, 'center');
+    text(ctx, brickName(b.kind, g.level), b.x, t, '#fff', 8, 'center');
   }
   if (m.beam > 2) for (const [w, col] of [[12, '#ff101050'], [6, '#ff2828'], [2, '#fff4e0']]) r(m.beamX - w / 2, 56, w, PADDLE_Y - 56, col);
   if (!(p.flash % 4 > 1)) drawSmall({ ...p, flash: 0 }, x, H - 2, p.face, 0.5);
@@ -224,9 +259,10 @@ function drawQueue() {
     const x = q.body[i].x * C, y = Y + q.body[i].y * C - 3 - (Math.floor(clock / 8) + i) % 2;
     r(x + 3, y + 1, 14, 20, '#111'); r(x + 4, y + 12, 12, 8, ['#3c6ca8', '#8c4870', '#4c8850', '#b07030'][i % 4]); r(x + 5, y + 4, 10, 8, '#e0a078'); r(x + 4, y + 2, 12, 4, ['#3c2414', '#b0a8a0', '#c89040'][i % 3]); r(x + 7, y + 7, 2, 2, '#111'); r(x + 11, y + 7, 2, 2, '#111');
   }
-  for (const o of q.guards) { // ochroniarz
+  const [cloth, trim] = [['#1c2c54', '#f2c230'], ['#1c2c54', '#f2c230'], ['#2c7c78', '#fff'], ['#70281c', '#ff5048']][g.level >> 1];
+  for (const o of q.guards) { // ochroniarz, kontroler, towarzysz kolejkowy
     const x = o.x * C, y = Y + o.y * C - 4 - Math.floor(clock / 10) % 2;
-    r(x + 2, y, 16, 23, '#111'); r(x + 3, y + 12, 14, 10, '#1c2c54'); r(x + 5, y + 5, 10, 8, '#d89870'); r(x + 2, y + 1, 16, 5, '#1c2c54'); r(x + 8, y + 2, 4, 2, '#f2c230'); r(x + 5 + (o.d > 0 ? 2 : 0), y + 7, 7, 2, '#111'); r(x + 12, y + 14, 3, 3, '#f2c230');
+    r(x + 2, y, 16, 23, '#111'); r(x + 3, y + 12, 14, 10, cloth); r(x + 5, y + 5, 10, 8, '#d89870'); r(x + 2, y + 1, 16, 5, cloth); r(x + 8, y + 2, 4, 2, trim); r(x + 5 + (o.d > 0 ? 2 : 0), y + 7, 7, 2, '#111'); r(x + 12, y + 14, 3, 3, '#f2c230');
   }
   const h = q.body[0], hx = h.x * C + 10, hy = Y + h.y * C + 10;
   if (q.beam > 2) { // laser do pierwszego stosu segregatorów albo do ściany

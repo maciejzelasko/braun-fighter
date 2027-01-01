@@ -3,7 +3,9 @@
 // a agitator, m winda w bok, n winda w pionie, y szef Trocki, q szef Spinelli
 // r ryś w owczej skórze (rzuca się z bliska)
 // # grunt, B cegła, ? blok z nagrodą, U zużyty, = półka (wejście od dołu), p rura, ^ pinezki
-// e eurokrata, v poseł, k KSeF (strzela), g roślina w rurze, f koperta, o moneta, s sprężyna, F meta, Z szef
+// % szafa z aktami, * lód (pęka od ciosu i lasera), | brama (czeka na odpusty), b bezpiecznik, j sopel, K odpust, x szef Lenin, u szef Luter
+// Litery wrogów to role; kto w nich gra, mówi CAST_PLAT (co dwa poziomy inna obsada).
+// e zwykły, v twardy, a i r i w z pomocników, k KSeF (strzela), g roślina w rurze, f koperta, o moneta, s sprężyna, F meta, Z szef
 const TILE = 24, ROWS = 11, PLAT_G = 0.36, JUMP_V = 9; // skok sięga czterech kafli
 const FLAT = ['################', '################'];
 const CHUNKS = {
@@ -17,6 +19,7 @@ const CHUNKS = {
   P: ['', '', '', '', '', '        oo      ', '    g       g   ', '    pp      pp  ', '    pp      pp  ', ...FLAT],
   S: ['', '', '', '', '', '     oo   oo    ', '', '', '     ^^   ^^    ', ...FLAT],
   T: ['', '      ooo       ', '', '         ##     ', '         ##     ', '         ##     ', '         ##     ', '         ##     ', '        s##   e ', ...FLAT],
+  w: ['', '', '', '', '', '    oo  ?  oo   ', '', '', '      w      w  ', ...FLAT],
   M: ['', '', '', '', '', '        F       ', '', '', '', ...FLAT],
   G: ['', '', '', '', '', '', '     o o o o    ', '', '', '###cccccccccc###', '###          ###'],
   H: ['', '', '', '', '', '   ?    o  o    ', '', '', '          h     ', '##>>>>>><<<<<<##', FLAT[0]],
@@ -32,10 +35,36 @@ const CHUNKS = {
   Z: ['', '', '', '', '', '', '    ooo   ooo   ', '', '      r     r  r', ...FLAT],
   U: ['', '', '', '', '    o o o o     ', '   ==     ==    ', '  o o     o o   ', '', '       r    e   ', ...FLAT],
   X: ['', '', '', '', '', '', '     ====            ====       ', '', '                    Z           ', '#'.repeat(32), '#'.repeat(32)],
+  // lot na gaśnicy: szafy z góry i z dołu
+  1: ['       %%       ', '       %%       ', '       %%       ', '', '  o  o    o  o  ', '', '', '       %%       ', '       %%       ', ...FLAT],
+  2: ['       %%       ', '       %%       ', '       %%       ', '       %%       ', '       %%       ', '', '  o  o oo o  o  ', '', '            e   ', ...FLAT],
+  3: ['', '', '  o  o oo o  o  ', '', '', '       %%       ', '       %%       ', '       %%       ', '       %%       ', ...FLAT],
+  4: ['           %%   ', '           %%   ', '   oo      %%   ', '           %%   ', '', '   %%           ', '   %%      oo   ', '   %%           ', '   %%           ', ...FLAT],
+  5: ['', '', '     d          ', '  o o o   o o   ', '', '            d   ', '  ?             ', '         f      ', '', ...FLAT],
+  6: ['  %%%%%%%%%%%%  ', '  %%%%%%%%%%%%  ', '  %%%%%%%%%%%%  ', '', '', '   o o o o o o  ', '', '', '  ^^^^^^^^^^^^  ', ...FLAT],
+  // lód
+  a: ['', '', '    j    j   j  ', '', '', '', '   o    o    o  ', '', '            e   ', ...FLAT],
+  b: ['', '', '', '      o     o   ', '', '      *     *   ', '      *     *   ', '      *     *   ', '      *  i  *   ', ...FLAT],
+  c: ['', '', '         j      ', '', '', '     o    o     ', '', '', '', '####   ###   ###', '####   ###   ###'],
+  // ciemność
+  d: ['', '', '', '', '', '      ?  ?      ', '', '', '    b      e    ', ...FLAT],
+  // klucze i bramy
+  7: ['', '       K        ', '', '     =====      ', '', '', '  ===     ===   ', '', '        a       ', ...FLAT],
+  8: ['', '', '', '     K          ', '', '', '    g       g   ', '    pp      pp  ', '    pp ^^^  pp  ', ...FLAT],
+  9: ['          |     ', '          |     ', '          |     ', '          |     ', '          |     ', '          |     ', '          |     ', '          |     ', '          |  a  ', ...FLAT],
+  0: ['', '', '', '', '        B K B   ', '        =====   ', '   ===          ', '', '            r   ', ...FLAT],
+  f: ['', '', '', '       K        ', '', '', '     o o o o    ', '', '', '####cccccccc####', '####        ####'],
 };
-const LEVELS = ['ABCBPCSDEFBM', 'APEKSTCBFEDPKM', 'AOPFICZTOEPSR', 'ACGEQJZIFLCTQM', 'AHBJKHGSILHQDM', 'AFTHESKQPIJCTDSKAX', 'ANVIBWKNGLHVCJNt', 'AZWFVQIWLDCVZSJGWNs', 'AUFNSCUDGBIUHEKJUOLM'];
-const SODOM = 8, SALT = 70; // ucieczka przed ścianą ognia; kto idzie w lewo, zamienia się w słup soli
-CHUNKS.t = CHUNKS.R.map(r => r.replace('Y', 'y')); CHUNKS.s = CHUNKS.R.map(r => r.replace('Y', 'q'));
+const LEVELS = [
+  'ABCBPCSDEFBM', 'APEwVSCTHNt',         // zwykła platformówka, Trocki
+  'AdOPFwICdZTEdSOM', 'ACdGEJdIZLdR',     // ciemność, Zielony Ład
+  'A15243515462435M', 'A25134652X',  // lot na gaśnicy, Fiskus
+  'AabCcaNbGcDabcVaM', 'AbacWabcNal',    // lód, Lenin
+  'A7w90I89f7Z9M', 'A0J79fU89u',         // klucze i bramy, Luter
+  'AUFNSCUDGBIUHEwJUOLM', 'AUVDWFHUwSs', // ogień, Spinelli
+];
+const SALT = 70; // ucieczka przed ścianą ognia; kto idzie w lewo, zamienia się w słup soli
+for (const [id, boss] of Object.entries({ t: 'y', s: 'q', l: 'x', u: 'u' })) CHUNKS[id] = CHUNKS.R.map(r => r.replace('Y', boss)); // areny szefów
 const CRITTERS = {
   e: { kind: 'eurokrata', w: 20, h: 46, hp: 20, dmg: 12, score: 100, vx: -0.8 },
   v: { kind: 'posel', w: 20, h: 46, hp: 40, dmg: 12, score: 200, vx: -1.2 },
@@ -46,14 +75,20 @@ const CRITTERS = {
   s: { kind: 'sprezyna', w: 22, h: 14 },
   F: { kind: 'meta', w: 10, h: 96 },
   d: { kind: 'dron', w: 28, h: 16, hp: 12, dmg: 8, score: 150, vx: 0 },
-  i: { kind: 'sledczy', w: 20, h: 46, hp: 40, dmg: 12, score: 200, vx: -1 },
+  i: { kind: 'sledczy', act: 'hop', w: 20, h: 46, hp: 40, dmg: 12, score: 200, vx: -1 },
   h: { kind: 'granatnik', w: 20, h: 34, hp: 10, dmg: 18, score: 200, vx: -2 },
   a: { kind: 'agitator', w: 20, h: 46, hp: 30, dmg: 10, score: 150, vx: -1.1 },
+  w: { kind: 'kolchoz', act: 'rzut', w: 22, h: 46, hp: 40, dmg: 12, score: 200, vx: -0.7 },
   r: { kind: 'rys', w: 26, h: 26, hp: 40, dmg: 12, score: 250, vx: -0.4 },
   m: { kind: 'winda', w: 58, h: 10 },
   n: { kind: 'winda', w: 58, h: 10, up: true },
   y: { kind: 'trocki', boss: true, w: 26, h: 76, hp: 150, dmg: 12, score: 3000, vx: 0 },
-  q: { kind: 'spinelli', boss: true, w: 28, h: 78, hp: 200, dmg: 14, score: 3000, vx: 0 },
+  q: { kind: 'spinelli', boss: true, w: 28, h: 78, hp: 140, dmg: 12, score: 3000, vx: 0 },
+  b: { kind: 'bezpiecznik', w: 24, h: 30 },
+  j: { kind: 'sopel', w: 12, h: 24, hp: 1, dmg: 10, score: 20, vx: 0 },
+  K: { kind: 'odpust', w: 20, h: 20 },
+  x: { kind: 'lenin', boss: true, w: 28, h: 78, hp: 120, dmg: 12, score: 3000, vx: 0, variant: 0, crack: 0, clock: 0 },
+  u: { kind: 'luter', boss: true, w: 28, h: 78, hp: 150, dmg: 12, score: 3000, vx: 0 },
   Y: { kind: 'zielony', boss: true, w: 50, h: 84, hp: 160, dmg: 14, score: 2000, vx: 0 },
   Z: { kind: 'fiskus', boss: true, w: 56, h: 92, hp: 220, dmg: 16, score: 3000, vx: 0 },
 };
@@ -65,17 +100,19 @@ function initPlat(g) {
     c.forEach((row, y) => { rows[y] += row.padEnd(width); });
   }
   const tiles = rows.map((row, cy) => [...row].map((ch, cx) => {
-    const c = CRITTERS[ch];
-    if (!c) return ch;
+    if (!CRITTERS[ch]) return ch;
+    const c = { ...CRITTERS[ch], ...(CAST_PLAT[g.level >> 1][ch] && { kind: CAST_PLAT[g.level >> 1][ch] }) };
     things.push({ ...c, maxHp: c.hp, x: (cx + 0.5) * TILE + (ch === 'g' ? TILE / 2 : 0), y: (cy + 1) * TILE, vy: 0, t: 0, baseX: (cx + 0.5) * TILE, baseY: (cy + 1) * TILE });
     return ' ';
   }));
-  g.plat = { tiles, crumble: {}, things, width: tiles[0].length * TILE, coins: g.plat?.coins || 0, bumps: 0, fire: -380, age: 0, back: 0, salt: 0, swing: 0, beam: 0, hover: false, safeX: 40, arena: null };
+  if (RULES[g.level] === 'lot') for (const o of things) if (o.boss) o.hp = o.maxHp = 140; // w locie trudniej go trafić
+  const gates = tiles[0].flatMap((ch, x) => ch === '|' ? [x] : []);
+  g.plat = { rule: RULES[g.level], light: 0, slide: 0, gates, keys: 0, allKeys: things.filter(o => o.kind === 'odpust').length, tiles, crumble: {}, things, width: tiles[0].length * TILE, coins: g.plat?.coins || 0, bumps: 0, fire: -380, age: 0, back: 0, salt: 0, swing: 0, beam: 0, hover: false, safeX: 40, arena: null };
   g.cam = 0; g.boss = null;
   Object.assign(g.player, { lift: null, x: 40, y: 9 * TILE, vx: 0, vy: 0, z: 0, ground: true, state: 'idle', face: 1 });
 }
 
-const isSolid = ch => '#B?Up><c'.includes(ch) && ch !== '';
+const isSolid = ch => '#B?Up><c%*|'.includes(ch) && ch !== '';
 function tileAt(pl, cx, cy) {
   if (cx < 0 || cx >= pl.tiles[0].length) return '#';
   return cy < 0 || cy >= ROWS ? ' ' : pl.tiles[cy][cx];
@@ -114,7 +151,7 @@ function hurtPlat(g, dmg, dir) {
 function hitCritter(g, o, dmg) {
   if (o.boss && o.flash) return; // szef: chwila odporności po ciosie
   const at = { x: o.x, y: o.y + 50 };
-  o.hp -= shielded(g, o, dmg, g.plat.things.filter(f => f.kind === 'eurokrata' && f.x > g.plat.arena), at);
+  o.hp -= shielded(g, o, dmg, g.plat.things.filter(f => f.kind === 'federalista' && f.x > g.plat.arena), at);
   revolts(g, o, at); o.flash = o.boss ? 30 : 6;
   g.events.push({ type: 'bosshit', x: o.x, y: o.y - o.h / 2 });
   if (o.hp > 0) return;
@@ -123,7 +160,7 @@ function hitCritter(g, o, dmg) {
   if (QUIP_KINDS.includes(o.kind)) g.events.push({ type: 'quip', kind: o.kind, x: o.x, y: o.y + 50 });
   if (o.boss) { g.events.push({ type: 'boom', x: o.x, y: o.y }); clearLevel(g); }
 }
-const QUIP_KINDS = ['eurokrata', 'posel', 'ksef', 'sledczy', 'granatnik', 'zielony', 'fiskus', 'agitator', 'rys', 'trocki', 'spinelli'];
+const QUIP_KINDS = Object.keys(KINDS).filter(k => k !== 'drzwi');
 const overlap = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && a.y > b.y - b.h && a.y - a.h < b.y;
 
 function bumpTile(g, [cx, cy]) {
@@ -137,7 +174,15 @@ function bumpTile(g, [cx, cy]) {
   for (const o of pl.things) if (o.hp && Math.abs(o.x - x) < 24 && Math.abs(o.y - y) < 3) hitCritter(g, o, 20); // zrzucony od spodu
 }
 
-const WALKERS = ['rys', 'agitator', 'eurokrata', 'posel', 'sledczy', 'granatnik'];
+const WALKERS = Object.keys(KINDS).filter(k => !KINDS[k].boss && k !== 'ksef' && k !== 'drzwi');
+const CAST_PLAT = [
+  { a: 'eurokrata', r: 'posel', w: 'sledczy' },
+  { e: 'komisarz', v: 'lad', i: 'ets', h: 'rys', a: 'komisarz', w: 'komisarz' },
+  { e: 'poborca', v: 'urzednik', i: 'poborca', a: 'poborca', r: 'urzednik', w: 'urzednik' },
+  { e: 'agitator', v: 'czerwony', i: 'agitator', h: 'czerwony', r: 'czerwony', w: 'agitator' },
+  { e: 'odpustnik', v: 'pamflecista', i: 'odpustnik', h: 'sankiulota', a: 'odpustnik', r: 'sankiulota', w: 'pamflecista' },
+  { e: 'lobbysta', v: 'tlumacz', i: 'swierszcz', h: 'swierszcz', a: 'tlumacz', r: 'swierszcz' },
+];
 function stepCritter(g, o) {
   const pl = g.plat, p = g.player;
   if (o.foamed > 0) { // oślepiony pianą stoi i nie rani
@@ -147,8 +192,9 @@ function stepCritter(g, o) {
   }
   o.t++; o.flash = Math.max(0, (o.flash || 0) - 1);
   if (WALKERS.includes(o.kind)) {
-    if (o.kind === 'sledczy' && o.ground && o.t % 70 === 69) o.vy = -6;
+    if (o.act === 'hop' && o.ground && o.t % 70 === 69) o.vy = -6;
     if (o.kind === 'rys' && !o.variant && o.ground && (o.hp < o.maxHp || (Math.abs(p.x - o.x) < 115 && Math.abs(p.y - o.y) < 60))) { unmask(g, o, { x: o.x, y: o.y + 50 }); o.vy = -5; o.vx = p.x < o.x ? -2 : 2; }
+    if (o.act === 'rzut' && o.t % 150 === 90 && Math.abs(p.x - o.x) < 260) { const d = p.x < o.x ? -1 : 1; pl.things.push({ kind: o.kind === 'kolchoz' ? 'ogorek' : 'ulotka', x: o.x + d * 14, y: o.y - 30, w: 14, h: 10, hp: 1, dmg: 10, score: 10, vx: d * 2, vy: -3.6, t: 0, grav: 0.14 }); }
     moveBody(pl, o);
     const ahead = Math.floor((o.x + Math.sign(o.vx) * o.w / 2) / TILE), under = tileAt(pl, ahead, Math.floor((o.y + 2) / TILE));
     if (o.wall || (o.ground && !isSolid(under) && under !== '=') || tileAt(pl, ahead, Math.floor((o.y - 2) / TILE)) === '^') o.vx = -o.vx;
@@ -163,8 +209,12 @@ function stepCritter(g, o) {
   else if (o.kind === 'dron') {
     o.x += Math.cos(o.t / 50) * 1.3; o.y = o.baseY + Math.sin(o.t / 25) * 6;
     if (o.t % 120 === 60) pl.things.push({ kind: 'kula', x: o.x, y: o.y + 10, w: 10, h: 10, hp: 1, dmg: 8, score: 0, vx: 0, vy: 1.5, t: 0, grav: 0.03 });
-  } else if (o.kind === 'kula' || o.kind === 'fala') { o.x += o.vx; if (o.grav) { o.vy += o.grav; o.y += o.vy; } if (o.t > 170 || (o.kind === 'kula' && blocked(pl, o))) o.dead = true; }
+  } else if (['kula', 'fala', 'ogorek', 'ulotka'].includes(o.kind)) { o.x += o.vx; if (o.grav) { o.vy += o.grav; o.y += o.vy; } if (o.t > 170 || (o.kind !== 'fala' && blocked(pl, o))) o.dead = true; }
   else if (o.kind === 'siarka') { o.x -= 0.5; o.y += 2.4; if (o.y > H || blocked(pl, o)) { o.dead = true; if (o.y <= H) g.events.push({ type: 'pop', x: o.x, y: o.y - 8 }); } }
+  else if (o.kind === 'sopel') { // drży, gdy ktoś pod nim przechodzi, i spada
+    if (!o.fall && Math.abs(p.x - o.x) < 46 && p.y > o.y) o.fall = 1;
+    if (o.fall && ++o.fall > 20) { o.vy += 0.35; o.y += o.vy; if (o.y > H || blocked(pl, o)) { o.dead = true; g.events.push({ type: 'pop', x: o.x, y: o.y - 8 }); } }
+  }
   else if (o.boss) stepPlatBoss(g, o);
 }
 
@@ -181,15 +231,39 @@ function stepPlatBoss(g, o) {
     moveBody(pl, o); return;
   }
   o.face = p.x < o.x ? -1 : 1;
+  const shot = (vx, vy, grav) => pl.things.push({ kind: 'kula', x: o.x + o.face * 20, y: o.y - 50, w: 10, h: 10, hp: 1, dmg: 10, score: 0, vx, vy, t: 0, grav });
+  if (o.kind === 'lenin') { // pomnik skacze i strąca sople; spękany pianą chodzi i daje się bić
+    if (o.variant) {
+      if (++o.clock > 420) { o.variant = o.clock = o.crack = 0; g.events.push({ type: 'crack', back: true, x: o.x, y: o.y + 50 }); }
+      if (o.t % 90 === 0) for (const v of [2, 3.4]) shot(o.face * v, -3, 0.12);
+      o.vx = o.face * 0.9; moveBody(pl, o); return;
+    }
+    if (o.ground && o.t % 130 === 0) { o.vy = -7.5; o.vx = o.face * 2.2; } else if (o.ground) o.vx = o.face * 0.4;
+    moveBody(pl, o);
+    if (air && o.ground) {
+      g.events.push({ type: 'quake' });
+      for (const dx of [0, 90 * (Math.random() < 0.5 ? -1 : 1)]) pl.things.push({ ...CRITTERS.j, x: clamp(p.x + dx, pl.arena + 20, pl.width - 20), y: 44, vy: 0, t: 0, fall: 1 });
+    }
+    return;
+  }
+  if (o.kind === 'luter') { // każde stojące drzwi z tezami go leczą
+    const doors = pl.things.filter(d => d.kind === 'drzwi').length, c = o.t % 300;
+    o.hp = Math.min(o.maxHp, o.hp + doors * 0.03);
+    if (c === 40 && doors < 2) { o.theses = (o.theses || 0) + 1; pl.things.push({ kind: 'drzwi', hp: 20, maxHp: 20, score: 95, x: clamp(o.x - o.face * 50, pl.arena + 30, pl.width - 30), y: 9 * TILE, w: 30, h: 56, vx: 0, vy: 0, t: 0 }); g.events.push({ type: 'nail', n: o.theses, x: o.x, y: o.y + 50 }); }
+    if (c === 120 || c === 240) for (const v of [1.6, 2.8, 4]) shot(o.face * v, -3.4, 0.12);
+    if (c === 180 && o.ground) o.vy = -8;
+    o.vx = o.face * (o.ground ? (c < 70 ? 0 : 0.9) : 2.6); moveBody(pl, o); return;
+  }
   if (o.kind === 'spinelli') { // chowa się za eurokratami
-    if (o.called === undefined || o.t - o.called > 620) { o.called = o.t; for (const x of [pl.arena + 60, pl.width - 60]) pl.things.push({ ...CRITTERS.e, maxHp: 20, x, y: 9 * TILE, vx: x < p.x ? 0.9 : -0.9, vy: 0, t: 0 }); }
-    if (o.t % 100 === 0) for (const v of [1.8, 3.2]) pl.things.push({ kind: 'kula', x: o.x + o.face * 20, y: o.y - 60, w: 10, h: 10, hp: 1, dmg: 10, score: 0, vx: o.face * v, vy: -3, t: 0, grav: 0.12 });
+    if (o.called === undefined || o.t - o.called > 620) { o.called = o.t; for (const x of [pl.arena + 60, pl.width - 60]) pl.things.push({ ...CRITTERS.e, kind: 'federalista', maxHp: 20, x, y: 9 * TILE, vx: x < p.x ? 0.9 : -0.9, vy: 0, t: 0 }); }
+    if (o.t % 130 === 0) for (const v of [1.8, 3.2]) pl.things.push({ kind: 'kula', x: o.x + o.face * 20, y: o.y - 60, w: 10, h: 10, hp: 1, dmg: 10, score: 0, vx: o.face * v, vy: -3, t: 0, grav: 0.12 });
     o.vx = o.face * 0.6; moveBody(pl, o); return;
   }
   if (o.kind === 'zielony') { // pluje kolcami łukiem i powoli pełznie
     if (o.t % (o.hp < 80 ? 70 : 105) === 0) for (const v of [1.4, 2.4, 3.4]) pl.things.push({ kind: 'kula', x: o.x + o.face * 20, y: o.y - 60, w: 10, h: 10, hp: 1, dmg: 10, score: 0, vx: o.face * v, vy: -3.4, t: 0, grav: 0.12 });
     o.vx = o.face * 0.5; moveBody(pl, o); return;
   }
+  if (pl.rule === 'lot' && o.t % 130 === 0) { const a = Math.atan2(p.y - 25 - o.y + 50, p.x - o.x); shot(Math.cos(a) * 2.6, 0, 0); pl.things[pl.things.length - 1].vy = Math.sin(a) * 2.6; pl.things[pl.things.length - 1].grav = 0.0001; } // celuje w lecącego
   if (o.ground && o.t % (o.hp < 110 ? 110 : 160) === 0) { o.vy = -8.5; o.vx = o.face * 2; }
   else if (o.ground) o.vx = o.face * 0.7;
   moveBody(pl, o);
@@ -207,8 +281,8 @@ function sprayPlat(g, p) {
   for (const o of g.plat.things) {
     const ahead = (o.x - p.x) * p.face;
     if (!(o.hp > 0) || ahead < 0 || ahead > 120 || o.y < p.y - 60 || o.y - o.h > p.y) continue;
-    if (o.kind === 'kula' || o.kind === 'siarka') { o.dead = true; continue; }
-    o.hp = Math.max(Math.min(o.hp, 1), o.hp - (g.hot ? 4 : 1));
+    if (['kula', 'siarka', 'ogorek', 'ulotka'].includes(o.kind)) { o.dead = true; continue; }
+    o.hp = Math.max(Math.min(o.hp, 1), o.hp - (g.hot ? 4 : 1)); crack(g, o, { x: o.x, y: o.y + 50 });
     if (!o.boss) o.foamed = 100;
   }
 }
@@ -216,7 +290,7 @@ function sprayPlat(g, p) {
 // Sodoma: ogień goni od lewej, siarka spada z nieba, oglądanie się kończy się słupem soli.
 function stepSodom(g, inp) {
   const pl = g.plat, p = g.player;
-  if (++pl.age === 20) g.events.push({ type: 'sodom' });
+  if (pl.arena) { pl.salt = 0; return inp; }
   pl.fire = Math.max(pl.fire + 1.6, p.x - 430);
   if (p.x - 12 < pl.fire && !p.safe) { hurtPlat(g, 12, 1); pl.fire -= 150; }
   if (pl.age % 75 === 0) pl.things.push({ kind: 'siarka', x: g.cam + 200 + Math.random() * (W - 180), y: 0, w: 14, h: 16, hp: 1, dmg: 8, score: 20, t: 0 });
@@ -226,9 +300,31 @@ function stepSodom(g, inp) {
   return inp;
 }
 
+// Zasada zmienia się co dwa poziomy; drugi z pary kończy się szefem.
+const RULES = ['', '', 'mrok', 'mrok', 'lot', 'lot', 'lod', 'lod', 'klucze', 'klucze', 'ogien', 'ogien'];
+const RULE_TEXT = { mrok: 'PRĄD WYŁĄCZONY!', lot: 'TRZYMAJ SKOK: LECISZ!', lod: 'ŚLISKO! ROZBIJAJ LÓD!', klucze: 'ZBIERZ ODPUSTY!', ogien: 'NIE OGLĄDAJ SIĘ!' };
+const LIGHT = 480;
+// Brama otwiera się, gdy przed nią nie ma już żadnego odpustu.
+const nextGate = pl => pl.gates.find(x => pl.tiles[0][x] === '|');
+function stepGates(g) {
+  const pl = g.plat, p = g.player, at = nextGate(pl);
+  if (at === undefined) return;
+  const x = (at + 0.5) * TILE;
+  if (!pl.things.some(o => o.kind === 'odpust' && o.x < x)) { for (const row of pl.tiles) if (row[at] === '|') row[at] = ' '; g.events.push({ type: 'lock', open: true, text: 'BRAMA OTWARTA!', x: p.x, y: p.y + 50 }); }
+  else if (x - p.x < 30 && g.t % 90 === 0) g.events.push({ type: 'clank', text: 'BRAKUJE ODPUSTU!', x: p.x, y: p.y + 60 });
+}
+function breakIce(g, cx, cy) {
+  if (tileAt(g.plat, cx, cy) !== '*') return false;
+  g.plat.tiles[cy][cx] = ' '; g.events.push({ type: 'pop', x: (cx + 0.5) * TILE, y: cy * TILE + 12 }); return true;
+}
+
 function stepPlat(g, inp) {
-  if (g.level === SODOM) inp = stepSodom(g, inp);
-  const pl = g.plat, p = g.player;
+  const pl = g.plat, p = g.player, fly = pl.rule === 'lot';
+  if (++pl.age === 20 && pl.rule) g.events.push({ type: 'rule', text: RULE_TEXT[pl.rule] });
+  if (pl.rule === 'ogien') inp = stepSodom(g, inp);
+  if (pl.rule === 'klucze') stepGates(g);
+  pl.light = Math.max(0, pl.light - 1);
+  if (pl.rule === 'mrok' && pl.arena && pl.age % 560 === 0) pl.things.push({ ...CRITTERS.b, x: pl.arena + 60 + Math.random() * 600, y: 9 * TILE, t: 0 });
   Object.assign(p, { w: 18, h: 50 });
   p.t++; p.safe = Math.max(0, p.safe - 1); p.flash = Math.max(0, p.flash - 1);
   pl.swing = Math.max(0, pl.swing - 1); pl.beam = Math.max(0, pl.beam - 1);
@@ -236,16 +332,22 @@ function stepPlat(g, inp) {
 
   // bohater
   p.push = (p.push || 0) * 0.85;
-  pl.spray = !!inp.foam && p.ground && g.foam > 0;
-  p.vx = inp.x * (pl.spray ? 1.3 : 2.6) + (Math.abs(p.push) > 0.2 ? p.push : 0);
-  if (inp.x) p.face = Math.sign(inp.x);
+  pl.spray = !fly && !!inp.foam && p.ground && g.foam > 0;
+  let run = inp.x * (pl.spray ? 1.3 : 2.6);
+  if (fly && !pl.arena) run = 2.5 + inp.x * 1.1; // gaśnica sama niesie do przodu
+  if (pl.rule === 'lod') { if (p.wall) pl.slide = 0; run = pl.slide += (run * 1.15 - pl.slide) * (p.ground ? 0.05 : 0.08); }
+  p.vx = run + (Math.abs(p.push) > 0.2 ? p.push : 0);
+  if (fly && !pl.arena) p.face = 1; else if (inp.x) p.face = Math.sign(inp.x);
   if (p.ground) { p.coyote = 6; if (!inp.foam) g.foam = Math.min(100, g.foam + 0.9); } else p.coyote = Math.max(0, (p.coyote || 0) - 1);
   const jump = inp.jump || inp.upTap;
   if (jump) p.buffer = 7; else p.buffer = Math.max(0, (p.buffer || 0) - 1);
+  if (fly) p.buffer = 0;
   if (p.buffer && p.coyote) { p.vy = -JUMP_V; p.coyote = p.buffer = 0; p.held = true; g.events.push({ type: 'jump' }); }
   if (p.held && p.vy < -4.5 && !inp.jumpHeld) p.vy = -4.5; // krótkie wciśnięcie = niski skok
   if (p.vy >= 0) p.held = false;
-  pl.hover = !!inp.foam && !p.ground && g.foam > 0 && p.vy > -1.8; // nie hamuje wybicia
+  const thrust = fly && (inp.jumpHeld || inp.foam);
+  if (thrust) { p.vy = Math.max(-4.2, p.vy - 0.75); g.events.push({ type: 'puff', x: p.x - p.face * 6, y: p.y }); }
+  pl.hover = !fly && !!inp.foam && !p.ground && g.foam > 0 && p.vy > -1.8; // nie hamuje wybicia
   if (pl.hover) { g.foam = Math.max(0, g.foam - 1.3); p.vy = Math.max(-1.8, p.vy - 0.75); g.events.push({ type: 'puff', x: p.x - p.face * 6, y: p.y }); }
   const lifts = pl.things.filter(o => o.kind === 'winda');
   for (const o of lifts) { // winda zabiera pasażera
@@ -256,6 +358,7 @@ function stepPlat(g, inp) {
   const fell = p.y; p.lift = null;
   moveBody(pl, p);
   for (const o of lifts) if (p.vy >= 0 && Math.abs(p.x - o.x) < (o.w + p.w) / 2 && fell <= o.y - o.h + 4 && p.y >= o.y - o.h) { p.y = o.y - o.h; p.vy = 0; p.ground = true; p.lift = o; }
+  if (fly) { if (p.y < 52) { p.y = 52; p.vy = Math.max(0, p.vy); } if (p.wall && !pl.arena) hurtPlat(g, 6, -1); }
   if (Math.abs(p.vx) > 0.1 && p.ground) p.walk += 2.6;
   if (p.bump) bumpTile(g, p.bump);
   if (pl.arena) p.x = Math.max(p.x, pl.arena + 14);
@@ -272,20 +375,22 @@ function stepPlat(g, inp) {
   if (tileAt(pl, cx, Math.floor((p.y - 4) / TILE)) === '^') hurtPlat(g, 15, -p.face);
   if (p.y > H + 50) {
     p.safe = 0; hurtPlat(g, 10, 0);
-    Object.assign(p, { x: pl.safeX, y: pl.safeY ?? 9 * TILE, vx: 0, vy: 0, push: 0, safe: 90 });
+    Object.assign(p, { x: pl.safeX, y: pl.safeY ?? 9 * TILE, vx: 0, vy: 0, push: 0, safe: 90 }); pl.slide = 0;
   }
 
   // ataki
   if (pl.spray) sprayPlat(g, p);
   if (inp.hit && !pl.swing) { pl.swing = 20; pl.struck = []; g.events.push({ type: 'swing', x: p.x + p.face * 24, y: p.y + 20, dir: p.face }); }
   if (pl.swing > 6 && pl.swing < 16) {
+    if (pl.rule === 'lod') for (const dx of [14, 36]) for (const dy of [6, 30, 54]) breakIce(g, Math.floor((p.x + p.face * dx) / TILE), Math.floor((p.y - dy) / TILE));
     const reach = { x: p.x + p.face * 26, y: p.y + 2, w: 46, h: 62 };
     for (const o of pl.things) if (o.hp > 0 && !pl.struck.includes(o) && o.h > 4 && overlap(reach, o)) { pl.struck.push(o); hitCritter(g, o, 20 * meleeMul(g)); }
   }
   if (inp.laser && !pl.beam) {
     if (g.energy < laserCost(g)) g.events.push({ type: 'empty' });
     else {
-      g.energy -= laserCost(g); pl.beam = 18; g.events.push({ type: 'laser' });
+      g.energy -= laserCost(g); pl.beam = 18; g.events.push({ type: 'laser' }); pl.light = Math.max(pl.light, 70);
+      for (let d = 1; d < 12; d++) for (const dy of [6, 30, 50]) breakIce(g, Math.floor(p.x / TILE) + p.face * d, Math.floor((p.y - dy) / TILE));
       for (const o of pl.things) if (o.hp > 0 && o.h > 4 && (o.x - p.x) * p.face > 0 && Math.abs(o.x - p.x) < W && o.y > p.y - 56 && o.y - o.h < p.y - 20) hitCritter(g, o, 40);
     }
   }
@@ -300,10 +405,12 @@ function stepPlat(g, inp) {
     else if (o.kind === 'kielbasa') { o.dead = true; p.hp = Math.min(p.maxHp, p.hp + 30); g.events.push({ type: 'eat', x: p.x, y: p.y + 45 }); }
     else if (o.kind === 'grochowka') { o.dead = true; g.events.push({ type: 'eat', x: p.x, y: p.y + 45 }); suitUp(g); }
     else if (o.kind === 'bateria') { o.dead = true; g.energy = Math.min(100, g.energy + 50); g.events.push({ type: 'coin' }); }
+    else if (o.kind === 'bezpiecznik') { o.dead = true; pl.light = LIGHT; g.events.push({ type: 'tax', text: 'JEST PRĄD!', x: p.x, y: p.y + 50 }); }
+    else if (o.kind === 'odpust') { o.dead = true; pl.keys++; g.score += 100; g.events.push({ type: 'coin' }, { type: 'tax', text: 'ODPUST!', x: p.x, y: p.y + 50 }); }
     else if (o.kind === 'sprezyna') { if (p.vy >= 0) { p.vy = -11.5; p.held = false; o.squash = 10; g.events.push({ type: 'jump' }); } }
     else if (o.kind === 'meta') {
       g.score += 500; clearLevel(g); return;
-    } else if (stomp && o.hp && o.kind !== 'roslina' && o.kind !== 'kula') {
+    } else if (stomp && o.hp && !['roslina', 'kula', 'sopel'].includes(o.kind)) {
       hitCritter(g, o, 25); p.vy = inp.jumpHeld ? -JUMP_V : -5.5; p.held = false; p.safe = Math.max(p.safe, 14);
     } else if (g.hot && o.hp && !o.boss) hitCritter(g, o, 99); // strażak taranuje
     else if (o.dmg && !o.foamed) hurtPlat(g, o.dmg, p.x < o.x ? -1 : 1);

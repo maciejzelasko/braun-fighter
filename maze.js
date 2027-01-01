@@ -3,23 +3,23 @@
 // e eurokrata, k KSeF, t ETS, c komisarz, z szef ZUS
 const MAZE = [
   '######W#####P#######W#',
-  '#S....#......#...e..s#',
-  '#.....#..e...#.......#',
+  '#S....#......#...q..s#',
+  '#.....#..q...#.......#',
   '#.....P......W....k..#',
   '#.........#..........#',
   '###.###...#..#####.###',
   '#.....#####..#...#...#',
-  '#..e..W...#..#.t.....#',
+  '#..q..W...#..#.k.....#',
   '#.....#.s.#g.#...#...#',
   '#.h...#...#..W...###.#',
-  '###.###.c.#..#.h.#...#',
-  '#.................e..#',
+  '###.###.q.#..#.h.#...#',
+  '#.................q..#',
   '#..k..#...#..#...#...#',
-  '#.....#..t#..#####.###',
+  '#.....#..k#..#####.###',
   '#.b...#...#..P.......#',
-  '####.##...#..#..c....#',
+  '####.##...#..#..q....#',
   '#.....#####..#.....s.#',
-  '#.e......o...#..k.o..#',
+  '#.q......o...#..k.o..#',
   '#.....#.......b......#',
   '#######X##############',
   '#.............g......#',
@@ -32,12 +32,12 @@ const MAZE = [
 // Piętra: pierwsze ręczne, kolejne z ziarna (zawsze takie same). Szef czeka w sali za drzwiami X.
 const FLOORS = [
   { map: MAZE },
-  { seed: 11, foes: 'eekkkppl', boss: 'f' },
-  { seed: 23, foes: 'ccctjjllkp', boss: 'y' },
-  { seed: 37, foes: 'iiiippjjkkct', boss: 'm' },
-  { seed: 41, foes: 'aaaaaakkpl', boss: 'n' },
-  { seed: 59, foes: 'aaaaiiccllpt', boss: 'r' },
-  { seed: 73, foes: 'jjjjaappkklt', boss: 'u' },
+  { seed: 11, foes: 'dddddlll', boss: 'f' },
+  { seed: 23, foes: 'ccccctttjj', boss: 'y' },
+  { seed: 37, foes: 'iiiippppeeee', boss: 'm' },
+  { seed: 41, foes: 'aaaaavvvvv', boss: 'n' },
+  { seed: 59, foes: 'UvTvUvTvUvTv', boss: 'r' },
+  { seed: 73, foes: 'OOOOOOOjjjjj', boss: 'u' },
 ];
 function buildFloor({ map, seed, foes, boss }) {
   if (map) return map;
@@ -62,7 +62,7 @@ function buildFloor({ map, seed, foes, boss }) {
   return [...m.map(r => r.join('')), ...room.map(r => '#' + r + '#'), '###W###P###W###P#####'];
 }
 const MAZE_FAN = { zus: [-0.25, 0, 0.25], fiskus: [0, 1, 2, 3, 4, 5, 6, 7].map(i => i * Math.PI / 4), zielony: [-0.5, -0.25, 0, 0.25, 0.5], marszalek: [-0.12, 0.12], lenin: [-0.3, 0, 0.3], marks: [-0.1, 0.1], luter: [-0.22, 0, 0.22] }; // rozrzut strzałów szefa
-const MAZE_FOES = { u: 'luter', j: 'rys', a: 'agitator', n: 'lenin', r: 'marks', p: 'posel', i: 'sledczy', l: 'lad', f: 'fiskus', y: 'zielony', m: 'marszalek', e: 'eurokrata', k: 'ksef', t: 'ets', c: 'komisarz', z: 'zus' };
+const MAZE_FOES = { q: 'urzednik', d: 'poborca', v: 'czerwony', O: 'odpustnik', T: 'sankiulota', U: 'pamflecista', u: 'luter', j: 'rys', a: 'agitator', n: 'lenin', r: 'marks', p: 'posel', i: 'sledczy', l: 'lad', f: 'fiskus', y: 'zielony', m: 'marszalek', e: 'eurokrata', k: 'ksef', t: 'ets', c: 'komisarz', z: 'zus' };
 const STAMPS = 3;
 
 function initMaze(g) {
@@ -186,10 +186,10 @@ function stepMazeFoe(g, f) {
     return;
   }
   if (!f.awake) return;
-  const shooter = f.kind === 'ksef' || (boss && !(f.kind === 'lenin' && !f.variant)); // pomnik tylko idzie
+  const shooter = f.kind === 'ksef' || THROWS[f.kind] || (boss && !(f.kind === 'lenin' && !f.variant)); // pomnik tylko idzie
   if (see && f.cd <= 0 && (d < 1.25 || (shooter && d < 8))) { f.ranged = d >= 1.25; setState(f, 'attack'); unmask(g, f, { x: W / 2, y: 230 }); return; }
   const gx = (f.lastX ?? m.x) - f.mx, gy = (f.lastY ?? m.y) - f.my, gd = Math.hypot(gx, gy);
-  if (gd < (see ? (f.kind === 'ksef' ? 3 : 1) : 0.2)) { if (f.state === 'walk') setState(f, 'idle'); return; }
+  if (gd < (see ? (f.kind === 'ksef' || THROWS[f.kind] ? 3 : 1) : 0.2)) { if (f.state === 'walk') setState(f, 'idle'); return; }
   if (f.state !== 'walk') setState(f, 'walk');
   const v = k.speed * 0.028; f.walk += k.speed;
   slide(m, f, 'mx', 'my', gx / gd * v, gy / gd * v);

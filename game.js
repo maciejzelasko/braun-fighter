@@ -175,7 +175,7 @@ function music() {
 function spray(n, x, y, floor, dir, cols, power) {
   for (let i = 0; i < n; i++) fx.push({ x, y, floor, vx: dir * Math.random() * power + (Math.random() - 0.5) * 2, vy: -Math.random() * 3, t: 30 + Math.random() * 40, col: cols[i % cols.length], size: 1 + (i % 3) });
 }
-const BOSSES = { marszalek: 'WIELKI MARSZAŁEK', limuzyna: 'KOLUMNA RZĄDOWA', zus: 'MOLOCH ZUS', zielony: 'ZIELONY ŁAD', konkrety: 'STO KONKRETÓW', fiskus: 'FISKUS', marks: 'WIDMO MARKSA', lenin: 'POMNIK LENINA', trocki: 'TROCKI PERMANENTNY', spinelli: 'ALTIERO SPINELLI', luter: 'MARCIN LUTER', babel: 'WIEŻA BABEL', czerska: 'GWIAZDA ŚMIERCI Z CZERSKIEJ' };
+const BOSSES = { marszalek: 'WIELKI MARSZAŁEK', limuzyna: 'KOLUMNA RZĄDOWA', zus: 'MOLOCH ZUS', zielony: 'ZIELONY ŁAD', konkrety: 'STO KONKRETÓW', fiskus: 'FISKUS', marks: 'WIDMO MARKSA', lenin: 'POMNIK LENINA', trocki: 'TROCKI PERMANENTNY', spinelli: 'ALTIERO SPINELLI', luter: 'MARCIN LUTER', babel: 'WIEŻA BABEL', sanitaryzm: 'SANITARYZM', reset: 'WIELKI RESET', podkanclerzy: 'PODKANCLERZY', jakobin: 'JAKOBIN', kollataj: 'HUGO KOŁŁĄTAJ', czerska: 'GWIAZDA ŚMIERCI Z CZERSKIEJ' };
 const QUIPS = {
   eurokrata: ['ZŁOŻĘ REZOLUCJĘ!', 'BEZ DYREKTYWY?!', 'WYRAŻAM ZANIEPOKOJENIE!', 'TO NIE PO PROCEDURZE!'],
   komisarz: ['MÓJ ŚLAD WĘGLOWY!', 'TO NIEEKOLOGICZNE!', 'A GDZIE KAUCJA?!'],
@@ -197,6 +197,23 @@ const QUIPS = {
   spinelli: ['MANIFEST DO POPRAWKI!'],
   luter: ['TU LEŻĘ, INACZEJ NIE MOGĘ!'],
   babel: ['BRAK TŁUMACZENIA!'],
+  urzednik: ['DRUK NIEWAŻNY!', 'JESTEM NA PRZERWIE!', 'BRAKUJE ZAŁĄCZNIKA!'],
+  poborca: ['KWIT SIĘ NALEŻY!', 'UMARZAM POSTĘPOWANIE!'],
+  czerwony: ['ZA POSTĘP!', 'ZGUBIŁEM KONIA!'],
+  federalista: ['GDZIE MOJA DOTACJA?!', 'WETO!'],
+  odpustnik: ['ZWROTÓW NIE PRZYJMUJĘ!', 'GRZECH TAK BIĆ!'],
+  tlumacz: ['NIE PRZETŁUMACZĘ TEGO!', 'ŹLE MNIE ZROZUMIANO!'],
+  kontroler: ['MANDAT WYSTAWIĘ!', 'ZA BLISKO!'],
+  lobbysta: ['DOGADAMY SIĘ!', 'TO NIE MOJA WALIZKA!'],
+  swierszcz: ['BIAŁKO PRZYSZŁOŚCI!', 'CYK, CYK, AŁA!'],
+  sankiulota: ['WOLNOŚĆ ALBO GAŚNICA!', 'RÓWNOŚĆ BOLI!'],
+  pamflecista: ['NAKŁAD WYCZERPANY!', 'CENZURA!'],
+  kolchoz: ['NORMA NIEWYKONANA!', 'A DOPŁATY?!', 'OGÓREK BYŁ PROSTY!'],
+  sanitaryzm: ['KONIEC OBOSTRZEŃ!'],
+  reset: ['BĘDĘ MIAŁ NIC I BĘDĘ SZCZĘŚLIWY!'],
+  podkanclerzy: ['PRZEKAZUJĘ PIECZĘĆ!'],
+  jakobin: ['DOKOŃCZ REFORMĘ!'],
+  kollataj: ['KUŹNICA WYGASZONA!'],
   drzwi: ['DRZWI ZREFORMOWANE!', 'TEZA OBALONA!'],
 };
 const shout = (word, x, y, t, col = '#fff') => fx.push({ word, x: clamp(x, g.cam + 90, g.cam + W - 90), y, t, col, size: 10 });
@@ -233,16 +250,16 @@ const EVENTS = {
   jump() { tone(220, 520, 0.14, 'square', 0.08); },
   empty() { tone(160, 110, 0.1); },
   eat(e) { [440, 550, 660].forEach((f, i) => tone(f, f, 0.08, 'square', 0.1, i * 0.07)); fx.push({ word: 'MNIAM!', x: e.x, y: e.y - 105, t: 40, col: '#80e070' }); },
-  doused(e) { noise(0.6, 4000, 0.2); [440, 660].forEach((f, i) => tone(f, f, 0.1, 'square', 0.1, i * 0.08)); fx.push({ word: 'UGASZONE!', x: e.x, y: e.y - 75, t: 45, col: '#80e070' }); },
+  doused(e) { noise(0.6, 4000, 0.2); [440, 660].forEach((f, i) => tone(f, f, 0.1, 'square', 0.1, i * 0.08)); fx.push({ word: e.text || 'UGASZONE!', x: e.x, y: e.y - 75, t: 45, col: '#80e070' }); },
   go() { say('NAPRZÓD! >>>', 110); tone(520, 780, 0.2); },
   boss(e) { say(BOSSES[e.kind], 130); tone(80, 50, 0.9, 'sawtooth', 0.25); },
   foamwave(e) { shout('FALA PIANY!', e.x, e.y - 130, 60, '#fff'); noise(0.5, 2400, 0.35); tone(200, 900, 0.3, 'triangle', 0.15); shake = 10; for (let i = 0; i < 90; i++) fx.push({ x: e.x, y: e.y - 30 - Math.random() * 30, floor: e.y + 8, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 3, t: 30 + Math.random() * 25, col: i % 3 ? '#fff' : '#c4d4e0', size: 3 + Math.floor(Math.random() * 5) }); },
   clank(e) { tone(1600, 900, 0.08, 'square', 0.1); shout(e.text || 'OKIENKO ZAMKNIĘTE!', e.x, e.y - 145, 20, '#c8d0b8'); },
   mix(e) { [300, 520, 240, 610, 350].forEach((f, i) => tone(f, f * 1.3, 0.09, 'sawtooth', 0.1, i * 0.08)); shout('POMIESZANIE JĘZYKÓW!', e.x, e.y - 138, 80, '#ff8070'); },
   floor(e) { noise(0.5, 500, 0.5); shake = 12; shout('PIĘTRO MNIEJ!', e.x, e.y - 138, 50, '#80e070'); spray(24, e.x, e.y - 100, e.y, 0, ['#d8b070', '#a87c48', '#f0dcb0'], 0); },
-  sodom() { say('NIE OGLĄDAJ SIĘ!', 150); noise(1.2, 500, 0.4); tone(70, 45, 1, 'sawtooth', 0.2); },
+  rule(e) { say(e.text, 170); noise(1.2, 500, 0.4); tone(70, 45, 1, 'sawtooth', 0.2); },
   nail(e) { for (const d of [0, 0.14, 0.28]) { tone(1300, 500, 0.06, 'square', 0.14, d); noise(0.06, 2500, 0.25, d); } shout(tr('TEZA NR ') + e.n + '!', e.x, e.y - 130, 60, '#f0ece0'); },
-  lock(e) { tone(e.open ? 300 : 200, e.open ? 600 : 80, 0.3, 'square', 0.14); shout(e.open ? 'NASTĘPNY PROSZĘ!' : 'PRZERWA!', e.x, e.y - 145, 60, e.open ? '#80e070' : '#ff8070'); },
+  lock(e) { tone(e.open ? 300 : 200, e.open ? 600 : 80, 0.3, 'square', 0.14); shout(e.text || e.open ? e.text || 'NASTĘPNY PROSZĘ!' : 'PRZERWA!', e.x, e.y - 145, 60, e.open ? '#80e070' : '#ff8070'); },
   quake() { noise(0.5, 300, 0.6); tone(70, 30, 0.5, 'sine', 0.5); shake = 14; },
   tax(e) { tone(900, 1300, 0.07, 'square', 0.12); tone(1300, 1700, 0.1, 'square', 0.12, 0.08); shout(e.text, e.x, e.y - 125, 60, '#ffd840'); spray(8, e.x, e.y - 60, e.y, 0, ['#f2c230', '#fff0a0'], 0); },
   ignite(e) { noise(0.4, 1200, 0.2); shout('POŻAR!', e.x, e.y - 70, 50, '#ff8030'); },
@@ -341,9 +358,11 @@ function drawHud() {
   if (g.maze) drawMazeMap();
   if (g.bricks || (g.ride && g.levels > 1)) text(ctx, levelText().trim(), W - 8, 24, '#fff', 8, 'right');
   if (g.queue) text(ctx, levelText() + tr('OBSŁUŻONO: ') + g.queue.served + '/' + g.queue.need, W - 8, 24, '#fff', 8, 'right');
-  if (g.plat) text(ctx, levelText() + tr('MONETY ') + g.plat.coins, W - 8, 24, '#fff', 8, 'right');
+  if (g.plat) text(ctx, levelText() + (g.plat.allKeys ? tr('ODPUSTY ') + g.plat.keys + '/' + g.plat.allKeys + '  ' : '') + tr('MONETY ') + g.plat.coins, W - 8, 24, '#fff', 8, 'right');
   const boss = (g.boss && g.boss.hp > 0 && g.boss) || g.ride?.boss || g.foes.find(f => KINDS[f.kind].boss && f.hp > 0);
-  if (boss) { text(ctx, BOSSES[boss.kind], W / 2, 243, '#fff', 8, 'center'); bar(140, 258, 200, boss.hp / boss.maxHp, '#d02838'); }
+  const duo = g.foes.filter(f => DUO[f.kind] && f.hp > 0);
+  if (duo.length > 1) duo.forEach((f, i) => { const x = i ? 250 : 90; text(ctx, BOSSES[f.kind], x + 70, 243, '#fff', 8, 'center'); bar(x, 258, 140, f.hp / f.maxHp, '#d02838'); });
+  else if (boss) { text(ctx, BOSSES[boss.kind], W / 2, 243, '#fff', 8, 'center'); bar(140, 258, 200, boss.hp / boss.maxHp, '#d02838'); }
   if (g.mix > 0 && clock % 30 < 22) text(ctx, 'LEWO = PRAWO!', W / 2, 54, '#ff8070', 14, 'center');
   if (hintT > 0) {
     ctx.fillStyle = '#08060cb0'; ctx.fillRect(0, 64, W, 50);

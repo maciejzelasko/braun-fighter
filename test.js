@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 // Pliki gry to zwykłe skrypty przeglądarki ze wspólnym zakresem, więc sklejam je tak samo.
 const src = ['logic.js', 'ride.js', 'plat.js', 'maze.js', 'arcade.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
-const { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, CRITTERS, tileAt, isSolid, stepPlat, H } = new Function(`${src}; return { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, CRITTERS, tileAt, isSolid, stepPlat, H };`)();
+const { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate } = new Function(`${src}; return { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate };`)();
 const NONE = { x: 0, y: 0, hit: false, laser: false, jump: false, foam: false };
 const run = (g, n, inp = NONE) => { while (n--) update(g, inp); };
 const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes; return g; };
@@ -14,7 +14,7 @@ const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes
   const lang = language => new Function('navigator', `${read('lang.js')}; return { LANG, EN, tr };`)({ language });
   for (const [l, want] of [['pl', 'pl'], ['pl-PL', 'pl'], ['en-US', 'en'], ['de', 'en'], [undefined, 'en']]) assert.equal(lang(l).LANG, want);
   assert.equal(lang('pl').tr('PAUZA'), 'PAUZA');
-  const { EN } = lang('en'), same = ['BRAUN', 'FIGHTER', 'LASER', 'ESC - MENU', 'ETS', 'ZUS', 'PIT', 'CIT', 'VAT', ...LEVELS];
+  const { EN } = lang('en'), same = ['BRAUN', 'FIGHTER', 'LASER', 'ESC - MENU', 'ETS', 'ZUS', 'PIT', 'CIT', 'VAT', 'PCC', 'NFZ', 'CO2', 'ESG', 'SUP', 'JPK', 'BDO', 'WHT', 'WAS?', 'QUOI?', 'CHE?', ...LEVELS];
   const used = ['logic.js', 'ride.js', 'plat.js', 'maze.js', 'arcade.js', 'views.js', 'sprites.js', 'scenes.js', 'game.js'].flatMap(f => read(f).match(/'[^'\n]*'/g) || []).map(s => s.slice(1, -1)).filter(s => /\p{Lu}{2,}/u.test(s) && !/\p{Ll}{3}/u.test(s));
   assert.deepEqual([...new Set(used)].filter(s => !(s in EN) && !same.includes(s)), []);
   assert.deepEqual(Object.keys(EN).filter(s => !used.includes(s)), [], 'zbędne tłumaczenia');
@@ -154,6 +154,28 @@ for (const jump of [false, true]) {
   f.x = g.player.x + 100; g.player.face = 1; run(g, 14, { ...NONE, foam: true }); assert.equal(g.mix, 0);
   f.hp = 230; run(g, 400); assert(f.variant === 4 && f.hp <= 240);
 }
+// Zwykły wróg występuje najwyżej w dwóch etapach kampanii, a co dwa poziomy platformówki obsada jest inna.
+{
+  const seen = {}; for (const i of CAMPAIGN) for (const k of new Set((STAGES[i].waves || []).flatMap(w => w.foes))) (seen[k] ??= []).push(i);
+  for (const k in seen) assert(KINDS[k].boss || seen[k].length <= 2, k + ' w etapach ' + seen[k]);
+  const cast = l => new Set(newGame(7, [], 0, l).plat.things.map(o => o.kind).filter(k => KINDS[k] && !KINDS[k].boss && k !== 'ksef'));
+  LEVELS.forEach((_, l) => LEVELS.forEach((_, m) => { if (l >> 1 !== m >> 1) for (const k of cast(l)) assert(!cast(m).has(k), `${k}: poziomy ${l + 1} i ${m + 1}`); }));
+}
+{ const quips = fs.readFileSync(`${__dirname}/game.js`, 'utf8').split('const QUIPS = {')[1].split('\n};')[0]; for (const k in KINDS) assert(quips.includes(`\n  ${k}: [`), 'brak kwestii: ' + k); }
+// Federalista zasłania się z przodu, z tyłu nie; lobbysta leczy kolegów.
+for (const face of [-1, 1]) { const f = Object.assign(fighter('federalista', 115, 222), { face, cd: 999 }), g = arena(f); f.state = 'hurt'; f.vx = 0; update(g, { ...NONE, hit: true }); run(g, 12); assert.equal(f.hp > 38, face === -1); }
+{ const a = fighter('lobbysta', 400, 222), b = Object.assign(fighter('swierszcz', 440, 190), { hp: 5 }), g = arena(a, b); g.player.safe = 9999; run(g, 160); assert(b.hp > 5); }
+// Duet: pokonanie jednego zamienia drugiego w Kołłątaja, także gdy padają naraz.
+for (const both of [false, true]) {
+  const a = fighter('podkanclerzy', 115, 222), b = fighter('jakobin', both ? 118 : 400, 222), g = arena(a, b); g.player.safe = 9999;
+  a.hp = 1; if (both) b.hp = 1; a.cd = b.cd = 9999;
+  update(g, { ...NONE, hit: true }); run(g, 12);
+  const k = g.foes.filter(f => f.hp > 0); assert(k.length === 1 && k[0].kind === 'kollataj' && k[0].hp > 200);
+}
+// Sanitaryzm: okrąg dystansu rani tylko bliskich, lockdown zwęża arenę.
+for (const x of [150, 300]) { const f = Object.assign(fighter('sanitaryzm', x, 222), { clock: 165, cd: 9999 }), g = arena(f); run(g, 70); assert.equal(g.player.hp < 100, x === 150); f.clock = 89; run(g, 60); assert(g.margin > 40); }
+// Wielki Reset: bez przerwania szef się leczy i cofa gracza, mocne lanie przerywa odliczanie.
+for (const stop of [false, true]) { const f = Object.assign(fighter('reset', 330, 222), { clock: 199, cd: 9999, hp: 150 }), g = arena(f); g.player.x = 200; g.player.safe = 9999; run(g, 20); if (stop) f.hp -= 30; run(g, 145); assert.equal(f.hp > 180, !stop); assert.equal(g.player.x < 120, !stop); }
 // Gwiazda śmierci: pancerz puszcza przy otwartym szybie, superlaser rani na swojej wysokości, da się uciec.
 for (const dodge of [false, true]) {
   const g = newGame(4, [], 0, 4); g.ride.t = 5000; g.player.safe = 999; run(g, 62); const b = g.ride.boss;
@@ -165,8 +187,8 @@ for (const dodge of [false, true]) {
   const hp = b.hp; hitRideBoss(g, 10); assert.equal(b.hp, hp - 10);
 }
 // Sodoma: ogień dogania stojącego, oglądanie się unieruchamia, krótki krok w tył nie.
-{ const g = newGame(7, [], 0, 8); g.plat.things = []; run(g, 300); assert(g.player.hp < 100 && g.plat.fire < g.player.x); }
-{ const g = newGame(7, [], 0, 8); g.player.x = 200; run(g, 10, { ...NONE, x: -1 }); run(g, 1); assert.equal(g.plat.salt, 0); run(g, 16, { ...NONE, x: -1 }); assert(g.plat.salt > 0); const x = g.player.x; run(g, 20, { ...NONE, x: 1 }); assert.equal(g.player.x, x); }
+{ const g = newGame(7, [], 0, 10); g.plat.things = []; run(g, 300); assert(g.player.hp < 100 && g.plat.fire < g.player.x); }
+{ const g = newGame(7, [], 0, 10); g.player.x = 200; run(g, 10, { ...NONE, x: -1 }); run(g, 1); assert.equal(g.plat.salt, 0); run(g, 16, { ...NONE, x: -1 }); assert(g.plat.salt > 0); const x = g.player.x; run(g, 20, { ...NONE, x: 1 }); assert.equal(g.player.x, x); }
 // Luter: przybija drzwi z tezami, które go leczą; bez niego padają same.
 {
   const f = fighter('luter', 400, 222), g = arena(f); g.player.safe = 9999; f.hp = 100;
@@ -238,9 +260,18 @@ for (const [pals, max] of [[['eurokrata'], 2], [[], 99]]) { const f = fighter('s
 FLOORS.forEach((_, l) => { const m = newGame(8, [], 0, l).maze, to = mazeGuide(m); assert(to && m.map[Math.floor(to.my)][Math.floor(to.mx)] === '.'); });
 { const g = newGame(8), m = g.maze; Object.assign(m, { x: 9.5, y: 22.5, a: 0, barrels: [{ kind: 'o', mx: 13.5, my: 22.5 }], foes: [Object.assign(fighter('eurokrata', 0, 0), { mx: 14.5, my: 22.5 })] }); update(g, { ...NONE, laser: true }); assert(!m.barrels.length && m.foes[0].hp === 0); }
 // Szefowie platformówki zostają na arenie, a Trocki wraca po pierwszej klęsce.
-LEVELS.forEach((_, l) => { const g = newGame(7, [], 0, l), o = g.plat.things.find(o => o.boss); if (!o) return; g.player.x = g.plat.width - 20 * 24; for (let i = 0; i < 900; i++) { g.player.hp = 100; update(g, NONE); } assert(o.x > g.plat.arena && o.x < g.plat.width && o.y > 0 && o.y < 270, o.kind); });
+LEVELS.forEach((_, l) => { const g = newGame(7, [], 0, l), o = g.plat.things.find(o => o.boss); if (!o) return; g.plat.gates = []; g.player.x = g.plat.width - 20 * 24; for (let i = 0; i < 900; i++) { g.player.hp = 100; update(g, NONE); } assert(o.x > g.plat.arena && o.x < g.plat.width && o.y > 0 && o.y < 270, o.kind); });
+LEVELS.forEach((_, l) => assert.equal(newGame(7, [], 0, l).plat.things.some(o => o.boss), l % 2 === 1, 'szef co drugi poziom'));
+// Zasady platformówki: prąd, lot, lód i jego rozbijanie, brama z odpustami.
+{ const g = newGame(7, [], 0, 2), b = g.plat.things.find(o => o.kind === 'bezpiecznik'); g.plat.things = [b]; g.player.x = b.x; run(g, 1); assert(g.plat.light > 0); }
+{ const g = newGame(7, [], 0, 4); g.plat.things = []; run(g, 40, { ...NONE, jumpHeld: true }); assert(g.player.x > 120 && g.player.y < 130); run(g, 100, { ...NONE, jumpHeld: true }); assert(g.player.y >= 52); }
+{ const g = newGame(7, [], 0, 6); g.plat.things = []; run(g, 40, { ...NONE, x: 1 }); const x = g.player.x; run(g, 10); assert(g.player.x > x + 8, 'lód niesie'); g.plat.tiles[8][20] = g.plat.tiles[7][20] = '*'; Object.assign(g.player, { x: 19.4 * TILE, y: 216, vy: 0 }); run(g, 20, { ...NONE, hit: true }); assert(g.plat.tiles[8][20] === ' ' && g.plat.tiles[7][20] === ' '); }
+{ const g = newGame(7, [], 0, 8), pl = g.plat, at = nextGate(pl); pl.things = pl.things.filter(o => o.kind === 'odpust'); run(g, 1); assert.equal(nextGate(pl), at); for (const o of pl.things.filter(o => o.x < at * TILE)) for (let i = 0; i < 2; i++) { Object.assign(g.player, { x: o.x, y: o.y, vy: 0 }); run(g, 1); } run(g, 1); assert(nextGate(pl) > at && pl.keys); }
+// Pomnik Lenina w platformówce kruszy piana, drzwi leczą Lutra.
+{ const g = newGame(7, [], 0, 7), pl = g.plat, o = pl.things.find(o => o.boss); pl.things = [o]; Object.assign(g.player, { x: o.x - 60, face: 1 }); g.player.safe = 999; pl.rule = ''; run(g, 50, { ...NONE, foam: true }); assert.equal(o.variant, 1); }
+{ const g = newGame(7, [], 0, 9), pl = g.plat, o = pl.things.find(o => o.boss); pl.things = [o]; pl.rule = ''; g.player.x = o.x - 200; run(g, 60); assert(pl.things.some(d => d.kind === 'drzwi')); o.hp = 100; g.player.hp = 100; run(g, 30); assert(o.hp > 100); }
 // Winda wiezie pasażera.
-{ const g = newGame(7, [], 0, 6), pl = g.plat, o = pl.things.find(o => o.kind === 'winda' && !o.up); pl.things = [o]; run(g, 1); Object.assign(g.player, { x: o.x, y: o.y - 20, vy: 0 }); run(g, 20); const gap = g.player.x - o.x, x = o.x; run(g, 40); assert(g.player.lift === o && o.x !== x && Math.abs(g.player.x - o.x - gap) < 1); }
+{ const g = newGame(7, [], 0, 1), pl = g.plat, o = pl.things.find(o => o.kind === 'winda' && !o.up); pl.things = [o]; run(g, 1); Object.assign(g.player, { x: o.x, y: o.y - 20, vy: 0 }); run(g, 20); const gap = g.player.x - o.x, x = o.x; run(g, 40); assert(g.player.lift === o && o.x !== x && Math.abs(g.player.x - o.x - gap) < 1); }
 // Drzwi obrotowe przenoszą kolejkę na drugą stronę.
 { const g = newGame(10, [], 0, 5), q = g.queue, d = q.gates[0]; q.ticket = { x: 20, y: 5 }; q.body = [{ x: d.x - 1, y: d.y }, { x: d.x - 2, y: d.y }]; q.wait = 1; run(g, 1); assert.deepEqual(q.body[0], d.to); }
 // Spinellego w locie chronią gwiazdy.
@@ -271,7 +302,8 @@ LEVELS.forEach((_, l) => { const g = newGame(7, [], 0, l), o = g.plat.things.fin
 // Platformówka: na każdą platformę da się wejść samym skokiem (bez piany), startując z ziemi.
 LEVELS.forEach((_, l) => {
   const g = newGame(7, [], 0, l), pl = g.plat, p = g.player, springs = pl.things.filter(o => o.kind === 'sprezyna'), tiles = pl.tiles.map(r => [...r]);
-  g.level = 0; // bez ognia i siarki Sodomy: liczy się sam zasięg skoku
+  if (pl.rule === 'lot') return; // tam się lata
+  pl.rule = ''; // bez ognia i lodu: liczy się sam zasięg skoku
   const firm = (x, y) => isSolid(tileAt(pl, x, y)), want = new Set();
   tiles[0].forEach((_, x) => { for (let y = 1; y < ROWS; y++) if ((firm(x, y) || tileAt(pl, x, y) === '=') && tileAt(pl, x, y - 1) !== '^' && ![1, 2, 3].some(d => firm(x, y - d))) want.add(x + ',' + y); });
   const seen = new Set([...want].filter(k => k.split(',')[1] >= 9));
@@ -327,6 +359,7 @@ function brawlMoves(g, i) {
     else if (Math.abs(dy) < 14) inp.foam = true;
     return inp;
   }
+  if (f?.pulse > 25 && Math.abs(dx) < 110) { if (f.pulse > 48) inp.jump = true; else inp.x = -Math.sign(dx) || 1; return inp; }
   if (f?.kind === 'lenin' && !f.variant && g.foam > 15 && Math.abs(dy) < 14 && Math.abs(dx) < 130 && Math.sign(dx) === p.face) return { ...NONE, foam: true };
   if (!f || Math.abs(dx) > 52 || Math.sign(dx) !== p.face) inp.x = Math.sign(dx);
   else if (Math.abs(dy) < 14) inp.hit = i % 8 === 0;
@@ -357,7 +390,7 @@ function flightBot(g) {
   return inp;
 }
 // Platformówka: bot sprawdza na kopii stanu kilka ruchów naprzód i wybiera najlepszy.
-const MOVES = [{ x: 1 }, { x: 1, jump: true }, { x: 1, jump: true, foam: true }, { jump: true }, { x: -1, jump: true }, { x: -1 }, { x: 1, hit: true }, {}];
+const MOVES = [{ x: 1 }, { x: 1, jump: true }, { x: 1, jump: true, foam: true }, { jump: true }, { x: -1, jump: true }, { x: -1 }, { x: 1, hit: true }, {}, { foam: true }];
 let plan = null;
 function platBot(g, i) {
   if (i % 10 === 0) {
@@ -366,7 +399,9 @@ function platBot(g, i) {
       const c = structuredClone(g);
       for (let t = 0; t < 46 && c.state === 'play'; t++) update(c, t < 22 ? { ...NONE, ...m, jump: !!m.jump && t === 0, jumpHeld: !!m.jump, hit: !!m.hit && t % 8 === 0, foam: !!m.foam && t > 14 } : { ...NONE, ...then });
       const boss = c.plat.things.find(o => o.boss);
-      const score = (c.state === 'win' || c.cleared ? 1e6 : 0) + (c.plat.arena ? 5e4 - (boss?.hp || 0) * 20 - Math.abs((boss?.x || 0) - c.player.x) * 0.2 : c.player.x) + c.player.hp * 12 + Math.random() * 6 - (c.player.ground ? 0 : 15);
+      const gate = c.plat.arena ? undefined : nextGate(c.plat), key = gate && c.plat.things.filter(o => o.kind === 'odpust' && o.x < gate * TILE).sort((a, b) => Math.abs(a.x - c.player.x) - Math.abs(b.x - c.player.x))[0];
+      if (key) { const s = c.plat.keys * 4000 - Math.abs(key.x - c.player.x) - Math.abs(key.y - c.player.y) * 1.5 + c.player.hp * 12 + Math.random() * 30; if (s > best) { best = s; plan = { m, at: i }; } continue; }
+      const score = c.plat.keys * 4000 + (boss?.kind === 'lenin' ? boss.variant * 900 + boss.crack * 120 : 0) + (c.state === 'win' || c.cleared ? 1e6 : 0) + (c.plat.arena ? 5e4 - (boss?.hp || 0) * 20 - Math.abs((boss?.x || 0) - c.player.x) * 0.2 : c.player.x) + c.player.hp * 12 + Math.random() * 6 - (c.player.ground ? 0 : 15);
       if (score > best) { best = score; plan = { m, at: i }; }
     }
   }
