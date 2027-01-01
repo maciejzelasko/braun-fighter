@@ -3,7 +3,7 @@ const W = 480, H = 270, FLOOR_TOP = 186, FLOOR_BOT = 260;
 const LASER_COST = 35, LASER_TIME = 32, LASER_ON = 10;
 // mode: walka | poscig | lot (dwa ostatnie w ride.js)
 const STAGES = [
-  { name: 'ULICA URZĘDÓW', hint: 'GAŚNICA [J], PIANA [I], LASER [K], SKOK [L]', mode: 'walka', scene: 'ulica',
+  { name: 'ULICA URZĘDÓW', hint: 'GAŚNICA [J], PIANA [I], LASER [K], SKOK [L], 2X STRZAŁKA: UNIK', mode: 'walka', scene: 'ulica',
     bins: [[400, 200], [800, 206], [1200, 198], [1620, 204], [2090, 200]], waves: [
   { at: 60, foes: ['eurokrata', 'eurokrata', 'posel'] },
   { at: 480, foes: ['eurokrata', 'posel', 'eurokrata', 'posel', 'eurokrata'] },
@@ -11,7 +11,7 @@ const STAGES = [
   { at: 1340, foes: ['posel', 'sledczy', 'sledczy', 'sledczy', 'eurokrata', 'posel'] },
   { at: 1780, foes: ['robespierre', 'eurokrata', 'posel', 'eurokrata'] },
 ] },
-  { name: 'POŚCIG ZA BISMARCKIEM', hint: 'GÓRA/DÓŁ: PAS, SKOK [L], ODBIJAJ TECZKI [J], MONETY DAJĄ TURBO', mode: 'poscig' },
+  { name: 'POŚCIG ZA BISMARCKIEM', hint: 'GÓRA/DÓŁ: PAS, SKOK [L] TAKŻE NA SKUTERY, ODBIJAJ TECZKI [J]', mode: 'poscig' },
   { name: 'CENTRALA ZUS', hint: 'BIJ, GDY OKIENKO JEST OTWARTE', mode: 'walka', scene: 'archiwum',
     bins: [[330, 200], [800, 206], [1250, 198], [1700, 204]], waves: [
       { at: 60, foes: ['urzednik', 'urzednik', 'ksef'] },
@@ -21,7 +21,7 @@ const STAGES = [
     ] },
   { name: 'PŁONĄCY BUDŻET', hint: 'GAŚ POŻARY PIANĄ [I], ZANIM SPŁONIE BUDŻET', mode: 'walka', scene: 'budzet', budget: true, time: 3600,
     bins: [[50, 200], [145, 238], [240, 196], [335, 240], [430, 204]], waves: [] },
-  { name: 'LOT NAD PRZEPISAMI', hint: 'MYSZ LUB STRZAŁKI: LOT, KLIK LUB [J]: STRZAŁ, SPACJA: LASER', mode: 'lot' },
+  { name: 'LOT NAD PRZEPISAMI', hint: 'MYSZ LUB STRZAŁKI: LOT, KLIK [J]: STRZAŁ, SPACJA: LASER, ZBIERAJ DYSZE', mode: 'lot' },
   { name: 'SKARBIEC FISKUSA', hint: 'FALĘ UDERZENIOWĄ PRZESKOCZ [L]', mode: 'walka', scene: 'skarbiec',
     bins: [[330, 200], [760, 206], [1180, 198], [1640, 204], [2130, 200]], waves: [
       { at: 60, foes: ['poborca', 'poborca', 'lad'] },
@@ -32,9 +32,9 @@ const STAGES = [
     ] },
   { name: 'OBRADY BEZ KOŃCA', hint: 'ILE FAL WYTRZYMASZ?', mode: 'walka', scene: 'sala', endless: true, bins: [[240, 192]], waves: [] },
   { name: 'SKOK NA BUDŻET', hint: 'SKOK [L], CIOS [J], PIANA [I], WŚLIZG [S], ODBIJAJ SIĘ OD ŚCIAN', mode: 'platforma' },
-  { name: 'GABINETY 3D', hint: 'MYSZ: OBRÓT, WASD: RUCH, KLIK: CIOS, PRAWY: PIANA, SPACJA: LASER', mode: 'labirynt' },
+  { name: 'GABINETY 3D', hint: 'MYSZ: OBRÓT, WASD: RUCH, KLIK: CIOS I ODBICIE, PRAWY: PIANA, SPACJA: LASER', mode: 'labirynt' },
   { name: 'ZBIJANIE PODATKÓW', hint: 'MYSZ LUB STRZAŁKI: RUCH, KLIK [J]: PODBICIE, [K]: LASER, PRAWY [I]: WOLNIEJ', mode: 'cegly' },
-  { name: 'KOLEJKA DO OKIENKA', hint: 'ZBIERAJ NUMERKI, PROWADŹ KOLEJKĘ DO OKIENKA, LASER [K]', mode: 'kolejka' },
+  { name: 'KOLEJKA DO OKIENKA', hint: 'PROWADŹ KOLEJKĘ DO OKIENKA, ZŁOTY NUMEREK DAJE PROTEKCJĘ, LASER [K]', mode: 'kolejka' },
   { name: 'MUZEUM REWOLUCJI', hint: 'POMNIK LENINA KRUSZY PIANA [I]', mode: 'walka', scene: 'muzeum',
     bins: [[360, 200], [800, 206], [1260, 198], [1720, 204]], waves: [
       { at: 60, foes: ['agitator', 'czerwony', 'agitator', 'agitator'] },
@@ -332,6 +332,10 @@ function newGame(stage = 0, picks = [], score = 0, level = 0, levels = 1) {
 function setState(f, state) { f.state = state; f.t = 0; }
 
 function damage(g, f, dmg, dir, knock) {
+  if (f.kind === 'hero' && f.dash > 0) { // unik w porę: cios chybia i ładuje laser
+    if (!f.dodged) { f.dodged = true; g.energy = Math.min(100, g.energy + 20); g.score += 50; g.events.push({ type: 'parry', text: 'UNIK!', x: f.x, y: f.y }); }
+    return false;
+  }
   if (f.state === 'down' || f.state === 'ghost' || f.safe > 0 || f.hp <= 0) return false;
   const shield = f.kind === 'federalista' && dir === -f.face && f.state !== 'attack' && f.state !== 'foamed';
   const armor = f.kind !== 'hero' && (KINDS[f.kind].armor || shield);
@@ -409,7 +413,7 @@ function sprayFoam(g, p) {
     const ahead = (b.x - p.x) * p.face;
     if (!b.fire || ahead < 0 || ahead > FOAM.reach || Math.abs(b.y - p.y) > FOAM.band) continue;
     b.fire = g.hot ? 0 : b.fire - 1;
-    if (b.fire === 0) { p.hp = Math.min(p.maxHp, p.hp + (STAGES[g.stage].budget ? 4 : BIN_HEAL)); g.score += 50; g.events.push({ type: 'doused', x: b.x, y: b.y }); if (++g.doused % (STAGES[g.stage].budget ? 6 : 3) === 0) suitUp(g); }
+    if (b.fire === 0) { if (g.budget) g.budget = Math.min(100, g.budget + 5); p.hp = Math.min(p.maxHp, p.hp + (STAGES[g.stage].budget ? 4 : BIN_HEAL)); g.score += 50; g.events.push({ type: 'doused', x: b.x, y: b.y }); if (++g.doused % (STAGES[g.stage].budget ? 6 : 3) === 0) suitUp(g); }
   }
   for (const f of g.foes) {
     const ahead = (f.x - p.x) * p.face;
@@ -421,8 +425,20 @@ function sprayFoam(g, p) {
   }
 }
 
+// Unik: dwa szybkie wciśnięcia w tę samą stronę.
+const DASH = 14, DASH_TAP = 15, DASH_REST = 45;
+function stepDash(g, inp) {
+  const p = g.player, tap = inp.x && inp.x !== p.heldX ? inp.x : 0;
+  p.heldX = inp.x; p.dash = Math.max(-DASH_REST, (p.dash ?? -DASH_REST) - 1);
+  if (!tap) return;
+  if (tap === p.tapX && g.t - p.tapT < DASH_TAP && p.dash === -DASH_REST && (p.state === 'idle' || p.state === 'walk')) {
+    p.dash = DASH; p.dodged = false; p.vx = tap * 10; p.face = tap; p.tapX = 0;
+    g.events.push({ type: 'dash', x: p.x, y: p.y, dir: tap });
+  } else { p.tapX = tap; p.tapT = g.t; }
+}
 function stepPlayer(g, inp) {
   const p = g.player;
+  stepDash(g, inp);
   if (!stunned(g, p)) {
     if (p.state === 'attack') {
       const c = COMBO[p.combo];
@@ -715,18 +731,18 @@ function finish(g) { g.state = 'win'; g.events.push({ type: 'win' }); }
 
 function stepBudget(g) {
   const burning = g.bins.filter(b => b.fire).length;
-  g.budget = Math.max(0, g.budget - burning * 0.018);
+  g.budget = Math.max(0, g.budget - burning * 0.014);
   if (g.budget === 0) { g.state = 'over'; g.events.push({ type: 'over' }); return; }
   if (g.time > 0) {
     g.time--;
     if (--g.nextFire <= 0) {
       const cold = g.bins.filter(b => !b.fire), b = cold[Math.floor(Math.random() * cold.length)];
       if (b) { b.fire = BIN_FIRE; g.events.push({ type: 'ignite', x: b.x, y: b.y }); }
-      g.nextFire = 130 + 80 * g.time / STAGES[g.stage].time;
+      g.nextFire = 150 + 80 * g.time / STAGES[g.stage].time;
     }
     if (--g.nextFoe <= 0 && g.foes.length < 3) {
       spawn(g, ['komisarz', 'ets', 'lad'][Math.floor(Math.random() * 3)], Math.floor(Math.random() * 4));
-      g.nextFoe = 290;
+      g.nextFoe = 340;
     }
   } else if (!g.bossOut) { g.bossOut = true; spawn(g, 'zielony', 0); }
   else if (!g.foes.length) finish(g);

@@ -341,6 +341,8 @@ const EVENTS = {
   rule(e) { say(e.text, 170); noise(1.2, 500, 0.4); tone(70, 45, 1, 'sawtooth', 0.2); },
   nail(e) { for (const d of [0, 0.14, 0.28]) { tone(1300, 500, 0.06, 'square', 0.14, d); noise(0.06, 2500, 0.25, d); } shout(tr('TEZA NR ') + e.n + '!', e.x, e.y - 130, 60, '#f0ece0'); },
   lock(e) { tone(e.open ? 300 : 200, e.open ? 600 : 80, 0.3, 'square', 0.14); shout(e.text || e.open ? e.text || 'NASTĘPNY PROSZĘ!' : 'PRZERWA!', e.x, e.y - 145, 60, e.open ? '#80e070' : '#ff8070'); },
+  dash(e) { noise(0.14, 2200, 0.16); spray(16, e.x, e.y - 12, e.y, -e.dir, ['#fff', '#d8e4ec', '#a8b0b8'], 3); },
+  graze(e) { tone(1400, 1900, 0.05, 'triangle', 0.08); spray(5, e.x, e.y, e.y + 40, 0, ['#fff', '#80e8ff'], 2); },
   parry(e) { tone(1900, 2600, 0.12, 'square', 0.16); tone(300, 90, 0.2, 'sawtooth', 0.16); shake = 10; shout(e.text || 'KONTRA!', e.x, e.y - 138, 45, '#80e8ff'); spray(18, e.x, e.y - 70, e.y, 0, ['#fff', '#80e8ff'], 3); },
   roll() { noise(0.4, 500, 0.35); tone(260, 120, 0.25, 'square', 0.1); },
   boost(e) { [523, 784, 1047].forEach((f, i) => tone(f, f, 0.12, 'square', 0.12, i * 0.09)); shout(e.text || PERK_TEXT[e.n][0], e.x, e.y - 138, 110, '#80e070'); },
@@ -440,6 +442,7 @@ function drawHud() {
   bar(50, 13, 120, p.hp / p.maxHp, p.hp > 30 ? '#e8b830' : '#e03030'); text(ctx, 'ŻYCIE', 174, 8, '#fff', 8);
   if (g.kontra) { const m = mateOf(g.kontra, p); bar(50, 27, 120, m.hp / m.maxHp, '#58a0d0', '#1c2430'); text(ctx, m.variant ? 'KORWIN' : 'BRAUN', 174, 22, '#a8d0f0', 8); const full = g.energy >= 100; bar(50, 41, 120, g.energy / 100, full ? (clock % 20 < 10 ? '#fff' : '#ff6040') : '#a04838', '#201418'); text(ctx, full ? 'SALWA [K]' : 'SALWA', 174, 36, full ? '#ffd840' : '#a09090', 8); if (m.out) text(ctx, tr('WRACA ZA ') + Math.ceil(m.out / 60), 110, 22, '#fff', 8, 'center'); text(ctx, levelText().trim() + '   ' + tr('BROŃ: ') + tr({ zwykla: p.variant ? 'GARŁACZ' : 'GAŚNICA', rozprysk: 'ROZPRYSK', seria: 'SERIA', laser: 'LASER', fala: 'FALA' }[p.arm]), W - 8, 24, '#fff', 8, 'right'); }
   else { const beam = !g.castle || p.variant || able(g, 'laser'); if (beam) bar(50, 27, 120, g.energy / 100, ready ? '#ff3030' : '#803038', '#201418'); if (beam) text(ctx, p.variant ? 'MUSZKA' : 'LASER', 174, 22, ready ? '#ff8070' : '#a09090', 8);
+  if (ride && g.ride.fly) { const n = g.hot ? 2 : g.ride.power; bar(50, 41, 120, (n + 1) / 3, '#f2c230', '#201c10'); text(ctx, 'STRUMIEŃ', 174, 36, '#f8e0a0', 8); }
   if (g.castle) { const m = 1 - p.variant, hp = g.castle.hp[m]; bar(50, 55, 120, hp / p.maxHp, hp < BACK ? '#806070' : '#58a0d0', '#1c2430'); text(ctx, '[E] ' + (m ? 'KORWIN' : 'BRAUN'), 174, 50, '#a8d0f0', 8); }
   if ((!ride || !g.ride.fly) && (!g.castle || able(g, 'foam'))) bar(50, 41, 120, g.foam / 100, g.foam >= FOAM.min ? '#e8f0f8' : '#707880', '#1c2430'); if ((!ride || !g.ride.fly) && (!g.castle || able(g, 'foam'))) text(ctx, p.variant ? 'WYKŁAD' : 'PIANA', 174, 36, '#d8e8f8', 8); }
   text(ctx, String(g.score).padStart(6, '0'), W - 8, 6, '#ffd840', 13, 'right');

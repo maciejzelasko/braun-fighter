@@ -305,8 +305,9 @@ function drawQueue() {
     const x = q.desk.x * C, y = Y + q.desk.y * C, soon = q.deskT < 180 && clock % 20 < 10;
     r(x - 3, y - 3, 26, 26, '#fff' + (clock % 40 < 20 ? '80' : '30')); r(x, y, 20, 20, '#102814'); r(x + 1, y + 1, 18, 18, soon ? '#c02838' : '#38984a'); r(x + 4, y + 4, 12, 7, '#f8e8b0'); r(x + 2, y + 13, 16, 3, '#a87848');
   }
+  if (q.vip && (q.vip > 120 || clock % 16 < 8)) { const o = q.body[0]; ctx.strokeStyle = '#ffd840'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(o.x * C + 10, Y + o.y * C + 8, 17, 0, 7); ctx.stroke(); }
   if (q.ticket.soup) drawSoup(q.ticket.x * C + 10, Y + q.ticket.y * C + 18);
-  else { const x = q.ticket.x * C, y = Y + q.ticket.y * C + (clock % 40 < 20 ? 0 : 1); r(x + 3, y + 2, 14, 16, '#111'); r(x + 4, y + 3, 12, 14, '#fff'); r(x + 6, y + 5, 8, 3, '#d02838'); r(x + 6, y + 11, 8, 2, '#333'); }
+  else { const x = q.ticket.x * C, y = Y + q.ticket.y * C + (clock % 40 < 20 ? 0 : 1); r(x + 3, y + 2, 14, 16, '#111'); r(x + 4, y + 3, 12, 14, q.ticket.vip ? '#ffd840' : '#fff'); r(x + 6, y + 5, 8, 3, '#d02838'); r(x + 6, y + 11, 8, 2, '#333'); }
   for (let i = q.body.length - 1; i > 0; i--) {
     const x = q.body[i].x * C, y = Y + q.body[i].y * C - 3 - (Math.floor(clock / 8) + i) % 2;
     r(x + 3, y + 1, 14, 20, '#111'); r(x + 4, y + 12, 12, 8, ['#3c6ca8', '#8c4870', '#4c8850', '#b07030'][i % 4]); r(x + 5, y + 4, 10, 8, '#e0a078'); r(x + 4, y + 2, 12, 4, ['#3c2414', '#b0a8a0', '#c89040'][i % 3]); r(x + 7, y + 7, 2, 2, '#111'); r(x + 11, y + 7, 2, 2, '#111');

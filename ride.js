@@ -27,6 +27,7 @@ const THINGS = {
   lada: { w: 26, h: 104, dmg: 14 }, // za wysoka na skok: trzeba znaleźć wolny pas
   kielbasa: { w: 26, h: 20, heal: 25 },
   bateria: { w: 20, h: 22, charge: 40 },
+  dysza: { w: 24, h: 20, nozzle: true }, // lot: mocniejszy strumień, trafienie cofa o stopień
   grochowka: { w: 26, h: 20, heal: 25, soup: true },
 };
 // Szefowie kolejnych poziomów.
@@ -38,12 +39,14 @@ const rideLen = g => g.level ? 2400 : RIDE_LEN;
 // Pościg ma trzy pasy; przeszkoda rani tylko na swoim. Obiekt bez pasa (lot, testy) trafia wszędzie.
 const LANES = [-28, 0, 24], laneY = l => GROUND + LANES[l], TURBO = 110, TURBO_COINS = 12, WARN = 55;
 const inLane = (g, o) => o.lane === undefined || o.lane === g.player.lane;
+const NOZZLES = [[[0, 0]], [[-5, 0], [5, 0]], [[0, -1.2], [0, 0], [0, 1.2]]], NOZZLE_KILLS = 10, GRAZE = 14; // [przesunięcie, prędkość w pionie]
+const NO_STOMP = ['gilotyna', 'pociag', 'lada'];
 const EYE_FLY = { x: 34, y: -26 };
 
 function initRide(g) {
   const fly = STAGES[g.stage].mode === 'lot', p = g.player;
   Object.assign(p, { x: 90, y: fly ? 150 : GROUND, state: fly ? 'fly' : 'ride', lane: 1 });
-  g.ride = { fly, t: 0, dist: 0, objs: [], shots: [], boss: null, next: 90, beam: 0, swing: 0, gun: 0, turbo: 0, coins: 0, tap: 0, warns: [], closed: [], ally: null };
+  g.ride = { fly, t: 0, dist: 0, objs: [], shots: [], boss: null, next: 90, beam: 0, swing: 0, gun: 0, turbo: 0, coins: 0, tap: 0, warns: [], closed: [], ally: null, power: 0, kills: 0, stomps: 0 };
 }
 
 function addThing(g, kind, x, y, vx, vy = 0, more = {}) {
@@ -59,7 +62,7 @@ const touches = (a, o) => o.x + o.w / 2 > a.l && o.x - o.w / 2 < a.r && o.y > a.
 function hurtRider(g, dmg) {
   const p = g.player;
   if (p.safe > 0) return;
-  p.hp = Math.max(0, p.hp - suitTakes(g, dmg)); p.safe = 60; p.flash = 6;
+  p.hp = Math.max(0, p.hp - suitTakes(g, dmg)); p.safe = 60; p.flash = 6; g.ride.power = Math.max(0, g.ride.power - 1);
   g.events.push({ type: 'hit', x: p.x, y: p.y + (g.ride.fly ? 60 : -p.z), dir: -1, knock: true, hero: true });
 }
 
@@ -67,6 +70,7 @@ function hitThing(g, o, dmg) {
   o.hp -= dmg;
   if (o.hp > 0) return;
   o.dead = true; g.score += o.score;
+  if (g.ride.fly && o.kind !== 'kula' && ++g.ride.kills % NOZZLE_KILLS === 0) addThing(g, 'dysza', o.x, clamp(o.y, 80, 220), -1.6);
   if (o.kind !== 'kula') g.events.push({ type: 'pop', x: o.x, y: o.y - o.h / 2 });
 }
 
@@ -238,7 +242,7 @@ function stepRide(g, inp) {
   p.x = clamp(p.x + (aim ? drift(aim.x, p.x) : inp.x * 2.6), 34, r.fly ? 300 : 230);
   if (r.fly) {
     p.y = clamp(p.y + (aim ? drift(aim.y, p.y) : inp.y * 2.6), 60, 236);
-    if ((inp.hitHeld || inp.foam) && r.gun === 0) { r.gun = 9; for (const vy of g.hot ? [-1.2, 0, 1.2] : [0]) r.shots.push({ x: p.x + 46, y: p.y, vy }); g.events.push({ type: 'pew' }); }
+    if ((inp.hitHeld || inp.foam) && r.gun === 0) { r.gun = 9; for (const [dy, vy] of NOZZLES[g.hot ? 2 : r.power]) r.shots.push({ x: p.x + 46, y: p.y + dy, vy }); g.events.push({ type: 'pew' }); }
   } else {
     const tap = Math.sign(inp.y || 0); // jedno wciśnięcie to jeden pas
     if (tap && tap !== r.tap && p.lane + tap >= 0 && p.lane + tap < 3) { p.lane += tap; g.events.push({ type: 'whoosh' }); }
@@ -246,6 +250,7 @@ function stepRide(g, inp) {
     if (r.turbo > 0) { r.turbo--; r.t += r.boss ? 0 : 1; r.dist += 4; }
     stepRoad(g);
     if (inp.jump && p.z === 0) { p.vz = 5.2; g.events.push({ type: 'jump' }); }
+    if (p.z === 0) r.stomps = 0;
     p.z = Math.max(0, p.z + p.vz); p.vz = p.z > 0 ? p.vz - 0.25 : 0;
     const glide = !!inp.foam && p.z > 0 && p.vz < 0 && g.foam > 0; // piana wydłuża skok
     if (glide) { p.vz = Math.max(p.vz, -0.9); g.foam = Math.max(0, g.foam - 1.5); g.events.push({ type: 'puff', x: p.x, y: p.y - p.z }); } else if (p.z === 0 && inp.foam && g.foam > 0) { // strumień zmiata to, co da się zniszczyć
@@ -304,7 +309,16 @@ function stepRide(g, inp) {
     if (o.back) { if (b && o.x > b.x - 40) { o.dead = true; hitRideBoss(g, 16 * meleeMul(g)); } continue; }
     if (o.weave && o.t % 46 === 0) { if (o.lane + o.weave < 0 || o.lane + o.weave > 2) o.weave = -o.weave; o.lane += o.weave; }
     if (o.weave) o.y += clamp(laneY(o.lane) - o.y, -3, 3);
+    if (r.fly && o.dmg && !o.dead && !o.grazed && p.safe === 0 && touches({ l: box.l, r: box.r, t: box.t - GRAZE, b: box.b + GRAZE }, o) && !touches(box, o)) { // muśnięcie ładuje laser
+      o.grazed = true; g.energy = Math.min(100, g.energy + 5); g.score += 20; g.events.push({ type: 'graze', x: p.x + 20, y: o.y - o.h / 2 });
+    }
     if (o.dead || (!r.fly && !inLane(g, o)) || !touches(box, o)) continue;
+    if (o.nozzle) { o.dead = true; r.power = Math.min(2, r.power + 1); g.events.push({ type: 'boost', text: 'MOCNIEJSZY STRUMIEŃ!', x: p.x, y: p.y + 60 }); continue; }
+    if (!r.fly && o.dmg && p.vz < 0 && p.z > p.y - o.y + o.h * 0.45 && !NO_STOMP.includes(o.kind)) { // naskok z góry; trzy bez lądowania dają turbo
+      o.dead = true; p.vz = 4.6; g.energy = Math.min(100, g.energy + 8); g.score += 50 * ++r.stomps;
+      const turbo = r.stomps % 3 === 0; if (turbo) r.turbo = TURBO;
+      g.events.push({ type: 'pop', x: o.x, y: o.y - o.h / 2 }, { type: 'tax', text: turbo ? 'TURBO!' : 'HOP!', x: p.x, y: p.y - p.z }); continue;
+    }
     if (o.ramp) { if (p.z === 0) { p.vz = 7.2; p.z = 0.1; g.events.push({ type: 'jump' }); } continue; }
     if (o.coin) { o.dead = true; g.score += 10; g.events.push({ type: 'coin' }); if (++r.coins % TURBO_COINS === 0) { r.turbo = TURBO; g.events.push({ type: 'tax', text: 'TURBO!', x: p.x, y: p.y }); } continue; }
     if (o.heal || o.charge) {

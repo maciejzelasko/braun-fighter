@@ -89,7 +89,7 @@ function stepBricks(g, inp) {
   });
   if (!m.balls.length && --m.serve <= 0) { m.balls.push({ x: p.x, y: PADDLE_Y - 8, vx: Math.random() < 0.5 ? -1.2 : 1.2, vy: -2.6 }); g.events.push({ type: 'jump' }); }
 
-  const speed = (3.3 + g.level * 0.1) * (slow ? 0.5 : 1);
+  const speed = (3.3 + Math.min(g.level, 5) * 0.1) * (slow ? 0.5 : 1);
   for (const o of m.balls) for (let i = 0; i < 2; i++) {
     o.fire = Math.max(0, (o.fire || 0) - 0.5);
     const k = speed * (o.fire ? 1.3 : 1) / 2 / Math.hypot(o.vx, o.vy);
@@ -115,7 +115,7 @@ function stepBricks(g, inp) {
   if (g.cleared) return;
   const had = m.balls.length;
   m.balls = m.balls.filter(o => o.y < H + 10);
-  if (had && !m.balls.length) { m.serve = 60; hurtArcade(g, 25); }
+  if (had && !m.balls.length) { m.serve = 60; hurtArcade(g, 18); }
 
   for (const b of m.bricks) {
     b.flash = Math.max(0, b.flash - 1);
@@ -125,7 +125,7 @@ function stepBricks(g, inp) {
       if (m.down && b.y > PADDLE_Y - 16) { b.hp = 0; g.events.push({ type: 'tax', text: 'PLAN WYKONANY!', x: b.x, y: 290 }); hurtArcade(g, 8); if (g.state !== 'play') return; }
       continue;
     }
-    if (b.kind === 'marks') { const solid = ++b.clock % 320 < 220 ? 1 : 0; if (solid !== b.variant) { b.variant = solid; g.events.push({ type: 'warp', x: b.x, y: b.y + 130, text: solid ? 'MARKS WRACA!' : 'WIDMO KRĄŻY!' }); } }
+    if (b.kind === 'marks') { const solid = ++b.clock % 320 < 250 ? 1 : 0; if (solid !== b.variant) { b.variant = solid; g.events.push({ type: 'warp', x: b.x, y: b.y + 130, text: solid ? 'MARKS WRACA!' : 'WIDMO KRĄŻY!' }); } }
     if (b.kind === 'zus') { const open = ++b.clock % 330 < 210 ? 1 : 0; if (open !== b.variant) { b.variant = open; g.events.push({ type: 'lock', open, x: b.x, y: b.y + 110 }); } }
     b.x += b.vx * (b.hp < 6 ? 1.8 : 1);
     if (b.x < 50 || b.x > W - 50) b.vx = b.x < 50 ? 1 : -1;
@@ -163,6 +163,7 @@ const OFFICES = [
   { need: 22, walls: [[11, 0, 2, 10]], gates: [[9, 2, 15, 7], [9, 7, 15, 2]] },
   { need: 26, walls: [[11, 0, 2, 10], [4, 3, 1, 1], [4, 7, 1, 1], [19, 3, 1, 1], [19, 7, 1, 1]], gates: [[9, 1, 14, 8], [9, 8, 14, 1]], guards: [[9, 0, 10], [0, 13, 23]] },
 ];
+const VIP_TIME = 480, LONG_QUEUE = 7; // protekcja w klatkach; tylu petentów naraz usuwa segregatory zamiast je dokładać
 const sameCell = (a, b) => a && b && a.x === b.x && a.y === b.y;
 function initQueue(g) {
   const { need, walls = [], guards = [], gates = [] } = OFFICES[g.level];
@@ -171,7 +172,7 @@ function initQueue(g) {
 }
 function resetQueue(g) {
   const q = g.queue;
-  q.body = [{ x: 4, y: 5 }, { x: 3, y: 5 }]; q.dir = { x: 1, y: 0 }; q.turns = []; q.grow = 0; q.wait = 40;
+  q.vip = 0; q.body = [{ x: 4, y: 5 }, { x: 3, y: 5 }]; q.dir = { x: 1, y: 0 }; q.turns = []; q.grow = 0; q.wait = 40;
   q.boxes = q.boxes.filter(b => b.y !== 5 || b.x > 8); // po wpadce start ma być wolny
   for (const k of ['ticket', 'desk']) if (q.body.some(b => sameCell(b, q[k]))) q[k] = freeCell(g);
 }
@@ -192,7 +193,7 @@ function addBox(g) {
     if (seen.size + shut.size === QW * QH) { q.boxes.push({ x: box % QW, y: Math.floor(box / QW) }); return; }
   }
 }
-const queueBlocked = (q, c) => c.x < 0 || c.y < 0 || c.x >= QW || c.y >= QH || [...q.boxes, ...q.walls, ...q.guards].some(b => sameCell(b, c)) || q.body.slice(0, -1).some(b => sameCell(b, c));
+const queueBlocked = (q, c) => c.x < 0 || c.y < 0 || c.x >= QW || c.y >= QH || [...q.boxes, ...q.walls].some(b => sameCell(b, c)) || (!q.vip && [...q.guards, ...q.body.slice(0, -1)].some(b => sameCell(b, c))); // protekcja omija ochronę i własną kolejkę
 
 function stepQueue(g, inp) {
   const q = g.queue, p = g.player;
@@ -216,6 +217,7 @@ function stepQueue(g, inp) {
       q.beamTo = c; q.boxes = q.boxes.filter(b => !sameCell(b, c));
     }
   }
+  q.vip = Math.max(0, q.vip - 1);
   const people = q.body.length - 1 + q.grow;
   if (q.desk && --q.deskT <= 0) { q.desk = null; q.deskT = 90; g.events.push({ type: 'desk', open: false }); }
   else if (!q.desk && people >= MIN_QUEUE && --q.deskT <= 0) { q.desk = freeCell(g); q.deskT = 720; g.events.push({ type: 'desk', open: true }); }
@@ -223,6 +225,7 @@ function stepQueue(g, inp) {
   if (g.t % 26 === 0) for (const o of q.guards) {
     if (o.x + o.d < o.x0 || o.x + o.d > o.x1) o.d = -o.d;
     o.x += o.d;
+    if (q.vip) continue;
     const i = q.body.findIndex(b => sameCell(b, o));
     if (i === 0) { resetQueue(g); hurtArcade(g, 34); return; }
     if (i > 0) { q.body.length = i; q.grow = 0; g.events.push({ type: 'tax', text: 'KOLEJKA PRZERWANA!', x: o.x * 20, y: 62 + o.y * 20 + 125 }); }
@@ -240,11 +243,12 @@ function stepQueue(g, inp) {
   if (queueBlocked(q, next)) { resetQueue(g); hurtArcade(g, 34); return; }
   q.body.unshift(next);
   if (q.grow) q.grow--; else q.body.pop();
-  if (sameCell(next, q.ticket)) { q.grow++; g.score += 20; if (q.ticket.soup) suitUp(g); q.ticket = { ...freeCell(g), soup: ++q.eaten % 6 === 4 }; g.events.push({ type: 'coin' }); }
+  if (sameCell(next, q.ticket)) { q.grow++; g.score += 20; if (q.ticket.soup) suitUp(g); if (q.ticket.vip) { q.vip = VIP_TIME; g.events.push({ type: 'boost', text: 'PROTEKCJA!', x: next.x * 20, y: 187 + next.y * 20 }); } q.ticket = { ...freeCell(g), soup: ++q.eaten % 6 === 4, vip: q.eaten % 6 === 1 }; g.events.push({ type: 'coin' }); }
   if (sameCell(next, q.desk)) {
     q.served += people; g.score += people * people * 20; q.body.length = 1; q.grow = 1; q.desk = null; q.deskT = 60;
     g.events.push({ type: 'served', n: people });
     if (q.served >= q.need) { clearLevel(g); return; }
-    for (let i = 0; i < 3; i++) addBox(g);
+    if (people >= LONG_QUEUE) { q.boxes.splice(0, 4); g.events.push({ type: 'boost', text: 'BIUROKRACJA MALEJE!', x: W / 2, y: 260 }); } // ryzyko długiej kolejki się opłaca
+    else for (let i = 0; i < 3; i++) addBox(g);
   }
 }

@@ -480,11 +480,20 @@ function chaseBot(g, i) {
   inp.laser = !!r.boss && r.boss.lane === p.lane && g.energy > 50;
   return inp;
 }
+// Nowe ruchy: unik, naskok, muśnięcie, dysza, protekcja, długa kolejka, odbicie i podwójny cios w 3D.
+{ const g = arena(fighter('eurokrata', 300, 222)), p = g.player; run(g, 2, { ...NONE, x: 1 }); run(g, 3); run(g, 1, { ...NONE, x: 1 }); const x = p.x; g.energy = 0; assert(p.dash > 0 && !damage(g, p, 10, 1, false) && p.hp === 100 && g.energy >= 20); run(g, 14); assert(p.x - x > 30 && damage(g, p, 10, 1, false)); }
+{ const g = arena(fighter('eurokrata', 300, 222)); run(g, 60, { ...NONE, x: 1 }); assert(!(g.player.dash > 0), 'zwykły chód to nie unik'); }
+{ const g = newGame(1), r = g.ride, p = g.player; r.next = 1e9; Object.assign(p, { z: 50, vz: -1 }); addThing(g, 'skuter', p.x, 232, 0, 0, { lane: 1 }); run(g, 2); assert(!r.objs.length && p.vz > 0 && p.hp === 100 && r.stomps === 1); Object.assign(p, { z: 0, vz: 0 }); addThing(g, 'skuter', p.x, 232, 0, 0, { lane: 1 }); run(g, 1); assert(p.hp < 100); }
+{ const g = newGame(4), r = g.ride, p = g.player; r.next = 1e9; g.energy = 0; addThing(g, 'kula', p.x, p.y - 20, 0); run(g, 3); assert(p.hp === 100 && g.energy > 5 && g.energy < 6, 'muśnięcie liczy się raz'); r.objs = []; addThing(g, 'dysza', p.x, p.y, 0); run(g, 1); assert.equal(r.power, 1); run(g, 1, { ...NONE, hitHeld: true }); assert.equal(r.shots.length, 2); addThing(g, 'kula', p.x, p.y, 0); run(g, 1); assert(p.hp < 100 && r.power === 0); }
+{ const g = newGame(10), q = g.queue; q.ticket = { x: 5, y: 5, vip: true }; q.guards = [{ x: 7, y: 5, x0: 7, x1: 7, d: 0 }]; run(g, 75); assert(q.vip > 0 && q.body[0].x > 7 && g.player.hp === 100, 'protekcja mija ochronę'); }
+for (const n of [3, 8]) { const g = newGame(10), q = g.queue; q.boxes = [0, 1, 2, 3, 4].map(x => ({ x, y: 0 })); q.body = Array.from({ length: n + 1 }, (_, i) => ({ x: 12 - i, y: 5 })); q.desk = { x: 13, y: 5 }; q.deskT = 99; q.wait = 1; run(g, 2); assert.equal(q.boxes.length, n > 6 ? 1 : 8); }
+{ const g = newGame(8), m = g.maze, f = Object.assign(fighter('eurokrata', 0, 0), { mx: 14.5, my: 22.5 }); Object.assign(m, { x: 9.5, y: 22.5, a: 0, barrels: [], foes: [f], shots: [{ mx: 11, my: 22.5, vx: -0.07, vy: 0, t: 20, dmg: 10 }] }); run(g, 1, { ...NONE, hit: true }); run(g, 50); assert(f.hp === 0 && g.player.hp === 100, 'odbity pocisk wraca'); }
+{ const hit = state => { const g = newGame(8), m = g.maze, f = Object.assign(fighter('komisarz', 0, 0), { mx: 10.5, my: 22.5 }); Object.assign(m, { x: 9.5, y: 22.5, a: 0, foes: [f], shots: [] }); f.state = state; run(g, 1, { ...NONE, hit: true }); run(g, 11); return f.maxHp - f.hp; }; assert.equal(hit('foamed'), 2 * hit('idle')); }
 const GROUND_Y = 232;
 function flightBot(g) {
   const p = g.player, r = g.ride, inp = { ...NONE, hitHeld: true };
   const threat = r.objs.filter(o => o.dmg && o.x > p.x - 20 && o.x < p.x + 90 && Math.abs(o.y - o.h / 2 - p.y) < o.h / 2 + 24).sort((a, b) => a.x - b.x)[0];
-  const target = r.objs.filter(o => o.kind === 'gwiazda').sort((a, b) => a.x - b.x)[0] || r.boss || r.objs.find(o => o.hp && o.kind !== 'kula' && o.x > p.x + 60);
+  const target = r.objs.find(o => o.nozzle && o.x > p.x) || r.objs.filter(o => o.kind === 'gwiazda').sort((a, b) => a.x - b.x)[0] || r.boss || r.objs.find(o => o.hp && o.kind !== 'kula' && o.x > p.x + 60);
   const star = r.boss?.kind === 'czerska' && (r.boss.warn || r.boss.beam) && p.y - r.boss.y + 62;
   if (star !== false && star !== undefined && Math.abs(star) < 34) inp.y = p.y < 90 ? 1 : p.y > 205 ? -1 : star < 0 ? -1 : 1; // ucieka z linii superlasera
   else if (threat) inp.y = threat.y - threat.h / 2 > p.y ? -1 : 1;

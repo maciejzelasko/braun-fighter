@@ -227,6 +227,7 @@ function drawThing(o) {
   }
   if (o.kind === 'kielbasa') { r(-13, -14 + bob, 26, 10, '#111'); r(-12, -13 + bob, 24, 8, '#b04428'); r(-10, -12 + bob, 20, 2, '#e88858'); }
   if (o.kind === 'grochowka') drawSoup(x, y + bob);
+  if (o.kind === 'dysza') { r(-13, -19 + bob, 26, 18, '#111'); r(-12, -18 + bob, 12, 16, '#c8141c'); r(0, -16 + bob, 8, 12, '#f2c230'); r(8, -18 + bob, 4, 16, '#fff0a0'); return; }
   if (o.kind === 'bateria') { r(-8, -20 + bob, 16, 20, '#111'); r(-7, -19 + bob, 14, 18, '#ff3030'); r(-3, -23 + bob, 6, 4, '#ccc'); r(-1, -16 + bob, 3, 6, '#fff'); r(-3, -11 + bob, 3, 6, '#fff'); }
 }
 

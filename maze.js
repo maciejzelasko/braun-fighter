@@ -208,9 +208,15 @@ function stepMaze(g, inp) {
     m.swing = 24; g.events.push({ type: 'whoosh' });
   }
   if (m.swing === 14) {
-    for (const f of m.foes) { const o = inView(m, f); if (o.d > 0 && o.d < 1.7 && Math.abs(o.s) < 0.7) hitMazeFoe(g, f, 18 * meleeMul(g)); }
+    for (const f of m.foes) { const o = inView(m, f); if (o.d > 0 && o.d < 1.7 && Math.abs(o.s) < 0.7) {
+      const soft = f.state === 'foamed'; // spieniony nie ma jak się zasłonić
+      hitMazeFoe(g, f, 18 * meleeMul(g) * (soft ? 2 : 1)); if (soft) g.events.push({ type: 'tax', text: 'PODWÓJNY CIOS!', x: W / 2, y: 220 });
+    } }
     for (const b of m.barrels) { const o = inView(m, b); if (o.d > 0 && o.d < 1.7 && Math.abs(o.s) < 0.7) blast(g, b); }
-    m.shots = m.shots.filter(b => { const o = inView(m, b); return !(o.d > 0 && o.d < 1.8 && Math.abs(o.s) < 0.8); });
+    for (const b of m.shots) { // odbity pocisk leci tam, gdzie patrzysz
+      const o = inView(m, b); if (b.own || o.d < 0 || o.d > 1.8 || Math.abs(o.s) > 0.8) continue;
+      Object.assign(b, { own: true, mx: m.x + c * 0.5, my: m.y + s * 0.5, vx: c * 0.16, vy: s * 0.16, t: 13 }); g.events.push({ type: 'parry', text: 'ODBITE!', x: W / 2, y: 250 });
+    }
   }
   if ((inp.laser || inp.jump) && !m.beam) {
     if (g.energy < laserCost(g)) g.events.push({ type: 'empty' });
@@ -239,7 +245,8 @@ function stepMaze(g, inp) {
     b.mx += b.vx; b.my += b.vy; b.t++;
     const barrel = b.t > 12 && m.barrels.find(o => Math.hypot(b.mx - o.mx, b.my - o.my) < 0.35);
     if (barrel) { blast(g, barrel); return false; }
-    if (Math.hypot(b.mx - m.x, b.my - m.y) < 0.35) { hurtMaze(g, b.dmg); return false; }
+    if (b.own) { const f = m.foes.find(f => f.hp > 0 && f.state !== 'ghost' && Math.hypot(b.mx - f.mx, b.my - f.my) < 0.45); if (f) { hitMazeFoe(g, f, 40); return false; } }
+    else if (Math.hypot(b.mx - m.x, b.my - m.y) < 0.35) { hurtMaze(g, b.dmg); return false; }
     return !wallAt(m, b.mx, b.my) && b.t < 300;
   });
   m.picks = m.picks.filter(o => {
