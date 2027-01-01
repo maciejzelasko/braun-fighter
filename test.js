@@ -1,6 +1,9 @@
 // node test.js
 const assert = require('node:assert');
-const { newGame, update, fighter, LASER_COST, WAVES } = require('./logic.js');
+const fs = require('node:fs');
+// Pliki gry to zwykłe skrypty przeglądarki ze wspólnym zakresem, więc sklejam je tak samo.
+const src = ['logic.js', 'ride.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const { newGame, update, fighter, LASER_COST, STAGES, ENDLESS } = new Function(`${src}; return { newGame, update, fighter, LASER_COST, STAGES, ENDLESS };`)();
 const NONE = { x: 0, y: 0, hit: false, laser: false, jump: false, foam: false };
 const run = (g, n, inp = NONE) => { while (n--) update(g, inp); };
 const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes; return g; };
@@ -89,33 +92,118 @@ const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes
   run(g, 400);
   assert(g.player.hp < 85);
 }
+// KSeF: znika, jest wtedy nietykalny i wraca za plecami.
+{
+  const f = fighter('ksef', 300, 222), g = arena(f);
+  g.player.x = 200; f.warp = 1;
+  run(g, 2);
+  assert.equal(f.state, 'ghost');
+  f.x = 240; update(g, { ...NONE, hit: true }); run(g, 15);
+  assert.equal(f.hp, f.maxHp);
+  run(g, 35);
+  assert(f.state !== 'ghost' && f.x < g.player.x);
+}
+// Polski Ład: każde trafienie to poprawka.
+{ const f = fighter('lad', 120, 222), g = arena(f); update(g, { ...NONE, hit: true }); run(g, 12); assert.equal(f.variant, 1); }
+// Granatnik: wybuch rani gracza i wrogów obok, skok ratuje, piana przerywa odliczanie.
+for (const save of ['nic', 'skok', 'piana']) {
+  const f = fighter('granatnik', 100, 222), o = fighter('marszalek', 140, 230), g = arena(f, o);
+  f.state = 'attack'; o.cd = 9999;
+  run(g, 55);
+  if (save === 'skok') update(g, { ...NONE, jump: true });
+  run(g, 30, { ...NONE, foam: save === 'piana' });
+  assert.equal(g.player.hp, save === 'nic' ? 78 : 100, save);
+  assert.equal(g.foes.includes(f), save === 'piana');
+  assert.equal(o.hp < o.maxHp - 10, save !== 'piana');
+}
 // Bierny gracz przegrywa, prosty bot przechodzi całą grę.
 {
   const g = newGame();
   for (let i = 0; i < 20000 && g.state === 'play'; i++) update(g, { ...NONE, x: g.locked ? 0 : 1 });
   assert.equal(g.state, 'over');
 }
-let wins = 0, ticks = 0;
-for (let n = 0; n < 40; n++) {
-  const g = newGame();
-  for (let i = 0; i < 60000 && g.state === 'play'; i++) {
-    const p = g.player, inp = { ...NONE };
-    const f = g.foes.filter(f => f.hp > 0).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
-    const goal = f || g.items[0];
-    if (!goal) inp.x = 1;
-    else {
-      const dx = goal.x - p.x, dy = goal.y - p.y;
-      if (Math.abs(dy) > 5) inp.y = Math.sign(dy);
-      if (!f || Math.abs(dx) > 52 || Math.sign(dx) !== p.face) inp.x = Math.sign(dx);
-      else if (Math.abs(dy) < 14) inp.hit = i % 8 === 0;
-      if (f && Math.abs(dy) < 8 && Math.sign(dx) === p.face) inp.laser = g.energy > 60;
-    }
-    update(g, inp);
-    for (const it of g.items) assert(it.x > g.cam || g.wave && g.locked, 'jedzenie uciekło za kamerę');
-  }
-  assert.notEqual(g.state, 'play', `gra utknęła w fali ${g.wave}`);
-  if (g.state === 'win') { wins++; assert.equal(g.wave, WAVES.length); }
-  ticks += g.t;
+// Zamknięty ZUS przyjmuje ćwierć obrażeń i zwęża arenę; fala Fiskusa rani, chyba że skoczysz.
+{
+  const f = fighter('zus', 120, 222), g = arena(f);
+  f.cd = 999; update(g, { ...NONE, hit: true }); run(g, 12);
+  assert.equal(f.hp, f.maxHp - 9 / 4);
+  run(g, 120); assert(g.margin > 90);
 }
-assert(wins > 0, 'gry nie da się przejść');
-console.log(`OK, bot wygrał ${wins}/40, średnio ${Math.round(ticks / 40 / 60)} s`);
+for (const jump of [false, true]) {
+  const g = arena(fighter('eurokrata', 460, 190)); g.foes[0].cd = 999;
+  g.player.x = 200; g.shots = [{ x: 265, y: 222, vx: -3.4 }];
+  run(g, 4); update(g, { ...NONE, jump }); run(g, 26);
+  assert.equal(g.player.hp, jump ? 100 : 88);
+}
+// ETS: laser go leczy, gaśnica rani. ZUS przy trafieniu pobiera energię.
+{
+  const f = fighter('ets', 120, 222), g = arena(f); f.hp = 30; f.cd = 999;
+  update(g, { ...NONE, laser: true }); run(g, 12); assert.equal(f.hp, 50);
+  run(g, 25); f.x = 110; update(g, { ...NONE, hit: true }); run(g, 9); assert(f.hp < 50);
+}
+{ const f = fighter('zus', 130, 222), g = arena(f); f.face = -1; f.state = 'attack'; run(g, 40); assert(g.player.hp < 100 && g.energy < 80); }
+// Ulepszenia się sumują.
+{ const g = newGame(2, [2, 2, 0]); assert(g.player.maxHp === 150 && g.perks.gasnica === 1); }
+// Płonący budżet: bez gaszenia przepada.
+{ const g = newGame(3); g.player.safe = 1e9; run(g, 3600); assert(g.state === 'over' && g.budget === 0); }
+
+// --- boty: każdy etap da się przejść, żaden się nie zacina ---
+function brawlBot(g, i) {
+  const p = g.player, inp = { ...NONE };
+  const fire = STAGES[g.stage].budget && g.foam > 40 && g.bins.filter(b => b.fire).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+  if (p.state === 'foam' && g.foam > 0 && g.bins.some(b => b.fire && (b.x - p.x) * p.face > 0 && Math.abs(b.x - p.x) < 150 && Math.abs(b.y - p.y) < 18)) return { ...NONE, foam: true };
+  const f = g.foes.filter(f => f.hp > 0).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+  const goal = fire || f || g.items[0];
+  if (g.shots.some(s => Math.abs(s.x - p.x) < 50 && (p.x - s.x) * s.vx > 0)) inp.jump = true;
+  if (!goal) { inp.x = g.locked ? 0 : 1; return inp; }
+  const dx = goal.x - p.x, dy = goal.y - p.y;
+  if (Math.abs(dy) > 5) inp.y = Math.sign(dy);
+  if (goal === fire) {
+    if (Math.abs(dx) > 120 || Math.sign(dx) !== p.face) inp.x = Math.sign(dx) || 1;
+    else if (Math.abs(dx) < 15) inp.x = -Math.sign(dx) || 1;
+    else if (Math.abs(dy) < 14) inp.foam = true;
+    return inp;
+  }
+  if (!f || Math.abs(dx) > 52 || Math.sign(dx) !== p.face) inp.x = Math.sign(dx);
+  else if (Math.abs(dy) < 14) inp.hit = i % 8 === 0;
+  if (f && Math.abs(dy) < 8 && Math.sign(dx) === p.face) inp.laser = g.energy > 60;
+  return inp;
+}
+function chaseBot(g) {
+  const p = g.player, r = g.ride, inp = { ...NONE, x: r.boss ? Math.sign(Math.round((80 - p.x) / 4)) : 0 };
+  for (const o of r.objs) {
+    const d = o.x - p.x;
+    if (!o.hp && o.dmg && d > 0 && d < 62) inp.jump = true;
+    if (o.hp && !o.back && d > 0 && d < 92 && o.y > GROUND_Y - 90) inp.hit = true;
+  }
+  if (r.boss && r.boss.x < 210) inp.hit = true;
+  inp.laser = !!r.boss && g.energy > 50;
+  return inp;
+}
+const GROUND_Y = 232;
+function flightBot(g) {
+  const p = g.player, r = g.ride, inp = { ...NONE, hitHeld: true };
+  const threat = r.objs.filter(o => o.dmg && o.x > p.x - 20 && o.x < p.x + 90 && Math.abs(o.y - o.h / 2 - p.y) < o.h / 2 + 24).sort((a, b) => a.x - b.x)[0];
+  const target = r.boss || r.objs.find(o => o.hp && o.kind !== 'kula' && o.x > p.x + 60);
+  if (threat) inp.y = threat.y - threat.h / 2 > p.y ? -1 : 1;
+  else if (target) inp.y = Math.abs(target.y - target.h / 2 - p.y) > 6 ? Math.sign(target.y - target.h / 2 - p.y) : 0;
+  inp.laser = !!r.boss && g.energy > 50;
+  return inp;
+}
+const BOTS = { walka: brawlBot, poscig: chaseBot, lot: flightBot };
+const picks = [2, 0, 2, 0, 2];
+STAGES.forEach((s, stage) => {
+  let wins = 0, ticks = 0, waves = 0;
+  for (let n = 0; n < 40; n++) {
+    const g = newGame(stage, picks.slice(0, stage));
+    for (let i = 0; i < 60000 && g.state === 'play'; i++) {
+      update(g, BOTS[s.mode](g, i));
+      for (const it of g.items) assert(it.x > g.cam || g.locked, 'jedzenie uciekło za kamerę');
+    }
+    assert.notEqual(g.state, 'play', `${s.name}: gra utknęła w fali ${g.wave}`);
+    wins += g.state === 'win'; ticks += g.t; waves += g.wave;
+  }
+  if (stage === ENDLESS) assert(wins === 0 && waves > 40);
+  else assert(wins > 0, `${s.name}: nie da się przejść`);
+  console.log(`${s.name}: bot wygrał ${wins}/40, średnio ${Math.round(ticks / 40 / 60)} s, fal ${(waves / 40).toFixed(1)}`);
+});

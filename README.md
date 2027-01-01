@@ -1,6 +1,8 @@
 # Braun Fighter
 
-Satyryczna bijatyka przeglądarkowa w stylu Franko: gaśnicą przez ulicę urzędów, eurokratów i komisarzy, aż do Wielkiego Marszałka. Wrogowie to fikcyjne karykatury instytucji, nie konkretne osoby. Bez zależności: otwórz `index.html`.
+Satyryczna bijatyka przeglądarkowa w stylu Franko. Bez zależności: otwórz `index.html`. Przeciwnikami są instytucje, podatki i ustawy, nie konkretne osoby.
+
+Etapy: Ulica Urzędów (bijatyka), Pościg za Kolumną (bieg z przeszkodami), Centrala ZUS, Płonący Budżet (gaszenie na czas), Lot nad Przepisami (strzelanka), Skarbiec Fiskusa oraz Obrady bez Końca (fale na rekord). Po każdym etapie wybierasz ulepszenie. Postęp zapisuje się w przeglądarce.
 
 | Klawisz | Akcja |
 |---|---|
@@ -9,9 +11,9 @@ Satyryczna bijatyka przeglądarkowa w stylu Franko: gaśnicą przez ulicę urzę
 | I, V (trzymaj) | piana: oślepia wrogów, gasi płonące śmietniki (leczy) |
 | K, X | laser z oka |
 | L, C, spacja | skok |
-| P / M / Enter | pauza / dźwięk / start |
+| P / M / Enter / Esc | pauza / dźwięk / start / menu |
 
-Test zasad gry: `node test.js`
+Test zasad gry i botów na każdym etapie: `node test.js`
 
 ## Docker
 

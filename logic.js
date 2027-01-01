@@ -1,20 +1,57 @@
-// Zasady gry bez DOM: ten sam plik ładuje przeglądarka i test.js. Jeden krok = 1/60 s.
+// Zasady gry bez DOM: ten sam plik (razem z ride.js) ładuje przeglądarka i test.js. Jeden krok = 1/60 s.
 const W = 480, H = 270, FLOOR_TOP = 186, FLOOR_BOT = 260;
 const LASER_COST = 35, LASER_TIME = 32, LASER_ON = 10;
-const WAVES = [
-  { at: 60, foes: ['eurokrata', 'eurokrata', 'eurokrata'] },
-  { at: 480, foes: ['eurokrata', 'posel', 'eurokrata', 'komisarz'] },
-  { at: 900, foes: ['sledczy', 'sledczy', 'sledczy', 'eurokrata', 'komisarz'] },
-  { at: 1340, foes: ['posel', 'komisarz', 'sledczy', 'sledczy', 'sledczy', 'posel', 'eurokrata'] },
-  { at: 1780, foes: ['marszalek', 'posel', 'komisarz', 'eurokrata', 'komisarz'] },
+// mode: walka | poscig | lot (dwa ostatnie w ride.js)
+const STAGES = [
+  { name: 'ULICA URZĘDÓW', hint: 'GAŚNICA [J], PIANA [I], LASER [K], SKOK [L]', mode: 'walka', scene: 'ulica',
+    bins: [[400, 200], [800, 206], [1200, 198], [1620, 204], [2090, 200]], waves: [
+  { at: 60, foes: ['eurokrata', 'eurokrata', 'granatnik'] },
+  { at: 480, foes: ['eurokrata', 'posel', 'ksef', 'komisarz', 'granatnik'] },
+  { at: 900, foes: ['sledczy', 'sledczy', 'sledczy', 'lad', 'komisarz'] },
+  { at: 1340, foes: ['posel', 'lad', 'sledczy', 'sledczy', 'sledczy', 'ksef', 'granatnik'] },
+  { at: 1780, foes: ['marszalek', 'lad', 'posel', 'ksef', 'granatnik'] },
+] },
+  { name: 'POŚCIG ZA KOLUMNĄ', hint: 'SKACZ [L]   ODBIJAJ TECZKI [J]', mode: 'poscig' },
+  { name: 'CENTRALA ZUS', hint: 'BIJ, GDY OKIENKO JEST OTWARTE', mode: 'walka', scene: 'archiwum',
+    bins: [[330, 200], [800, 206], [1250, 198], [1700, 204]], waves: [
+      { at: 60, foes: ['lad', 'eurokrata', 'ets', 'komisarz'] },
+      { at: 520, foes: ['ksef', 'ksef', 'posel', 'ets'] },
+      { at: 980, foes: ['sledczy', 'sledczy', 'sledczy', 'granatnik', 'lad', 'granatnik'] },
+      { at: 1440, foes: ['zus', 'eurokrata', 'ksef', 'posel'] },
+    ] },
+  { name: 'PŁONĄCY BUDŻET', hint: 'GAŚ POŻARY PIANĄ [I], ZANIM SPŁONIE BUDŻET', mode: 'walka', scene: 'budzet', budget: true, time: 3600,
+    bins: [[50, 200], [145, 238], [240, 196], [335, 240], [430, 204]], waves: [] },
+  { name: 'LOT NAD PRZEPISAMI', hint: 'LATAJ STRZAŁKAMI   STRZELAJ [J]   LASER [K]', mode: 'lot' },
+  { name: 'SKARBIEC FISKUSA', hint: 'FALĘ UDERZENIOWĄ PRZESKOCZ [L]', mode: 'walka', scene: 'skarbiec',
+    bins: [[330, 200], [760, 206], [1180, 198], [1640, 204], [2130, 200]], waves: [
+      { at: 60, foes: ['ets', 'posel', 'ksef', 'ets'] },
+      { at: 520, foes: ['lad', 'lad', 'granatnik', 'granatnik', 'ksef'] },
+      { at: 980, foes: ['marszalek', 'sledczy', 'sledczy', 'sledczy'] },
+      { at: 1440, foes: ['zielony', 'ets', 'komisarz', 'granatnik'] },
+      { at: 1900, foes: ['fiskus', 'ksef'] },
+    ] },
+  { name: 'OBRADY BEZ KOŃCA', hint: 'ILE FAL WYTRZYMASZ?', mode: 'walka', scene: 'sala', endless: true, bins: [[240, 192]], waves: [] },
 ];
-const LEVEL = 1780 + W;
+const LAST_STAGE = 5, ENDLESS = 6;
+const levelLength = s => (s.waves.length ? s.waves[s.waves.length - 1].at : 0) + W;
+// Ulepszenia wybierane po etapie; każde można brać wielokrotnie.
+const PERKS = ['gasnica', 'laser', 'pancerz', 'piana'];
+const meleeMul = g => 1 + 0.25 * g.perks.gasnica;
+const laserCost = g => Math.max(10, LASER_COST - 7 * g.perks.laser);
 const KINDS = {
   eurokrata: { hp: 32, speed: 0.95, dmg: 6, reach: 40, windup: 20, score: 100, blind: 80 },
   komisarz: { hp: 46, speed: 0.75, dmg: 10, reach: 56, windup: 26, score: 200, blind: 80 },
   posel: { hp: 55, speed: 1.2, dmg: 8, reach: 50, windup: 22, score: 250, blind: 80 },
   sledczy: { hp: 44, speed: 1.05, dmg: 5, reach: 46, windup: 32, score: 150, blind: 80 },
-  marszalek: { hp: 230, speed: 0.7, dmg: 16, reach: 64, windup: 30, score: 1000, armor: true, blind: 25 },
+  // eager: napiera zawsze, nie czeka w kolejce za innymi
+  ksef: { hp: 40, speed: 0.9, dmg: 8, reach: 46, windup: 24, score: 300, blind: 80, eager: true },
+  ets: { hp: 58, speed: 0.8, dmg: 9, reach: 50, windup: 26, score: 350, blind: 80 },
+  lad: { hp: 80, speed: 0.7, dmg: 8, reach: 46, windup: 22, score: 400, blind: 60 },
+  granatnik: { hp: 26, speed: 1.1, dmg: 22, reach: 34, windup: 75, blast: 66, score: 200, blind: 110, eager: true },
+  zus: { hp: 250, speed: 0.6, dmg: 13, reach: 84, windup: 36, score: 1500, armor: true, boss: true, eager: true, blind: 25 },
+  zielony: { hp: 260, speed: 0.75, dmg: 14, reach: 62, windup: 32, score: 1500, armor: true, boss: true, eager: true, blind: 20 },
+  fiskus: { hp: 460, speed: 0.5, dmg: 15, reach: 78, windup: 34, score: 3000, armor: true, boss: true, eager: true, blind: 15 },
+  marszalek: { boss: true, hp: 230, speed: 0.7, dmg: 16, reach: 64, windup: 30, score: 1000, armor: true, blind: 25 },
 };
 // Trzy ciosy gaśnicą; ostatni przewraca.
 const COMBO = [
@@ -25,25 +62,43 @@ const COMBO = [
 const AIR_HIT = { dmg: 14, from: 4, reach: 58 };
 const FOAM = { min: 10, drain: 1, refill: 0.12, reach: 150, band: 18, pulse: 6 };
 // Płonące śmietniki: ugaszenie pianą leczy.
-const BINS = [[400, 200], [800, 206], [1200, 198], [1620, 204], [2090, 200]], BIN_FIRE = 6, BIN_HEAL = 20;
+const BIN_FIRE = 6, BIN_HEAL = 20;
 const DODGE_Z = 20; // powyżej tej wysokości ciosy wrogów chybiają
+// Polski Ład: każda poprawka to inny atak (zwykły, długa taśma papieru, szarża).
+const LAD_MODES = [{}, { reach: 88, dmg: 6, windup: 34 }, { speed: 1.6, dmg: 12, windup: 28 }];
+const WARP_TIME = 44, WARP_EVERY = 170; // KSeF: czas zniknięcia i odstęp
+function stats(f) {
+  if (f.kind === 'lad') return { ...KINDS.lad, ...LAD_MODES[f.variant] };
+  if (f.kind === 'zielony') return { ...KINDS.zielony, dmg: Math.round(6 + 14 * f.hp / f.maxHp) }; // im większa, tym mocniej bije
+  return KINDS[f.kind];
+}
+const LOCK_CYCLE = 400, LOCK_SHUT = 220; // ZUS: zamknięty przez LOCK_SHUT klatek z każdego cyklu
 const BARWY = 5; // ile klubów ma poseł obrotowy
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function fighter(kind, x, y) {
   const hp = kind === 'hero' ? 100 : KINDS[kind].hp;
-  return { kind, x, y, z: 0, vx: 0, vz: 0, face: 1, hp, maxHp: hp, state: 'idle', t: 0, combo: 0, queued: false, cd: 40, safe: 0, flash: 0, walk: 0, variant: 0, side: 1 };
+  return { kind, x, y, z: 0, vx: 0, vz: 0, face: 1, hp, maxHp: hp, state: 'idle', t: 0, combo: 0, queued: false, cd: 40, safe: 0, flash: 0, walk: 0, variant: 0, side: 1, warp: 100, clock: 0 };
 }
 
-function newGame() {
-  return { t: 0, cam: 0, wave: 0, locked: false, score: 0, energy: 100, foam: 100, state: 'play', endT: 0, player: fighter('hero', 70, 222), foes: [], items: [], bins: BINS.map(([x, y]) => ({ x, y, fire: BIN_FIRE })), events: [] };
+// picks: numery ulepszeń z PERKS wybranych po poprzednich etapach
+function newGame(stage = 0, picks = [], score = 0) {
+  const s = STAGES[stage], perks = Object.fromEntries(PERKS.map((name, i) => [name, picks.filter(n => n === i).length]));
+  const g = { stage, perks, t: 0, cam: 0, wave: 0, locked: false, rest: 0, score, energy: 100, foam: 100, state: 'play', endT: 0, margin: 0,
+    player: fighter('hero', 70, 222), foes: [], items: [], shots: [], bins: (s.bins || []).map(([x, y]) => ({ x, y, fire: s.budget ? 0 : BIN_FIRE })), events: [] };
+  g.player.hp = g.player.maxHp = 100 + 25 * perks.pancerz;
+  if (s.budget) Object.assign(g, { budget: 100, time: s.time, nextFire: 60, nextFoe: 200, bossOut: false });
+  if (s.mode !== 'walka') initRide(g);
+  return g;
 }
 
 function setState(f, state) { f.state = state; f.t = 0; }
 
 function damage(g, f, dmg, dir, knock) {
-  if (f.state === 'down' || f.safe > 0 || f.hp <= 0) return false;
+  if (f.state === 'down' || f.state === 'ghost' || f.safe > 0 || f.hp <= 0) return false;
   const armor = f.kind !== 'hero' && KINDS[f.kind].armor;
+  const shut = f.kind === 'zus' && f.variant === 0;
+  if (shut) { dmg *= 0.25; g.events.push({ type: 'clank', x: f.x, y: f.y }); }
   f.hp = Math.max(0, f.hp - dmg);
   f.flash = 6;
   if (f.hp === 0 || (knock && !armor)) {
@@ -53,7 +108,11 @@ function damage(g, f, dmg, dir, knock) {
   }
   if (f.kind === 'posel' && f.hp > 0) { // zmienia klub i przechodzi na drugą stronę
     f.variant = (f.variant + 1) % BARWY; f.side = f.x > g.player.x ? -1 : 1; f.cd = 45;
-    g.events.push({ type: 'switch', x: f.x, y: f.y });
+    g.events.push({ type: 'switch', kind: f.kind, x: f.x, y: f.y });
+  }
+  if (f.kind === 'lad' && f.hp > 0) {
+    f.variant = (f.variant + 1) % LAD_MODES.length;
+    g.events.push({ type: 'switch', kind: f.kind, x: f.x, y: f.y });
   }
   if (f.hp === 0 && f.kind !== 'hero') { g.score += KINDS[f.kind].score; g.events.push({ type: 'quip', kind: f.kind, x: f.x, y: f.y }); }
   g.events.push({ type: 'hit', x: f.x, y: f.y, dir, knock: !!knock, hero: f.kind === 'hero' });
@@ -80,11 +139,14 @@ function move(f, dx, dy, speed) {
   f.walk += speed;
 }
 
-function strike(g, p, reach, band, dmg, knock) {
+function strike(g, p, reach, band, dmg, knock, laser) {
   let n = 0;
   for (const f of g.foes) {
     const ahead = (f.x - p.x) * p.face;
-    if (ahead > -12 && ahead < reach && Math.abs(f.y - p.y) < band && damage(g, f, dmg, p.face, knock)) n++;
+    if (ahead < -12 || ahead > reach || Math.abs(f.y - p.y) > band) continue;
+    if (laser && f.kind === 'ets' && f.hp > 0) { // laser to emisja: ETS na niej zarabia
+      f.hp = Math.min(f.maxHp, f.hp + 20); g.events.push({ type: 'tax', text: 'OPŁATA ZA EMISJĘ!', x: f.x, y: f.y });
+    } else if (damage(g, f, dmg, p.face, knock)) n++;
   }
   return n;
 }
@@ -97,11 +159,11 @@ function sprayFoam(g, p) {
   for (const b of g.bins) {
     const ahead = (b.x - p.x) * p.face;
     if (!b.fire || ahead < 0 || ahead > FOAM.reach || Math.abs(b.y - p.y) > FOAM.band) continue;
-    if (--b.fire === 0) { p.hp = Math.min(p.maxHp, p.hp + BIN_HEAL); g.score += 50; g.events.push({ type: 'doused', x: b.x, y: b.y }); }
+    if (--b.fire === 0) { p.hp = Math.min(p.maxHp, p.hp + (STAGES[g.stage].budget ? 4 : BIN_HEAL)); g.score += 50; g.events.push({ type: 'doused', x: b.x, y: b.y }); }
   }
   for (const f of g.foes) {
     const ahead = (f.x - p.x) * p.face;
-    if (ahead < 0 || ahead > FOAM.reach || Math.abs(f.y - p.y) > FOAM.band || f.state === 'down' || f.safe > 0) continue;
+    if (ahead < 0 || ahead > FOAM.reach || Math.abs(f.y - p.y) > FOAM.band || f.state === 'down' || f.state === 'ghost' || f.safe > 0) continue;
     if (f.hp > 1) f.hp--;
     setState(f, 'foamed'); f.vx = p.face * (KINDS[f.kind].armor ? 0.3 : 1);
   }
@@ -115,7 +177,7 @@ function stepPlayer(g, inp) {
       if (inp.hit && p.t > 4) p.queued = true;
       if (p.t === c.hit) {
         g.events.push({ type: 'swing', x: p.x + p.face * 50, y: p.y, dir: p.face, foam: !!c.knock });
-        g.energy = Math.min(100, g.energy + 7 * strike(g, p, c.reach, 15, c.dmg, c.knock));
+        g.energy = Math.min(100, g.energy + 7 * strike(g, p, c.reach, 15, c.dmg * meleeMul(g), c.knock));
       }
       if (p.t >= c.len) {
         const next = p.queued && p.combo < 2 ? p.combo + 1 : -1;
@@ -123,14 +185,14 @@ function stepPlayer(g, inp) {
         if (inp.x) p.face = Math.sign(inp.x);
       }
     } else if (p.state === 'laser') {
-      if (p.t === LASER_ON) { g.events.push({ type: 'laser' }); strike(g, p, W, 17, 36, true); }
+      if (p.t === LASER_ON) { g.events.push({ type: 'laser' }); strike(g, p, W, 17, 36 + 8 * g.perks.laser, true, true); }
       if (p.t >= LASER_TIME) setState(p, 'idle');
     } else if (p.state === 'jump' || p.state === 'jumphit') {
       if (p.state === 'jump' && inp.hit) { setState(p, 'jumphit'); p.queued = false; }
       if (p.state === 'jumphit') {
         if (p.t === AIR_HIT.from) g.events.push({ type: 'swing', x: p.x + p.face * 45, y: p.y, dir: p.face });
         // queued: cios już trafił, jeden skok = jedno trafienie
-        const n = p.t >= AIR_HIT.from && !p.queued ? strike(g, p, AIR_HIT.reach, 15, AIR_HIT.dmg, true) : 0;
+        const n = p.t >= AIR_HIT.from && !p.queued ? strike(g, p, AIR_HIT.reach, 15, AIR_HIT.dmg * meleeMul(g), true) : 0;
         if (n) { p.queued = true; g.energy = Math.min(100, g.energy + 7 * n); }
       }
       if (p.z === 0) { setState(p, 'idle'); p.vx = 0; p.queued = false; }
@@ -144,8 +206,8 @@ function stepPlayer(g, inp) {
       if (inp.x) p.face = Math.sign(inp.x);
       setState(p, 'jump'); p.vz = 4.8; p.vx = inp.x * 2.4;
       g.events.push({ type: 'jump' });
-    } else if (inp.laser && g.energy >= LASER_COST) {
-      g.energy -= LASER_COST; setState(p, 'laser');
+    } else if (inp.laser && g.energy >= laserCost(g)) {
+      g.energy -= laserCost(g); setState(p, 'laser');
     } else if (inp.hit) {
       setState(p, 'attack'); p.combo = 0; p.queued = false;
     } else {
@@ -154,9 +216,9 @@ function stepPlayer(g, inp) {
       move(p, inp.x, inp.y, 1.9);
     }
   }
-  p.x = clamp(p.x, g.cam + 22, g.cam + W - 22);
+  p.x = clamp(p.x, g.cam + 22 + g.margin, g.cam + W - 22 - g.margin);
   g.energy = Math.min(100, g.energy + 0.09);
-  if (p.state !== 'foam') g.foam = Math.min(100, g.foam + FOAM.refill);
+  if (p.state !== 'foam') g.foam = Math.min(100, g.foam + FOAM.refill * (STAGES[g.stage].budget ? 3 : 1) * (1 + 0.5 * g.perks.piana));
 }
 
 // Komisja śledcza: otacza z dwóch stron i uderza jednocześnie, gdy wszyscy sprawni są na miejscu.
@@ -180,19 +242,63 @@ function stepProbe(g, f) {
   move(f, Math.abs(mx) > 3 ? mx : 0, Math.abs(my) > 1 ? my : 0, k.speed);
 }
 
+// Granatnik: wybuch rani wszystkich w pobliżu, także innych wrogów.
+function explode(g, f) {
+  const k = KINDS.granatnik, p = g.player, near = o => Math.abs(o.x - f.x) < k.blast && Math.abs(o.y - f.y) < 26;
+  g.events.push({ type: 'boom', x: f.x, y: f.y });
+  f.hp = 0; f.state = 'down'; f.t = 80; // znika od razu
+  if (near(p) && p.z < DODGE_Z) damage(g, p, k.dmg, p.x < f.x ? -1 : 1, true);
+  for (const o of g.foes) if (o !== f && near(o)) damage(g, o, k.dmg, o.x < f.x ? -1 : 1, true);
+}
+
+// Zachowania szefów ponad zwykłą walkę; true = zajęty, pomiń resztę.
+function stepBoss(g, f) {
+  f.clock++;
+  if (f.kind === 'zus') {
+    const open = f.clock % LOCK_CYCLE >= LOCK_SHUT ? 1 : 0;
+    if (open !== f.variant) { f.variant = open; g.events.push({ type: 'lock', open, x: f.x, y: f.y }); }
+  }
+  if (f.kind === 'zielony') f.hp = Math.min(f.maxHp, f.hp + 0.1);
+  if (f.kind === 'fiskus') {
+    if (f.state === 'stomp') {
+      if (f.t > 5 && f.z === 0) {
+        for (const d of [-1, 1]) g.shots.push({ x: f.x + d * 30, y: f.y, vx: d * 3.4 });
+        setState(f, 'idle'); g.events.push({ type: 'quake', x: f.x, y: f.y });
+      }
+      return true;
+    }
+    if (f.state !== 'attack' && f.clock >= (f.hp < f.maxHp / 2 ? 150 : 240)) { f.clock = 0; setState(f, 'stomp'); f.vz = 5; return true; }
+    if (g.t % 560 === 0 && g.foes.length < 4) for (const i of [0, 1]) spawn(g, ['eurokrata', 'komisarz', 'posel'][Math.floor(Math.random() * 3)], i);
+  }
+  return false;
+}
+
 function stepFoe(g, f, i) {
-  const p = g.player, k = KINDS[f.kind];
-  if (!stunned(g, f)) {
+  const p = g.player, k = stats(f);
+  if (!stunned(g, f) && !(k.boss && stepBoss(g, f))) {
     const dx = p.x - f.x, dy = p.y - f.y;
-    if (f.state === 'attack') {
-      if (f.t === k.windup && dx * f.face > -10 && dx * f.face < k.reach + 6 && Math.abs(dy) < 13 && p.z < DODGE_Z) damage(g, p, k.dmg, f.face, f.kind === 'marszalek');
+    if (f.state === 'ghost') {
+      if (f.t >= WARP_TIME) { // wraca za plecami gracza
+        f.x = p.x - p.face * 40; f.y = p.y; f.cd = 22; f.warp = WARP_EVERY;
+        setState(f, 'idle'); g.events.push({ type: 'warp', x: f.x, y: f.y });
+      }
+    } else if (f.kind === 'ksef' && f.state !== 'attack' && p.hp > 0 && --f.warp <= 0) {
+      setState(f, 'ghost'); g.events.push({ type: 'warp', x: f.x, y: f.y });
+    } else if (f.state === 'attack' && f.kind === 'granatnik') {
+      if (f.t % 15 === 0) g.events.push({ type: 'tick' });
+      if (f.t >= k.windup) { explode(g, f); return; }
+    } else if (f.state === 'attack') {
+      if (f.t === k.windup && dx * f.face > -10 && dx * f.face < k.reach + 6 && Math.abs(dy) < 13 && p.z < DODGE_Z && damage(g, p, k.dmg, f.face, !!k.boss)) {
+        if (f.kind === 'zus') { g.energy = Math.max(0, g.energy - 25); f.hp = Math.min(f.maxHp, f.hp + 10); g.events.push({ type: 'tax', text: 'SKŁADKA POBRANA!', x: f.x, y: f.y }); }
+        if (f.kind === 'fiskus') { g.score = Math.max(0, g.score - 300); g.events.push({ type: 'tax', text: 'PODATEK: -300 PKT', x: f.x, y: f.y }); }
+      }
       if (f.t > k.windup + 18) { setState(f, 'idle'); f.cd = 45 + Math.random() * 60; }
     } else if (f.kind === 'sledczy') stepProbe(g, f);
     else {
       f.face = dx < 0 ? -1 : 1;
       f.cd--;
       // Naraz napiera najwyżej dwóch, reszta krąży.
-      const engaged = i < 2 && p.state !== 'down' && p.hp > 0;
+      const engaged = (i < 2 || k.eager) && p.state !== 'down' && p.hp > 0;
       if (engaged && f.cd <= 0 && Math.abs(dx) < k.reach && Math.abs(dy) < 8) setState(f, 'attack');
       else {
         const gap = engaged ? (f.cd > 0 ? k.reach + 22 : k.reach - 8) : 130;
@@ -208,46 +314,89 @@ function stepFoe(g, f, i) {
   f.x = clamp(f.x, g.cam - 60, g.cam + W + 60);
 }
 
-function stepLevel(g) {
-  const p = g.player, wave = WAVES[g.wave];
-  if (!g.locked && wave) {
-    g.cam = clamp(p.x - W * 0.45, g.cam, Math.min(g.cam + 3, wave.at));
-    if (g.cam >= wave.at) {
-      g.locked = true;
-      wave.foes.forEach((kind, i) => {
-        const side = i % 2 ? -1 : 1;
-        const f = fighter(kind, side > 0 ? g.cam + W + 30 + i * 12 : g.cam - 30 - i * 10, FLOOR_TOP + 12 + (i * 29) % 60);
-        f.side = side; f.variant = kind === 'sledczy' ? i % 3 : 0;
-        g.foes.push(f);
-      });
-      if (wave.foes.includes('marszalek')) g.events.push({ type: 'boss' });
-      else if (wave.foes.includes('sledczy')) g.events.push({ type: 'probe' });
+function spawn(g, kind, i) {
+  const side = i % 2 ? -1 : 1;
+  const f = fighter(kind, side > 0 ? g.cam + W + 30 + i * 12 : g.cam - 30 - i * 10, FLOOR_TOP + 12 + (i * 29) % 60);
+  f.side = side; f.variant = kind === 'sledczy' ? i % 3 : 0;
+  if (kind === 'zielony') f.hp = f.maxHp * 0.4;
+  if (STAGES[g.stage].endless) f.hp = f.maxHp = Math.round(f.maxHp * (1 + g.wave * 0.04));
+  if (KINDS[kind].boss) g.events.push({ type: 'boss', kind });
+  g.foes.push(f);
+}
+
+// Tryb bez końca: coraz liczniejsze i trudniejsze fale, co piąta z szefem.
+function endlessWave(n) {
+  const pool = ['eurokrata', 'komisarz', 'posel', 'granatnik', 'ksef', 'ets', 'lad', 'sledczy'].slice(0, 2 + n);
+  const foes = Array.from({ length: Math.min(8, 3 + Math.floor(n / 2)) }, () => pool[Math.floor(Math.random() * pool.length)]);
+  if (n % 5 === 4) foes.splice(0, 3, ['marszalek', 'zus', 'zielony', 'fiskus'][Math.floor(n / 5) % 4]);
+  return { at: 0, foes };
+}
+
+function finish(g) { g.state = 'win'; g.events.push({ type: 'win' }); }
+
+function stepBudget(g) {
+  const burning = g.bins.filter(b => b.fire).length;
+  g.budget = Math.max(0, g.budget - burning * 0.022);
+  if (g.budget === 0) { g.state = 'over'; g.events.push({ type: 'over' }); return; }
+  if (g.time > 0) {
+    g.time--;
+    if (--g.nextFire <= 0) {
+      const cold = g.bins.filter(b => !b.fire), b = cold[Math.floor(Math.random() * cold.length)];
+      if (b) { b.fire = BIN_FIRE; g.events.push({ type: 'ignite', x: b.x, y: b.y }); }
+      g.nextFire = 130 + 80 * g.time / STAGES[g.stage].time;
     }
-  }
-  const last = g.foes[g.foes.length - 1];
+    if (--g.nextFoe <= 0 && g.foes.length < 3) {
+      spawn(g, ['eurokrata', 'komisarz', 'posel', 'granatnik', 'ets'][Math.floor(Math.random() * 5)], Math.floor(Math.random() * 4));
+      g.nextFoe = 230;
+    }
+  } else if (!g.bossOut) { g.bossOut = true; spawn(g, 'zielony', 0); }
+  else if (!g.foes.length) finish(g);
+}
+
+function stepLevel(g) {
+  const p = g.player, s = STAGES[g.stage], last = g.foes[g.foes.length - 1];
   g.foes = g.foes.filter(f => f.hp > 0 || f.t < 80);
-  if (g.locked && !g.foes.length) {
-    g.locked = false; g.wave++;
-    if (g.wave === WAVES.length) { g.state = 'win'; g.events.push({ type: 'win' }); return; }
-    // Prawa część ekranu: kamera zaraz ruszy i lewą zasłoni.
-    g.items.push({ x: clamp(last.x, g.cam + W * 0.6, g.cam + W - 40), y: last.y });
-    g.events.push({ type: 'go' });
-  }
   g.items = g.items.filter(it => {
     if (p.hp <= 0 || Math.abs(it.x - p.x) > 20 || Math.abs(it.y - p.y) > 12) return true;
     p.hp = Math.min(p.maxHp, p.hp + 35); g.events.push({ type: 'eat', x: p.x, y: p.y });
     return false;
   });
-  if (p.hp <= 0 && p.t > 100) { g.state = 'over'; g.events.push({ type: 'over' }); }
+  g.shots = g.shots.filter(o => { // fale uderzeniowe: przeskocz
+    o.x += o.vx;
+    if (Math.abs(o.x - p.x) < 14 && Math.abs(o.y - p.y) < 22 && p.z < DODGE_Z && damage(g, p, 12, Math.sign(o.vx), true)) return false;
+    return o.x > g.cam - 30 && o.x < g.cam + W + 30;
+  });
+  // zamknięty ZUS zwęża arenę
+  const squeeze = g.foes.some(f => f.kind === 'zus' && f.variant === 0 && f.hp > 0) ? 110 : 0;
+  g.margin += clamp(squeeze - g.margin, -2, 1);
+  if (p.hp <= 0) { if (p.t > 100) { g.state = 'over'; g.events.push({ type: 'over' }); } return; }
+  if (s.budget) return stepBudget(g);
+
+  if (!g.locked) {
+    if (s.endless) g.next ??= endlessWave(g.wave);
+    const wave = s.endless ? g.next : s.waves[g.wave];
+    g.cam = clamp(p.x - W * 0.45, g.cam, Math.min(g.cam + 3, wave.at));
+    if (g.cam >= wave.at && --g.rest <= 0) {
+      g.locked = true;
+      wave.foes.forEach((kind, i) => spawn(g, kind, i));
+      if (!wave.foes.some(k => KINDS[k].boss) && wave.foes.includes('sledczy')) g.events.push({ type: 'probe' });
+    }
+  } else if (!g.foes.length) {
+    g.locked = false; g.wave++; g.next = null;
+    if (!s.endless && g.wave === s.waves.length) return finish(g);
+    // Prawa część ekranu: kamera zaraz ruszy i lewą zasłoni.
+    g.items.push({ x: clamp(last ? last.x : 0, g.cam + W * 0.6, g.cam + W - 40), y: last ? last.y : 222 });
+    if (s.endless) { g.rest = 90; g.bins.forEach(b => { b.fire = BIN_FIRE; }); g.events.push({ type: 'wave', n: g.wave + 1 }); }
+    else g.events.push({ type: 'go' });
+  }
 }
 
 // inp: x,y w -1..1; hit, laser i jump tylko w klatce wciśnięcia, foam przez cały czas trzymania
 function update(g, inp) {
   g.t++;
   if (g.state !== 'play') { g.endT++; return; }
+  if (STAGES[g.stage].mode !== 'walka') return stepRide(g, inp);
   stepPlayer(g, inp);
   g.foes.forEach((f, i) => stepFoe(g, f, i));
   stepLevel(g);
 }
-
-if (typeof module !== 'undefined') module.exports = { newGame, update, fighter, LASER_COST, WAVES };

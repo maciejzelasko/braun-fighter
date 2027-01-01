@@ -1,0 +1,176 @@
+// Etapy z inną mechaniką: pościg (bieg z przeszkodami na krześle) i lot (strzelanka). Bez DOM.
+// Obiekt: x = środek, y = dół; hp tylko u tych, które da się zniszczyć.
+const GROUND = 232, RIDE_LEN = 3000;
+const THINGS = {
+  pacholek: { w: 16, h: 20, dmg: 10 },
+  barierka: { w: 14, h: 36, dmg: 12 },
+  skuter: { w: 30, h: 72, dmg: 14, hp: 12, score: 100 },
+  teczka: { w: 22, h: 15, dmg: 8, hp: 1, score: 30 },
+  koperta: { w: 20, h: 14, dmg: 7, hp: 6, score: 30 },
+  dron: { w: 28, h: 16, dmg: 10, hp: 18, score: 80 },
+  kula: { w: 9, h: 9, dmg: 7, hp: 1, score: 0 },
+  wiatrak: { w: 14, h: 120, dmg: 15 },
+  kielbasa: { w: 26, h: 20, heal: 25 },
+  bateria: { w: 20, h: 22, charge: 40 },
+};
+const EYE_FLY = { x: 34, y: -26 };
+
+function initRide(g) {
+  const fly = STAGES[g.stage].mode === 'lot', p = g.player;
+  Object.assign(p, { x: 90, y: fly ? 150 : GROUND, state: fly ? 'fly' : 'ride' });
+  g.ride = { fly, t: 0, dist: 0, objs: [], shots: [], boss: null, next: 90, beam: 0, swing: 0, gun: 0 };
+}
+
+function addThing(g, kind, x, y, vx, vy = 0, more = {}) {
+  g.ride.objs.push({ kind, x, y, vx, vy, t: 0, ...THINGS[kind], ...more });
+}
+
+function riderBox(g) {
+  const p = g.player;
+  return g.ride.fly ? { l: p.x - 18, r: p.x + 34, t: p.y - 14, b: p.y + 10 } : { l: p.x - 13, r: p.x + 13, t: p.y - p.z - 100, b: p.y - p.z };
+}
+const touches = (a, o) => o.x + o.w / 2 > a.l && o.x - o.w / 2 < a.r && o.y > a.t && o.y - o.h < a.b;
+
+function hurtRider(g, dmg) {
+  const p = g.player;
+  if (p.safe > 0) return;
+  p.hp = Math.max(0, p.hp - dmg); p.safe = 60; p.flash = 6;
+  g.events.push({ type: 'hit', x: p.x, y: p.y + (g.ride.fly ? 60 : -p.z), dir: -1, knock: true, hero: true });
+}
+
+function hitThing(g, o, dmg) {
+  o.hp -= dmg;
+  if (o.hp > 0) return;
+  o.dead = true; g.score += o.score;
+  if (o.kind !== 'kula') g.events.push({ type: 'pop', x: o.x, y: o.y - o.h / 2 });
+}
+
+function hitRideBoss(g, dmg) {
+  const b = g.ride.boss;
+  if (!b || b.hp <= 0 || b.t < 60) return;
+  b.hp = Math.max(0, b.hp - dmg); b.flash = 5;
+  g.events.push({ type: 'bosshit', x: b.x - 30, y: b.y - b.h / 2 });
+  if (b.hp === 0) { g.score += 1500; g.events.push({ type: 'boom', x: b.x, y: b.y }); finish(g); }
+}
+
+function spawnChase(g, k) {
+  const r = Math.random(), speed = -(4 + k * 1.4);
+  if (r < 0.32) addThing(g, 'pacholek', W + 30, GROUND, speed);
+  else if (r < 0.52) addThing(g, 'barierka', W + 30, GROUND, speed);
+  else if (r < 0.74) addThing(g, 'skuter', W + 30, GROUND, speed - 0.5);
+  else if (r < 0.88) addThing(g, 'teczka', W + 30, GROUND - 114, speed - 1); // nad głową: nie skacz
+  else addThing(g, r < 0.95 ? 'kielbasa' : 'bateria', W + 30, GROUND - (Math.random() < 0.5 ? 0 : 50), speed);
+  g.ride.next = 62 - k * 10 + Math.random() * 34;
+}
+
+function spawnFlight(g, k) {
+  const r = Math.random(), y = 70 + Math.random() * 140;
+  if (r < 0.42) for (let i = 0; i < 5; i++) addThing(g, 'koperta', W + 20 + i * 24, y, -2.4 - k, 0, { wave: y });
+  else if (r < 0.68) addThing(g, 'dron', W + 20, y, -1.5);
+  else if (r < 0.84) addThing(g, 'wiatrak', W + 40, 262, -2, 0, { h: 90 + Math.random() * 60 });
+  else addThing(g, r < 0.93 ? 'kielbasa' : 'bateria', W + 20, y, -2);
+  g.ride.next = 88 - k * 30;
+}
+
+function aimed(g, x, y, speed, spread = 0) {
+  const a = Math.atan2(g.player.y - y, g.player.x - x) + spread;
+  addThing(g, 'kula', x, y, Math.cos(a) * speed, Math.sin(a) * speed);
+}
+
+// Kolumna rządowa: rzuca teczkami (odbij!) i pachołkami, co jakiś czas cofa na gracza.
+function stepLimo(g, b) {
+  const c = b.t % 480;
+  if (b.t < 60) { b.x -= 2.4; return; }
+  const target = c >= 400 && c < 450 ? 185 : 405;
+  b.warn = c >= 350 && c < 400;
+  b.x += clamp(target - b.x, -7, 3);
+  if (c < 340 && c % 68 === 30) {
+    if (Math.floor(b.t / 68) % 3 === 2) addThing(g, 'pacholek', b.x - 50, GROUND, -4.6);
+    else addThing(g, 'teczka', b.x - 50, GROUND - 34, -4.2);
+  }
+}
+
+// Sto Konkretów: każde trafienie skreśla jedną obietnicę; im mniej zostało, tym gęstszy ogień.
+function stepPromises(g, b) {
+  if (b.t < 60) { b.x -= 2; return; }
+  b.y = 190 + Math.sin(b.t / 45) * 45;
+  const x = b.x - 46, y = b.y - b.h / 2, part = b.hp / b.maxHp;
+  if (part > 0.66) { if (b.t % 80 === 0) for (const s of [-0.25, 0, 0.25]) aimed(g, x, y, 2.5, s); }
+  else if (part > 0.33) { if (b.t % 9 === 0) { const a = Math.PI + Math.sin(b.t / 30) * 1.1; addThing(g, 'kula', x, y, Math.cos(a) * 2.6, Math.sin(a) * 2.6); } }
+  else if (b.t % 100 === 0) { // ściana z jedną luką
+    const gap = 60 + Math.random() * 150;
+    for (let wy = 40; wy < 262; wy += 17) if (Math.abs(wy - gap) > 32) addThing(g, 'kula', x, wy, -2.4);
+  } else if (b.t % 100 === 50) aimed(g, x, y, 3);
+}
+
+function stepRide(g, inp) {
+  const p = g.player, r = g.ride, k = Math.min(1, r.t / RIDE_LEN);
+  r.t++; p.t++;
+  r.dist += r.boss ? 5 : 4 + k * 1.4;
+  p.safe = Math.max(0, p.safe - 1); p.flash = Math.max(0, p.flash - 1);
+  r.beam = Math.max(0, r.beam - 1); r.swing = Math.max(0, r.swing - 1); r.gun = Math.max(0, r.gun - 1);
+  g.energy = Math.min(100, g.energy + 0.1);
+
+  // sterowanie
+  p.x = clamp(p.x + inp.x * 2.6, 34, r.fly ? 300 : 230);
+  if (r.fly) {
+    p.y = clamp(p.y + inp.y * 2.6, 60, 236);
+    if ((inp.hitHeld || inp.foam) && r.gun === 0) { r.gun = 9; r.shots.push({ x: p.x + 46, y: p.y }); g.events.push({ type: 'pew' }); }
+  } else {
+    if ((inp.jump || inp.y < 0) && p.z === 0) { p.vz = 5.2; g.events.push({ type: 'jump' }); }
+    p.z = Math.max(0, p.z + p.vz); p.vz = p.z > 0 ? p.vz - 0.25 : 0;
+    if (inp.hit && r.swing === 0) { r.swing = 18; r.struck = false; g.events.push({ type: 'swing', x: p.x + 40, y: p.y - p.z, dir: 1 }); }
+  }
+  const box = riderBox(g), b = r.boss, eyeY = p.y + EYE_FLY.y;
+  if (inp.laser && r.beam === 0) {
+    if (g.energy < laserCost(g)) g.events.push({ type: 'empty' });
+    else {
+      g.energy -= laserCost(g); r.beam = 18; g.events.push({ type: 'laser' });
+      for (const o of r.objs) if (o.hp && o.x > p.x && (!r.fly || Math.abs(o.y - o.h / 2 - eyeY) < o.h / 2 + 10)) hitThing(g, o, 40);
+      if (b && (!r.fly || (eyeY < b.y && eyeY > b.y - b.h))) hitRideBoss(g, r.fly ? 8 + 2 * g.perks.laser : 30 + 8 * g.perks.laser);
+    }
+  }
+  if (r.swing > 5 && r.swing < 15) {
+    for (const o of r.objs) if (o.hp && !o.back && o.x > p.x - 8 && o.x - o.w / 2 < p.x + 72 && o.y > box.t - 20 && o.y - o.h < box.b) {
+      if (b && o.kind === 'teczka') { o.back = true; o.vx = 8; g.events.push({ type: 'pop', x: o.x, y: o.y }); }
+      else hitThing(g, o, 20);
+    }
+    if (b && !r.struck && b.x - b.w / 2 < p.x + 72) { r.struck = true; hitRideBoss(g, 14 * meleeMul(g)); }
+  }
+  for (const s of r.shots) {
+    s.x += 7;
+    const o = r.objs.find(o => o.hp && !o.dead && o.kind !== 'kula' && Math.abs(o.x - s.x) < o.w / 2 + 6 && s.y > o.y - o.h - 6 && s.y < o.y + 6);
+    if (o) { s.dead = true; hitThing(g, o, 6 * meleeMul(g)); }
+    else if (b && s.x > b.x - b.w / 2 && s.y < b.y && s.y > b.y - b.h) { s.dead = true; hitRideBoss(g, meleeMul(g)); }
+  }
+  r.shots = r.shots.filter(s => !s.dead && s.x < W + 10);
+
+  // świat
+  if (b) {
+    b.t++; b.flash = Math.max(0, b.flash - 1);
+    (r.fly ? stepPromises : stepLimo)(g, b);
+    if (b.t >= 60 && touches(box, b)) hurtRider(g, 16);
+    if (b.t % 420 === 0) addThing(g, b.t % 840 ? 'bateria' : 'kielbasa', W + 20, r.fly ? 150 : GROUND - 40, -3);
+  } else if (r.t > RIDE_LEN) {
+    if (!r.objs.length) {
+      r.boss = r.fly ? { kind: 'konkrety', x: W + 60, y: 190, w: 92, h: 116, hp: 100, maxHp: 100, t: 0, flash: 0 }
+        : { kind: 'limuzyna', x: W + 90, y: GROUND, w: 120, h: 46, hp: 240, maxHp: 240, t: 0, flash: 0 };
+      g.events.push({ type: 'boss', kind: r.boss.kind });
+    }
+  } else if (--r.next <= 0) (r.fly ? spawnFlight : spawnChase)(g, k);
+
+  for (const o of r.objs) {
+    o.t++; o.x += o.vx; o.y += o.vy;
+    if (o.wave) o.y = o.wave + Math.sin(o.x / 38) * 30;
+    if (o.kind === 'dron' && o.t % 90 === 50) aimed(g, o.x, o.y, 2.4);
+    if (o.back) { if (b && o.x > b.x - 40) { o.dead = true; hitRideBoss(g, 16 * meleeMul(g)); } continue; }
+    if (o.dead || !touches(box, o)) continue;
+    if (o.heal || o.charge) {
+      o.dead = true;
+      if (o.heal) p.hp = Math.min(p.maxHp, p.hp + o.heal); else g.energy = Math.min(100, g.energy + o.charge);
+      g.events.push({ type: 'eat', x: p.x, y: p.y + (r.fly ? 60 : 0) });
+    } else { if (o.hp) o.dead = true; hurtRider(g, o.dmg); }
+  }
+  r.objs = r.objs.filter(o => !o.dead && o.x > -60 && o.x < W + 160 && o.y > -20 && o.y < H + 30);
+  if (p.hp <= 0 && g.state === 'play') { g.state = 'over'; g.events.push({ type: 'over' }); }
+}

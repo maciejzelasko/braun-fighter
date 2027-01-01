@@ -33,6 +33,9 @@ const POSES = {
   jumphit: { lean: 0.35, front: [1.35, 1.25], back: [0.2, -1.3], arm: [1.2, 1.1], arm2: [-1, -0.6], wpn: 1.1 },
   foam: { ...WIDE, lean: 0.05, arm: [-0.3, 0.7], wpn: 0.1, arm2: [1.2, 1.5], hose: true },
   foamed: { lean: -0.15, front: [0.3, 0.1], back: [-0.3, -0.5], arm: [1.1, 2.7], arm2: [1, 2.6], wpn: 3.3, blobs: true },
+  ride: { lean: -0.1, front: [1.35, 0.15], back: [1.15, -0.1], arm: [-0.5, -1], wpn: -1.5, arm2: [0.9, 1.5] },
+  rideswing: { lean: 0.25, front: [1.35, 0.15], back: [1.15, -0.1], arm: [1.4, 1.5], wpn: 1.5, arm2: [-0.6, -0.2] },
+  fly: { lean: 1.05, front: [-1.25, -1.35], back: [-1.1, -1.5], arm: [-0.9, -1.3], wpn: -1.45, arm2: [1.9, 2] },
   hurt: { lean: -0.4, front: [0.5, 0.2], back: [-0.1, -0.5], arm: [0.9, 1.4], arm2: [0.6, 1.1], wpn: 0.6 },
   down: { lean: -0.05, front: [0.3, 0.1], back: [-0.15, -0.3], arm: [-0.9, -1.2], arm2: [0.9, 1.4], wpn: -1.5 },
 };
@@ -40,11 +43,12 @@ const POSES = {
 function poseOf(f) {
   const hero = f.kind === 'hero', base = hero ? REST : GUARD;
   if (f.state === 'attack') {
-    const name = hero ? 'swing' + f.combo : f.kind === 'eurokrata' ? 'foe' : 'bat';
-    const at = hero ? COMBO[f.combo].hit : KINDS[f.kind].windup;
+    const name = hero ? 'swing' + f.combo : LOOKS[f.kind]?.weapon && f.kind !== 'eurokrata' ? 'bat' : 'foe';
+    const at = hero ? COMBO[f.combo].hit : stats(f).windup;
     const i = f.t < at - 3 ? 0 : f.t < at + 10 ? 1 : -1;
     return i < 0 ? ['base0', base] : [name + i, { ...base, ...POSES[name][i] }];
   }
+  if (f.state === 'ghost') return ['base0', base];
   if (POSES[f.state]) return [f.state, { ...base, ...POSES[f.state] }];
   if (f.state === 'walk') {
     const i = Math.floor(f.walk / 6) % 8, a = i / 8 * Math.PI * 2, s = Math.sin(a) * 0.55, c = Math.cos(a);
@@ -180,12 +184,111 @@ function harden(cv, white) {
 }
 function canvas(w, h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; }
 
+// Potwory z afer i ustaw: rysowane wokół (0,0) między stopami, przodem w prawo.
+const MONSTERS = {
+  ksef(c, r, ball, hit) { // monitor systemu faktur na taborecie z drukarki
+    r(-16, -6, 10, 6, '#26262c'); r(6, -6, 10, 6, '#26262c');
+    r(-20, -30, 40, 25, '#c8ccd0'); r(-20, -30, 40, 4, '#e8ecf0'); r(-14, -22, 30, 4, '#26262c'); r(-14, -12, 6, 3, '#50e070');
+    r(-5, -38, 12, 9, '#70767e');
+    r(-25, -82, 51, 45, '#30343c'); r(-22, -79, 45, 38, '#b01828'); r(-22, -79, 45, 7, '#f0f0f0');
+    for (const x of [-19, -14, -9]) r(x, -77, 3, 3, '#b01828');
+    r(-12, -68, 9, 9, '#fff'); r(6, -68, 9, 9, '#fff'); r(-7, -65, 4, 5, '#111'); r(11, -65, 4, 5, '#111');
+    r(-13, -71, 11, 3, '#500810'); r(5, -71, 11, 3, '#500810');
+    r(-8, -53, 22, 7, '#500810'); for (let x = -7; x < 13; x += 5) r(x, -53, 3, 3, '#fff');
+    const l = hit ? 42 : 14; // faktura wysuwana jak język
+    r(14, -23, l, 12, '#fff'); for (let x = 17; x < l + 10; x += 7) { r(x, -20, 5, 1, '#888'); r(x, -16, 4, 1, '#888'); } r(l + 8, -21, 5, 8, '#b01828');
+  },
+  ets(c, r, ball, hit) { // komin z chmurą, która liczy opłaty
+    r(-13, -6, 9, 6, '#3c2420'); r(5, -6, 9, 6, '#3c2420');
+    for (let i = 0; i < 9; i++) r(-15 + i * 0.5, -12 - i * 6, 31 - i, 6, i % 2 ? '#a84c38' : '#c05c44');
+    r(-15, -44, 30, 6, '#f0ece0'); r(-15, -28, 30, 5, '#f0ece0');
+    for (const [x, y, rad] of [[-16, -66, 12], [14, -66, 13], [0, -74, 16], [-8, -60, 12], [8, -60, 12], [22, -74, 8]]) ball(x, y, rad, '#686c78');
+    for (const [x, y, rad] of [[-16, -69, 9], [13, -70, 10], [0, -78, 12]]) ball(x, y, rad, '#8c92a0');
+    r(-6, -72, 8, 8, '#fff'); r(9, -72, 8, 8, '#fff'); r(-2, -70, 4, 5, '#111'); r(13, -70, 4, 5, '#111');
+    r(-7, -76, 10, 3, '#282c34'); r(8, -76, 10, 3, '#282c34'); r(-2, -59, 17, 4, '#282c34');
+    const n = hit ? 5 : 2; for (let i = 0; i < n; i++) ball(18 + i * 9, -40 + (i % 2) * 3, 7, i % 2 ? '#686c78' : '#8c92a0');
+    ball(hit ? 58 : 32, -39, 7, '#f2c230'); r(hit ? 56 : 30, -42, 4, 7, '#a87c10');
+  },
+  zus(c, r, ball, hit, v) { // gmach z okienkiem: 0 zamknięte, 1 otwarte
+    r(-30, -8, 20, 8, '#3c4438'); r(12, -8, 20, 8, '#3c4438');
+    r(-44, -14, 90, 7, '#8c9880'); r(-40, -92, 82, 79, '#c8d0b8'); r(-40, -92, 8, 79, '#98a488');
+    r(-46, -100, 94, 9, '#e4ead8'); c.fillStyle = '#b0bca0'; c.beginPath(); c.moveTo(-44, -100); c.lineTo(1, -126); c.lineTo(46, -100); c.fill();
+    for (const x of [-36, 32]) { r(x, -90, 8, 76, '#eef2e4'); r(x + 5, -90, 3, 76, '#a8b498'); }
+    r(-25, -74, 54, 42, '#2c5c3c');
+    if (v) { // urzędnik w okienku
+      r(-22, -71, 48, 36, '#183020'); r(-12, -64, 11, 10, '#fff'); r(8, -64, 11, 10, '#fff'); r(-6, -61, 5, 6, '#c01820'); r(14, -61, 5, 6, '#c01820');
+      r(-13, -68, 13, 3, '#58a070'); r(7, -68, 13, 3, '#58a070'); r(-8, -47, 26, 8, '#601018'); for (let x = -7; x < 17; x += 6) r(x, -47, 4, 3, '#fff');
+    } else { for (let y = -72; y < -34; y += 5) { r(-22, y, 48, 4, '#788470'); r(-22, y, 48, 1, '#a8b498'); } r(-3, -46, 11, 10, '#d8b030'); r(0, -42, 5, 3, '#604808'); }
+    r(-28, -33, 60, 5, '#e4ead8');
+    const l = hit ? 52 : 12; // ramię z pieczęcią
+    r(36, -40, l, 9, '#58a070'); r(36, -33, l, 2, '#2c5c3c'); r(34 + l, -48, 9, 24, '#6c4020'); r(43 + l, -50, 6, 28, '#c01820');
+  },
+  zielony(c, r, ball, hit) { // roślina, która rośnie, jeśli jej nie przycinać
+    r(-24, -14, 48, 14, '#a05830'); r(-28, -20, 56, 8, '#c07040');
+    for (let i = 0; i < 9; i++) ball(Math.sin(i / 2) * 7, -22 - i * 6, 8, i % 2 ? '#2c8038' : '#38984a');
+    for (const [x, y, d] of [[-10, -34, -1], [10, -44, 1], [-8, -58, -1]]) { c.fillStyle = '#58b848'; c.beginPath(); c.ellipse(x + d * 15, y, 17, 7, d * 0.4, 0, 7); c.fill(); r(x + (d > 0 ? 2 : -28), y, 26, 1, '#2c8038'); }
+    const x = hit ? 26 : 4, y = hit ? -62 : -94;
+    if (hit) for (let i = 0; i < 5; i++) ball(i * 5, -70 + i * 2, 8, '#38984a');
+    ball(x, y, 29, '#2c8038'); ball(x + 1, y - 2, 25, '#58b848');
+    for (let i = 0; i < 12; i++) ball(x + Math.sin(i * 0.52) * 31, y + Math.cos(i * 0.52) * 31, 5, '#ffd830');
+    r(x - 8, y - 16, 11, 11, '#fff'); r(x + 11, y - 16, 11, 11, '#fff'); r(x - 2, y - 13, 5, 6, '#111'); r(x + 17, y - 13, 5, 6, '#111');
+    r(x - 9, y - 20, 13, 3, '#184820'); r(x + 10, y - 20, 13, 3, '#184820');
+    r(x - 10, y + 2, 35, hit ? 16 : 11, '#701828'); for (let t = -9; t < 24; t += 7) { r(x + t, y + 2, 4, 5, '#fff'); r(x + t + 3, y + (hit ? 13 : 9), 4, 5, '#fff'); }
+  },
+  fiskus(c, r, ball, hit) { // szafa pancerna z trzema szufladami i mackami z paragonów
+    r(-32, -10, 22, 10, '#22262e'); r(12, -10, 22, 10, '#22262e');
+    r(-42, -118, 86, 110, '#48505e'); r(-42, -118, 8, 110, '#2e343e'); r(36, -118, 8, 110, '#687284');
+    for (const y of [-78, -56, -34]) { r(-32, y, 66, 19, '#687284'); r(-32, y, 66, 2, '#98a4b8'); r(-32, y + 17, 66, 2, '#2e343e'); }
+    r(-24, -110, 20, 16, '#1a0c10'); r(10, -110, 20, 16, '#1a0c10'); r(-15, -106, 9, 9, '#ff3828'); r(19, -106, 9, 9, '#ff3828'); r(-12, -103, 4, 4, '#fff0a0'); r(22, -103, 4, 4, '#fff0a0');
+    r(-26, -114, 24, 4, '#1a0c10'); r(8, -114, 24, 4, '#1a0c10');
+    r(-16, -90, 40, 9, '#1a0c10'); for (let x = -15; x < 22; x += 6) r(x, -90, 4, 4, '#f2c230');
+    r(-34, -126, 70, 8, '#f2c230'); for (const x of [-34, -8, 18]) { c.fillStyle = '#f2c230'; c.beginPath(); c.moveTo(x, -126); c.lineTo(x + 9, -140); c.lineTo(x + 18, -126); c.fill(); ball(x + 9, -138, 3, '#d02838'); }
+    const l = hit ? 44 : 14;
+    for (const [y, len] of [[-62, l], [-40, hit ? 30 : 20]]) { r(42, y, len, 9, '#f4f0e0'); for (let x = 46; x < 40 + len; x += 6) r(x, y + 3, 4, 1, '#888'); ball(44 + len, y + 4, 7, '#d8c8a0'); }
+    r(-54, -60, 14, 8, '#f4f0e0'); ball(-55, -54, 6, '#d8c8a0');
+  },
+  lad(c, r, ball, hit, v) {
+    const tint = ['#f4f0e0', '#f8e8b0', '#f8c8c0'][v];
+    r(-16, -8, 12, 8, '#8c8470'); r(6, -8, 14, 8, '#8c8470');
+    for (let i = 0; i < 11; i++) { // sterta ustaw
+      const w = 50 - Math.abs(i - 4) * 2, x = -w / 2 + [0, 3, -2, 4, -3, 2, -1, 3, -4, 1, 0][i], y = -15 - i * 7;
+      r(x, y, w, 7, i % 3 ? tint : '#fff'); r(x, y + 6, w, 1, '#8c8470'); r(x + 4, y + 2, w * 0.55, 1, '#a8a088');
+    }
+    r(-4, -72, 11, 9, '#fff'); r(11, -72, 10, 9, '#fff'); r(2, -69, 4, 5, '#111'); r(16, -69, 4, 5, '#111');
+    r(-6, -76, 13, 3, '#5c1a18'); r(10, -75, 12, 3, '#5c1a18');
+    r(-2, -56, 24, 10, '#3c1014'); for (let x = -1; x < 21; x += 5) { r(x, -56, 3, 3, '#fff'); r(x + 1, -49, 3, 3, '#fff'); }
+    r(-18, -44, 11, 11, '#c02030'); r(-16, -42, 7, 7, '#f0e8d0'); // pieczęć
+    if (hit) { const l = v === 1 ? 78 : 42; r(14, -42, l, 11, '#fff'); r(14, -33, l, 2, '#a8a088'); for (let x = 18; x < l + 8; x += 8) r(x, -38, 5, 1, '#888'); ball(l + 12, -37, 7, tint); }
+    else { r(16, -40, 18, 9, '#fff'); ball(33, -36, 7, tint); }
+  },
+  granatnik(c, r, ball, hit, v, pose) {
+    const k = Math.round(pose.front[0] * 8);
+    r(-9 + k, -7, 8, 7, '#2c2420'); r(3 - k, -7, 8, 7, '#2c2420');
+    r(-11, -52, 23, 46, '#5c6c34'); r(-11, -52, 5, 46, '#44502a'); r(7, -50, 3, 42, '#84984c');
+    r(-13, -56, 27, 6, '#3c4624'); r(-13, -10, 27, 4, '#3c4624');
+    r(-11, -24, 23, 6, '#d83048'); r(-2, -52, 6, 46, '#d83048'); // wstążka prezentowa
+    ball(-7, -59, 6, '#f05068'); ball(9, -59, 6, '#f05068'); ball(1, -58, 4, '#a81c30');
+    r(-6, -44, 7, 7, '#fff'); r(5, -44, 7, 7, '#fff'); r(-2, -42, 3, 4, '#111'); r(9, -42, 3, 4, '#111');
+    r(-7, -47, 8, 2, '#1c2010'); r(5, -46, 8, 2, '#1c2010'); r(0, -33, 9, 3, '#1c2010');
+  },
+};
+function drawMonster(c, f, name, pose) {
+  const r = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+  const ball = (x, y, rad, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); };
+  c.translate(FX, FY - 1); c.rotate(pose.lean * 0.6);
+  MONSTERS[f.kind](c, r, ball, name === 'foe1', f.variant, pose);
+  const top = f.kind === 'granatnik' ? -52 : KINDS[f.kind].boss ? -104 : -82;
+  if (pose.blobs) for (const [x, y, rad] of [[-12, 0, 8], [0, -3, 9], [12, 2, 8], [-5, 14, 7], [9, 16, 8], [1, 30, 6]]) { ball(x, top + y + 1, rad, '#c4d4e0'); ball(x - 1, top + y - 1, rad - 1, '#fff'); }
+}
+
 const spriteCache = new Map();
 function sprite(f) {
-  const [name, pose] = poseOf(f), white = f.flash > 3, key = f.kind + f.variant + name + white;
+  const [name, pose] = poseOf(f), white = f.flash > 3 || (f.kind === 'granatnik' && f.state === 'attack' && f.t % 15 < 5), key = f.kind + f.variant + name + white;
   if (!spriteCache.has(key)) {
     const cv = canvas(SW, SH);
-    drawBody(cv.getContext('2d', { willReadFrequently: true }), { ...LOOKS[f.kind], ...VARIANTS[f.kind]?.[f.variant] }, pose);
+    const c = cv.getContext('2d', { willReadFrequently: true });
+    if (MONSTERS[f.kind]) drawMonster(c, f, name, pose);
+    else drawBody(c, { ...LOOKS[f.kind], ...VARIANTS[f.kind]?.[f.variant] }, pose);
     spriteCache.set(key, harden(cv, white));
   }
   return spriteCache.get(key);
@@ -207,6 +310,13 @@ function text(c, s, x, y, col = '#fff', size = 10, align = 'left') {
   c.drawImage(cv, Math.round(x - (align === 'center' ? cv.width / 2 : align === 'right' ? cv.width : 0)), Math.round(y));
 }
 
+const LEVEL = levelLength(STAGES[0]);
+function sign(c, s, x, y, bg, col, size = 9) {
+  const w = s.length * size * 0.86 + 10;
+  c.fillStyle = '#111'; c.fillRect(x - w / 2 - 1, y - 1, w + 2, size + 11);
+  c.fillStyle = bg; c.fillRect(x - w / 2, y, w, size + 9);
+  text(c, s, x, y + 1, col, size, 'center');
+}
 // Ulica: daleka warstwa (paralaksa) i bliska z chodnikiem.
 function buildFar() {
   const cv = canvas(1400, 150), c = cv.getContext('2d');
@@ -247,26 +357,25 @@ function buildNear() {
   };
   const door = x => { r(x, G - 44, 34, 44, '#2a2628'); r(x + 3, G - 41, 13, 41, '#5a7078'); r(x + 18, G - 41, 13, 41, '#4a5e66'); r(x - 6, G - 50, 46, 6, '#8a8680'); };
   const stars = (x, y, rad, size) => { for (let i = 0; i < 12; i++) r(Math.round(x + Math.sin(i * Math.PI / 6) * rad), Math.round(y - Math.cos(i * Math.PI / 6) * rad), size, size, '#ffd830'); };
-  const sign = (s, x, y, bg, col, size = 9) => { const w = s.length * size * 0.86 + 10; r(x - w / 2 - 1, y - 1, w + 2, size + 11, '#111'); r(x - w / 2, y, w, size + 9, bg); text(c, s, x, y + 1, col, size, 'center'); };
   block(0, 340, '#8d8579', '#5f7f6c'); door(150);
-  sign('URZĄD DO SPRAW URZĘDÓW', 170, G - 72, '#a01828', '#fff', 9);
+  sign(c, 'URZĄD DO SPRAW URZĘDÓW', 170, G - 72, '#a01828', '#fff', 9);
   text(c, 'PRZERWA 8-16', 215, G - 34, '#fff', 9);
   // szklane Biuro Dyrektyw
   r(420, 0, 420, G, '#28407c');
   for (let y = 4; y < G - 34; y += 22) for (let x = 424; x < 836; x += 26) { r(x, y, 23, 19, (x * 3 + y) % 5 ? '#4c74b4' : '#7ca4d4'); r(x + 2, y + 2, 5, 12, '#90b8e0'); }
   r(556, 28, 104, 88, '#1c3490'); stars(607, 71, 34, 5);
   r(420, G - 34, 420, 34, '#1c2848'); door(620);
-  sign('BIURO DYREKTYW', 520, G - 28, '#1c3490', '#ffd830', 10);
+  sign(c, 'BIURO DYREKTYW', 520, G - 28, '#1c3490', '#ffd830', 10);
   text(c, 'NORMA BANANA: 14 CM', 740, G - 30, '#ffd830', 8, 'center');
   // garaże na limuzyny
   for (let i = 0; i < 6; i++) { const x = 850 + i * 62; r(x, G - 64, 62, 64, '#6a6462'); r(x + 5, G - 54, 52, 54, '#34343c'); for (let y = G - 50; y < G; y += 6) r(x + 5, y, 52, 1, '#00000070'); r(x + 28, G - 26, 7, 3, '#c8c4bc'); r(x, G - 68, 62, 4, '#3c3838'); }
-  sign('TYLKO LIMUZYNY SŁUŻBOWE', 1035, G - 88, '#f0ece0', '#ffd840', 9);
+  sign(c, 'TYLKO LIMUZYNY SŁUŻBOWE', 1035, G - 88, '#f0ece0', '#ffd840', 9);
   block(1290, 380, '#7f8488', '#4c6488'); door(1450);
-  sign('MINISTERSTWO ZAKAZÓW', 1467, G - 72, '#2c2c34', '#fff', 10);
+  sign(c, 'MINISTERSTWO ZAKAZÓW', 1467, G - 72, '#2c2c34', '#fff', 10);
   text(c, 'ZAKAZ ZAKAZYWANIA', 1510, G - 34, '#ff8070', 9);
   // gmach obrad: kolumny, schody, fryz
   r(1740, 24, 520, G - 24, '#b8ac94'); r(1730, 14, 540, 12, '#d8ccb0'); r(1740, 26, 520, 22, '#c8bca0'); r(1740, 48, 520, 3, '#786c5c');
-  sign('IZBA WIECZNYCH OBRAD', 2100, 28, '#5e1c34', '#f2c230', 10);
+  sign(c, 'IZBA WIECZNYCH OBRAD', 2100, 28, '#5e1c34', '#f2c230', 10);
   r(1740, 51, 520, G - 63, '#5c5048');
   for (let x = 1752; x < 2250; x += 46) { r(x + 26, 66, 14, 62, '#e8b850'); r(x + 32, 66, 2, 62, '#5c5048'); r(x, 51, 18, G - 63, '#e0d4b8'); r(x + 3, 54, 2, G - 66, '#f4ecd8'); r(x + 13, 54, 3, G - 66, '#a89c84'); r(x - 3, 51, 24, 5, '#f0e4c8'); r(x - 3, G - 17, 24, 5, '#f0e4c8'); }
   r(1735, G - 12, 530, 12, '#a49880'); r(1735, G - 12, 530, 2, '#d0c4a8'); r(1735, G - 6, 530, 1, '#7c705c');
