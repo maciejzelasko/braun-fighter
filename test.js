@@ -8,6 +8,17 @@ const NONE = { x: 0, y: 0, hit: false, laser: false, jump: false, foam: false };
 const run = (g, n, inp = NONE) => { while (n--) update(g, inp); };
 const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes; return g; };
 
+// Język: polski tylko dla polskiej przeglądarki, a każdy napis w grze ma tłumaczenie.
+{
+  const read = f => fs.readFileSync(`${__dirname}/${f}`, 'utf8');
+  const lang = language => new Function('navigator', `${read('lang.js')}; return { LANG, EN, tr };`)({ language });
+  for (const [l, want] of [['pl', 'pl'], ['pl-PL', 'pl'], ['en-US', 'en'], ['de', 'en'], [undefined, 'en']]) assert.equal(lang(l).LANG, want);
+  assert.equal(lang('pl').tr('PAUZA'), 'PAUZA');
+  const { EN } = lang('en'), same = ['BRAUN', 'FIGHTER', 'LASER', 'ESC - MENU', 'ETS', 'ZUS', 'PIT', 'CIT', 'VAT'];
+  const used = ['logic.js', 'ride.js', 'sprites.js', 'scenes.js', 'game.js'].flatMap(f => read(f).match(/'[^'\n]*'/g)).map(s => s.slice(1, -1)).filter(s => /\p{Lu}{2,}/u.test(s) && !/\p{Ll}{3}/u.test(s));
+  assert.deepEqual([...new Set(used)].filter(s => !(s in EN) && !same.includes(s)), []);
+  assert.deepEqual(Object.keys(EN).filter(s => !used.includes(s)), [], 'zbędne tłumaczenia');
+}
 // Laser przebija cały rząd z przodu, kosztuje energię, nie rusza tych z tyłu ani z innego rzędu.
 {
   const a = fighter('marszalek', 200, 222), b = fighter('marszalek', 400, 222), back = fighter('marszalek', 20, 222), off = fighter('marszalek', 300, 260);

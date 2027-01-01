@@ -296,6 +296,7 @@ function sprite(f) {
 
 const textCache = new Map();
 function text(c, s, x, y, col = '#fff', size = 10, align = 'left') {
+  s = tr(s);
   const key = s + col + size;
   if (!textCache.has(key)) {
     // shortcut: czyszczenie całego bufora po 300 napisach, wystarcza dopóki zmienia się tylko licznik punktów
@@ -312,6 +313,7 @@ function text(c, s, x, y, col = '#fff', size = 10, align = 'left') {
 
 const LEVEL = levelLength(STAGES[0]);
 function sign(c, s, x, y, bg, col, size = 9) {
+  s = tr(s);
   const w = s.length * size * 0.86 + 10;
   c.fillStyle = '#111'; c.fillRect(x - w / 2 - 1, y - 1, w + 2, size + 11);
   c.fillStyle = bg; c.fillRect(x - w / 2, y, w, size + 9);

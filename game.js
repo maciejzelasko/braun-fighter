@@ -1,6 +1,10 @@
 const view = document.getElementById('c'), ctx = view.getContext('2d');
 const portrait = new Image();
 portrait.src = PORTRAIT_SRC;
+if (LANG === 'pl') {
+  document.documentElement.lang = 'pl';
+  view.setAttribute('aria-label', 'Braun Fighter: bijatyka. Strzałki lub WASD ruch, J gaśnica, I piana, K laser, L lub spacja skok, P pauza, M dźwięk, Enter start.');
+}
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const far = buildFar(), near = buildNear();
 
@@ -106,7 +110,7 @@ function music() {
 function spray(n, x, y, floor, dir, cols, power) {
   for (let i = 0; i < n; i++) fx.push({ x, y, floor, vx: dir * Math.random() * power + (Math.random() - 0.5) * 2, vy: -Math.random() * 3, t: 30 + Math.random() * 40, col: cols[i % cols.length], size: 1 + (i % 3) });
 }
-const BOSSES = { marszalek: 'WIELKI MARSZAŁEK', limuzyna: 'KOLUMNA RZĄDOWA', zus: 'ZUS', zielony: 'ZIELONY ŁAD', konkrety: 'STO KONKRETÓW', fiskus: 'FISKUS' };
+const BOSSES = { marszalek: 'WIELKI MARSZAŁEK', limuzyna: 'KOLUMNA RZĄDOWA', zus: 'MOLOCH ZUS', zielony: 'ZIELONY ŁAD', konkrety: 'STO KONKRETÓW', fiskus: 'FISKUS' };
 const QUIPS = {
   eurokrata: ['ZŁOŻĘ REZOLUCJĘ!', 'BEZ DYREKTYWY?!', 'WYRAŻAM ZANIEPOKOJENIE!', 'TO NIE PO PROCEDURZE!'],
   komisarz: ['MÓJ ŚLAD WĘGLOWY!', 'TO NIEEKOLOGICZNE!', 'A GDZIE KAUCJA?!'],
@@ -161,7 +165,7 @@ const EVENTS = {
   quake() { noise(0.5, 300, 0.6); tone(70, 30, 0.5, 'sine', 0.5); shake = 14; },
   tax(e) { tone(900, 1300, 0.07, 'square', 0.12); tone(1300, 1700, 0.1, 'square', 0.12, 0.08); shout(e.text, e.x, e.y - 125, 60, '#ffd840'); spray(8, e.x, e.y - 60, e.y, 0, ['#f2c230', '#fff0a0'], 0); },
   ignite(e) { noise(0.4, 1200, 0.2); shout('POŻAR!', e.x, e.y - 70, 50, '#ff8030'); },
-  wave(e) { say('FALA ' + e.n, 90); tone(520, 780, 0.2); },
+  wave(e) { say(tr('FALA ') + e.n, 90); tone(520, 780, 0.2); },
   pew() { noise(0.06, 4000, 0.06); },
   pop(e) { noise(0.15, 2000, 0.25); tone(500, 120, 0.12, 'square', 0.1); spray(12, e.x, e.y, e.y + 60, 1, ['#fff', '#e8e0c8', '#c8d4e8'], 3); },
   bosshit(e) { noise(0.08, 1800, 0.2); spray(4, e.x, e.y, e.y + 50, -1, ['#fff', '#ffd840'], 3); },
@@ -226,15 +230,16 @@ function drawHud() {
   bar(50, 27, 120, g.energy / 100, ready ? '#ff3030' : '#803038', '#201418'); text(ctx, 'LASER', 174, 22, ready ? '#ff8070' : '#a09090', 8);
   if (!ride) bar(50, 41, 120, g.foam / 100, g.foam >= FOAM.min ? '#e8f0f8' : '#707880', '#1c2430'); if (!ride) text(ctx, 'PIANA', 174, 36, '#d8e8f8', 8);
   text(ctx, String(g.score).padStart(6, '0'), W - 8, 6, '#ffd840', 13, 'right');
-  if (STAGES[g.stage].endless) text(ctx, `FALA ${g.wave + 1}   REKORD ${save.best + 1}`, W - 8, 24, '#fff', 8, 'right');
+  if (STAGES[g.stage].endless) text(ctx, tr('FALA ') + (g.wave + 1) + '   ' + tr('REKORD ') + (save.best + 1), W - 8, 24, '#fff', 8, 'right');
   if (g.budget !== undefined) {
     text(ctx, 'BUDŻET', W / 2 + 30, 6, '#ffd840', 9, 'center'); bar(220, 24, 100, g.budget / 100, g.budget > 35 ? '#f2c230' : '#ff4030');
-    if (g.time > 0) text(ctx, 'DO KOŃCA ROKU: ' + Math.ceil(g.time / 60), W - 8, 24, '#fff', 8, 'right');
+    if (g.time > 0) text(ctx, tr('DO KOŃCA ROKU: ') + Math.ceil(g.time / 60), W - 8, 24, '#fff', 8, 'right');
   }
   const boss = g.ride?.boss || g.foes.find(f => KINDS[f.kind].boss && f.hp > 0);
   if (boss) { text(ctx, BOSSES[boss.kind], W / 2, 243, '#fff', 8, 'center'); bar(140, 258, 200, boss.hp / boss.maxHp, '#d02838'); }
   if (hintT > 0) {
-    text(ctx, (g.stage === ENDLESS ? '' : `ETAP ${g.stage + 1}: `) + STAGES[g.stage].name, W / 2, 66, '#ffd840', 17, 'center');
+    ctx.fillStyle = '#08060cb0'; ctx.fillRect(0, 64, W, 50);
+    text(ctx, (g.stage === ENDLESS ? '' : tr('ETAP ') + (g.stage + 1) + ': ') + tr(STAGES[g.stage].name), W / 2, 66, '#ffd840', 17, 'center');
     text(ctx, STAGES[g.stage].hint, W / 2, 94, '#fff', 9, 'center');
   }
 }
@@ -255,7 +260,7 @@ function drawTitle() {
   text(ctx, '[ K ]  LASER Z OKA', 348, 183, '#ff8070', 11, 'center');
   text(ctx, '[ L ] / SPACJA  SKOK', 348, 196, '#fff', 11, 'center');
   text(ctx, '[ P ] PAUZA    [ M ] DŹWIĘK', 348, 212, '#b0a8b8', 9, 'center');
-  text(ctx, `< ${stageSel === ENDLESS ? '' : stageSel + 1 + '. '}${STAGES[stageSel].name} >`, 348, 229, '#ffd840', 10, 'center');
+  text(ctx, `< ${stageSel === ENDLESS ? '' : stageSel + 1 + '. '}${tr(STAGES[stageSel].name)} >`, 348, 229, '#ffd840', 10, 'center');
   if (clock % 60 < 40) text(ctx, 'ENTER - GRAJ', 348, 247, '#fff', 11, 'center');
 }
 
@@ -265,7 +270,7 @@ function drawPerks() {
   PERK_TEXT.forEach(([name, what], i) => {
     const y = 66 + i * 42, on = i === perkSel;
     ctx.fillStyle = on ? '#ffd840' : '#3c3844'; ctx.fillRect(78, y, 324, 36); ctx.fillStyle = on ? '#5e1c34' : '#1c1a22'; ctx.fillRect(80, y + 2, 320, 32);
-    text(ctx, `${i + 1}. ${name}`, 90, y + 2, '#fff', 11); text(ctx, what, 108, y + 18, '#b8d8b0', 8);
+    text(ctx, `${i + 1}. ${tr(name)}`, 90, y + 2, '#fff', 11); text(ctx, what, 108, y + 18, '#b8d8b0', 8);
   });
   text(ctx, 'STRZAŁKI + ENTER ALBO 1-4', W / 2, 242, '#b0a8b8', 9, 'center');
 }
@@ -302,7 +307,7 @@ function draw() {
     shade(Math.min(0.72, g.endT / 60));
     const won = g.state === 'win', last = won && g.stage === LAST_STAGE;
     text(ctx, last ? 'PAŃSTWO ODCHUDZONE!' : won ? 'ETAP ZALICZONY!' : g.budget === 0 ? 'BUDŻET SPŁONĄŁ!' : 'KONIEC GRY', W / 2, 72, won ? '#80e070' : '#e83038', last ? 26 : 30, 'center');
-    text(ctx, 'PUNKTY: ' + g.score + (g.stage === ENDLESS ? '   FALA: ' + (g.wave + 1) : ''), W / 2, 124, '#fff', 14, 'center');
+    text(ctx, tr('PUNKTY: ') + g.score + (g.stage === ENDLESS ? '   ' + tr('FALA ') + (g.wave + 1) : ''), W / 2, 124, '#fff', 14, 'center');
     if (last) text(ctx, 'TERAZ SPRÓBUJ OBRAD BEZ KOŃCA', W / 2, 150, '#fff', 8, 'center');
     if (g.endT > 40) { text(ctx, won ? 'ENTER - DALEJ' : 'ENTER - JESZCZE RAZ', W / 2, 170, '#ffd840', 12, 'center'); text(ctx, 'ESC - MENU', W / 2, 192, '#b0a8b8', 9, 'center'); }
   }
