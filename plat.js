@@ -171,7 +171,7 @@ function hurtPlat(g, dmg, dir) {
 function hitCritter(g, o, dmg) {
   if (o.boss && o.flash) return; // szef: chwila odporności po ciosie
   const at = { x: o.x, y: o.y + 50 };
-  o.hp -= shielded(g, o, dmg, g.plat.things.filter(f => f.kind === 'federalista' && f.x > g.plat.arena), at);
+  o.hp -= shielded(g, o, dmg, g.plat.things.filter(f => f.kind === 'federalista' && f.x > g.plat.arena), at) / TRUD[g.diff].hp;
   revolts(g, o, at); o.flash = o.boss ? 30 : 6;
   g.events.push({ type: 'bosshit', x: o.x, y: o.y - o.h / 2 });
   if (o.hp > 0) return;

@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 // Pliki gry to zwykłe skrypty przeglądarki ze wspólnym zakresem, więc sklejam je tak samo.
 const src = ['logic.js', 'ride.js', 'plat.js', 'zamek.js', 'kontra.js', 'maze.js', 'arcade.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
-const { newGame, addFoe, hitFoe, guards, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, W, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate, damage, CASTLE, MOCE, roomOf, roomAt, enterRoom, loadCastle, snapshot, doorOpen, useDoor, able, WALKERS, brain, hurtHero } = new Function(`${src}; return { newGame, addFoe, hitFoe, guards, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, W, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate, damage, CASTLE, MOCE, roomOf, roomAt, enterRoom, loadCastle, snapshot, doorOpen, useDoor, able, WALKERS, brain, hurtHero };`)();
+const { newGame, addFoe, hitFoe, guards, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, W, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate, damage, CASTLE, MOCE, roomOf, roomAt, enterRoom, loadCastle, snapshot, doorOpen, useDoor, able, WALKERS, brain, hurtHero, hurtArcade } = new Function(`${src}; return { newGame, addFoe, hitFoe, guards, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, W, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate, damage, CASTLE, MOCE, roomOf, roomAt, enterRoom, loadCastle, snapshot, doorOpen, useDoor, able, WALKERS, brain, hurtHero, hurtArcade };`)();
 const NONE = { x: 0, y: 0, hit: false, laser: false, jump: false, foam: false };
 const run = (g, n, inp = NONE) => { while (n--) update(g, inp); };
 const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes; return g; };
@@ -92,6 +92,29 @@ assert(WALLS.every(w => w.rows.every(r => !r || r.length === 10)) && FLOORS.ever
   assert.notEqual(a.state, 'attack');
 }
 { const f = fighter('eurokrata', 130, 222), g = arena(f); run(g, 15, { ...NONE, foam: true }); run(g, 90); assert.notEqual(f.state, 'foamed'); }
+// Trudność: ta sama akcja boli bardziej i słabiej bije na trudnym, normalny to dotychczasowa gra.
+{
+  const taken = [], dealt = [];
+  for (const diff of [0, 1, 2]) {
+    const g = newGame(0, [], 0, 0, 1, diff), f = fighter('eurokrata', 110, 222); f.cd = 999; g.locked = true; g.foes = [f];
+    run(g, 1, { ...NONE, hit: true }); run(g, 12); dealt.push(f.maxHp - f.hp);
+    const a = newGame(9, [], 0, 0, 1, diff); hurtArcade(a, 20); taken.push(a.player.maxHp - a.player.hp);
+  }
+  assert(taken[0] < taken[1] && taken[1] < taken[2] && taken[1] === 20, 'obrażenia gracza ' + taken);
+  assert(dealt[0] > dealt[1] && dealt[1] > dealt[2] && dealt[2] > 0, 'obrażenia wroga ' + dealt);
+}
+// Lot: reset w Davos przerywają trafienia podczas odliczania, bez nich szef się leczy.
+for (const [hit, heals] of [[0, true], [20, false]]) {
+  const g = newGame(4, [], 0, 6, 7); g.player.safe = 1e9; g.ride.objs = [];
+  g.ride.boss = { ...RIDE_BOSS.lot[6], maxHp: 340, hp: 200, x: 380, y: 190, t: 239, flash: 0 };
+  run(g, 20); g.ride.boss.hp -= hit; const before = g.ride.boss.hp; run(g, 170); assert.equal(g.ride.boss.hp > before, heals);
+}
+// Partner w Kontrze: daleko przed graczem wraca, zamiast stać i strzelać w szefa; blisko strzela.
+for (const [away, x] of [[200, -1], [20, 0]]) {
+  const g = newGame(23), k = g.kontra, h = k.duo[1]; k.pick = null; Object.assign(h, { ground: true, face: 1 });
+  k.foes = [{ type: 'p', x: h.x + 60, y: h.y, w: 30, h: 60, hp: 50 }]; k.shots = [];
+  const inp = brain(g, h, h.x - away, 110); assert.deepEqual([inp.x, inp.hitHeld], [x, !x]);
+}
 // Ugaszony śmietnik leczy raz.
 {
   const g = arena(fighter('eurokrata', 460, 260)); g.foes[0].cd = 999; g.player.hp = 50;
@@ -513,10 +536,11 @@ function flightBot(g) {
   const threat = r.objs.filter(o => o.dmg && o.x > p.x - 20 && o.x < p.x + 90 && Math.abs(o.y - o.h / 2 - p.y) < o.h / 2 + 24).sort((a, b) => a.x - b.x)[0];
   const target = r.objs.find(o => o.nozzle && o.x > p.x) || r.objs.filter(o => o.kind === 'gwiazda').sort((a, b) => a.x - b.x)[0] || r.boss || r.objs.find(o => o.hp && o.kind !== 'kula' && o.x > p.x + 60);
   const star = r.boss?.kind === 'czerska' && (r.boss.warn || r.boss.beam) && p.y - r.boss.y + 62;
+  const flip = g.mix > 0 ? -1 : 1; // pomieszane stery
   if (star !== false && star !== undefined && Math.abs(star) < 34) inp.y = p.y < 90 ? 1 : p.y > 205 ? -1 : star < 0 ? -1 : 1; // ucieka z linii superlasera
   else if (threat) inp.y = threat.y - threat.h / 2 > p.y ? -1 : 1;
   else if (target) inp.y = Math.abs(target.y - target.h / 2 - p.y) > 6 ? Math.sign(target.y - target.h / 2 - p.y) : 0;
-  inp.laser = !!r.boss && g.energy > 50;
+  inp.laser = !!r.boss && g.energy > 50; inp.y *= flip;
   return inp;
 }
 // Platformówka: bot sprawdza na kopii stanu kilka ruchów naprzód i wybiera najlepszy.
@@ -660,7 +684,7 @@ STAGES.forEach((s, stage) => {
     for (let n = 0; n < games; n++) {
       if (s.mode === 'zamek' && process.env.PART && n !== +process.env.PART) { wins++; continue; } // odcinki można puszczać równolegle
       let tries = s.mode === 'zamek' ? 3 : 1, g; while (tries--) { // po porażce w zamku wraca się do hydrantu
-      g = newGame(stage, CAMPAIGN.includes(stage) && !level ? picks.slice(0, CAMPAIGN.indexOf(stage)) : [], 0, level, level + 1);
+      g = newGame(stage, CAMPAIGN.includes(stage) && !level ? picks.slice(0, CAMPAIGN.indexOf(stage)) : [], 0, level, level + 1, +(process.env.TRUD ?? 1)); // TRUD=0..2: poziom trudności
       if (g.castle) tourStart(g, n);
       const late = []; // LAG: tyle klatek spóźnia się gracz; 12 to ludzki refleks
       for (let i = 0; i < (s.mode === 'platforma' ? 15000 : s.mode === 'zamek' ? 9000 : 60000) && g.state === 'play'; i++) {

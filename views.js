@@ -329,6 +329,7 @@ function drawQueue() {
 const MENU = GAMES.filter(o => !o.hidden);
 const TILES = MENU.map((_, i) => ({ x: 158 + (i % 2) * 160, y: 38 + (i >> 1) * 37, w: 156, h: 35 }));
 const levelText = () => g.levels > 1 || g.level ? tr('POZIOM ') + (g.level + 1) + '/' + GAMES[gameSel].levels.length + '   ' : '';
+const TRUD_BOX = { x: 6, y: 226, w: 142, h: 18 };
 const STAGE_BOX = i => { const gap = Math.min(24, 214 / GAMES[gameSel].levels.length); return { x: Math.round(262 + i * gap), y: 227, w: Math.round(gap) - 3, h: 16 }; };
 function drawStar(x, y, rad, on) {
   for (const [k, col] of [[rad + 2, '#111'], [rad, on ? '#ffd830' : '#4c4854']]) { ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, l = i % 2 ? k * 0.45 : k; ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } ctx.fill(); }
@@ -396,13 +397,15 @@ function drawTitle() {
       const b = STAGE_BOX(i), open = i <= unlockedOf(gameSel), on = i === levelSel[gameSel];
       ctx.fillStyle = on ? '#ffd840' : open ? '#8c8894' : '#3c3844'; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = on ? '#8c1428' : '#1c1a22'; ctx.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
       text(ctx, String(i + 1), b.x + b.w / 2, b.y + 1, on ? '#ffd840' : open ? '#fff' : '#5c5864', levels.length > 13 ? 7 : 9, 'center');
-      for (let n = 0; n < (save.stars[GAMES[gameSel].path]?.[i] || 0); n++) { ctx.fillStyle = '#ffd830'; ctx.fillRect(b.x + b.w / 2 - 5 + n * 4, b.y + b.h - 3, 2, 2); }
+      for (let n = 0; n < (save.stars[slot(GAMES[gameSel].path, save.diff)]?.[i] || 0); n++) { ctx.fillStyle = '#ffd830'; ctx.fillRect(b.x + b.w / 2 - 5 + n * 4, b.y + b.h - 3, 2, 2); }
     });
-    const time = save.times[GAMES[gameSel].path]?.[levelSel[gameSel]];
+    const time = save.times[slot(GAMES[gameSel].path, save.diff)]?.[levelSel[gameSel]];
     text(ctx, tr(levels[levelSel[gameSel]]) + (time == null ? '' : '   ' + clockText(time)), 316, 243, '#d8d4e0', 8, 'center');
   } else text(ctx, STAGES[stage].hint, 316, 232, '#fff', 8, 'center');
-  const all = MENU.reduce((n, o) => n + o.levels.length * 3, 0), got = MENU.flatMap(o => save.stars[o.path] || []).reduce((n, s) => n + (s || 0), 0);
+  const all = MENU.reduce((n, o) => n + o.levels.length * 3, 0), got = MENU.flatMap(o => save.stars[slot(o.path, save.diff)] || []).reduce((n, s) => n + (s || 0), 0);
   drawStar(50, 258, 6, true); text(ctx, got + '/' + all, 62, 252, '#ffd840', 10);
+  const t = TRUD_BOX; ctx.fillStyle = ['#60c060', '#ffd840', '#e83038'][save.diff]; ctx.fillRect(t.x, t.y, t.w, t.h); ctx.fillStyle = '#1c1a22'; ctx.fillRect(t.x + 1, t.y + 1, t.w - 2, t.h - 2);
+  text(ctx, '[T] ' + tr('TRUDNOŚĆ: ') + tr(TRUD[save.diff].name), t.x + t.w / 2, t.y + 4, ['#80e070', '#ffd840', '#ff7068'][save.diff], 8, 'center');
   text(ctx, 'ENTER LUB KLIK - GRAJ   P - PAUZA   M - DŹWIĘK', 316, 256, clock % 60 < 40 ? '#ffd840' : '#a89858', 8, 'center');
 }
 

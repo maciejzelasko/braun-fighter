@@ -74,7 +74,7 @@ function hurtHero(g, h, dmg, dir) {
   const k = g.kontra;
   if (h.safe > 0 || h.out) return;
   dmg *= [0.6, 0.65, 0.7, 0.75][g.level]; // pierwsze poziomy uczą
-  h.hp = Math.max(0, h.hp - (h === g.player ? suitTakes(g, dmg) : dmg * 0.5)); h.safe = 80; h.flash = 6; h.vy = -4;
+  h.hp = Math.max(0, h.hp - (h === g.player ? suitTakes(g, dmg) : dmg * 0.5 * TRUD[g.diff].dmg)); h.safe = 80; h.flash = 6; h.vy = -4;
   g.events.push({ type: 'hit', x: h.x, y: h.y + 45, dir, knock: true, hero: true });
   if (h.hp > 0) return;
   h.out = BACK_IN; h.arm = 'zwykla';
@@ -93,7 +93,7 @@ function stepHero(g, h, inp) {
   const k = g.kontra;
   h.t++; h.safe = Math.max(0, h.safe - 1); h.flash = Math.max(0, h.flash - 1); h.wait = Math.max(0, h.wait - 1);
   if (h.out) { // po przerwie wraca z połową zdrowia, spadając z góry
-    if (--h.out === 0) Object.assign(h, { hp: h.maxHp / 2, safe: 120, x: g.cam + 90, y: 60, vy: 0 });
+    if (--h.out === 0) Object.assign(h, { hp: h.maxHp / 2, safe: 120, x: g.player.x, y: 60, vy: 0 }); // nad graczem, bo stały punkt ekranu bywa wewnątrz bramy
     return;
   }
   const prone = h.ground && inp.y > 0 && !inp.x, drop = prone && inp.jump && tileAt(k, Math.floor(h.x / TILE), Math.floor((h.y + 2) / TILE)) === '=';
@@ -130,12 +130,12 @@ function fire(g, h) {
 }
 
 // Partner (i bot w testach): celuje w najbliższego, skacze nad przepaścią i pociskami, trzyma się celu x.
-function brain(g, h, goal) {
+function brain(g, h, goal, leash = Infinity) { // leash: dalej od celu x najpierw wraca, potem strzela
   const k = g.kontra, inp = { x: 0, y: 0, hitHeld: false, jump: false, jumpHeld: true }, off = goal - h.x;
   const at = o => [o.x - h.x, o.y - o.h / 2 - (h.y - 31)], dist = o => Math.hypot(...at(o));
   const prey = k.foes.filter(o => !o.shut && !guards(o, h.x, h.arm) && !(o.type === 'z' && !h.ground && Math.abs(o.x - h.x) < 40) && o.x > g.cam - 10 && o.x < g.cam + W + 10).sort((a, b) => dist(a) - dist(b))[0];
   if (Math.abs(off) > 16) inp.x = Math.sign(off);
-  if (prey) {
+  if (prey && Math.abs(off) < leash) {
     const [dx, dy] = at(prey), a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI / 4, ax = Math.round(Math.cos(a)), ay = Math.round(Math.sin(a));
     const miss = Math.abs(Math.sin(a) * dx - Math.cos(a) * dy); // jak daleko od celu przejdzie pocisk
     inp.hitHeld = miss < (ax ? prey.h / 2 + 12 : prey.w / 2 + 2); // pionowo liczy się szerokość celu
@@ -173,7 +173,7 @@ function stepKontraTerrain(g) {
   for (const key in k.crumble) { // kafel pęka, a po chwili wraca, więc przejście nigdy nie znika na dobre
     const [x, y] = key.split(',').map(Number), c = --k.crumble[key];
     if (c === 0) k.tiles[y][x] = ' ';
-    else if (c < -130 && k.duo.every(h => Math.abs(h.x - (x + 0.5) * TILE) > 30 || h.y < y * TILE)) { k.tiles[y][x] = 'c'; delete k.crumble[key]; }
+    else if (c < -130 && k.duo.every(h => h.out || Math.abs(h.x - (x + 0.5) * TILE) > 30 || h.y < y * TILE)) { k.tiles[y][x] = 'c'; delete k.crumble[key]; }
   }
   // zasadzka: ekran staje, dopóki nie padną wszystkie fale
   const spot = k.spots[0];
@@ -190,7 +190,7 @@ function stepKontraTerrain(g) {
 function hitFoe(g, o, dmg) {
   const k = g.kontra;
   if (o.shut) { if (k.t % 8 === 0) g.events.push({ type: 'clank', text: o.shut, x: o.x, y: o.y + 50 }); return; }
-  o.hp = Math.max(0, o.hp - dmg); o.flash = 5;
+  o.hp = Math.max(0, o.hp - dmg / TRUD[g.diff].hp); o.flash = 5;
   g.events.push({ type: 'bosshit', x: o.x, y: o.y - o.h / 2 });
   if (o.hp > 0 || o.dead) return;
   o.dead = true; g.score += o.score; g.energy = Math.min(100, g.energy + 8);
@@ -225,7 +225,7 @@ function stepKontraFoe(g, o) {
   } else if (o.type === 'z') { // idzie na gracza, obraca się z opóźnieniem, więc da się zajść od tyłu
     const dx = p.x - o.x; o.turn = dx * o.face < 0 ? (o.turn || 0) + 1 : 0; if (o.turn > 85) { o.face *= -1; o.turn = 0; }
     const line = k.foes.some(f => f !== o && f.type === 'z' && !f.dead && (f.x - o.x) * o.face > 0 && Math.abs(f.x - o.x) < 44 && Math.abs(f.y - o.y) < 20); // nie wchodzą na siebie
-    const walk = Math.abs(dx) > 26 && !o.turn && !line && floorUnder(k, o.x + o.face * 14, o.y - 4) !== null; o.vx = o.face * (walk ? 0.9 : 0.01);
+    const walk = (Math.abs(dx) > 26 || (o.trap !== undefined && (o.x < o.trap + 20 || o.x > o.trap + W - 20))) && !o.turn && !line && floorUnder(k, o.x + o.face * 14, o.y - 4) !== null; o.vx = o.face * (walk ? 0.9 : 0.01);
     moveBody(k, o);
     if (o.t % 150 === 110 && !o.turn) k.shots.push({ x: o.x + o.face * 18, y: o.y - 30, vx: o.face * 2.6, vy: 0, dmg: 10, t: 0 });
   } else if (o.type === 'u') { // czeka, a z bliska pełznie i wybucha przy dotyku
@@ -352,8 +352,8 @@ function stepKontra(g, inp) {
   stepHero(g, g.player, inp);
   if (g.state !== 'play') return;
   const ally = mateOf(k, g.player);
-  stepHero(g, ally, brain(g, ally, k.arena ? Math.max(g.cam + 40, g.player.x - 60) : g.player.x - 44));
-  if (!ally.out && (ally.x < g.cam + 14 && ally.wall || Math.abs(ally.x - g.player.x) > 260)) Object.assign(ally, { x: Math.max(g.cam + 30, g.player.x - 30), y: 50, vy: 0, safe: 60 });
+  stepHero(g, ally, brain(g, ally, k.arena ? Math.max(g.cam + 40, g.player.x - 60) : g.player.x - 44, 110));
+  if (!ally.out && (ally.x < g.cam + 14 && ally.wall || Math.abs(ally.x - g.player.x) > 260)) Object.assign(ally, { x: g.player.x, y: 50, vy: 0, safe: 60 });
   g.cam = k.lock ? k.lock.x : clamp(Math.max(g.cam, g.player.x - 190), 0, end);
   stepKontraTerrain(g);
   if (!k.arena && g.cam >= end - 1) {
@@ -363,7 +363,7 @@ function stepKontra(g, inp) {
     g.boss = { kind: k.boss, hp, maxHp: hp, t: 0 }; g.events.push({ type: 'boss', kind: k.boss });
   }
   if (!k.arena && !k.lock && --k.next <= 0) { // kolejni biegacze, czasem zza pleców
-    k.next = [140, 90, 80, 70][g.level] + Math.random() * 60;
+    k.next = ([140, 90, 80, 70][g.level] + Math.random() * 60) / TRUD[g.diff].rate;
     const back = Math.random() < 0.2, x = back ? g.cam + 2 : g.cam + W + 20, y = floorUnder(k, x, 60);
     if (y !== null && k.foes.filter(o => o.type === 'r' && o.awake).length < 4) addFoe(k, 'r', x, y, { dir: back ? 1.9 : -1.5, awake: true });
   }

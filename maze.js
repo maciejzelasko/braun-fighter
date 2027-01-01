@@ -147,7 +147,7 @@ function hitMazeFoe(g, f, dmg, laser) {
   if (laser && f.kind === 'ets') { f.hp = Math.min(f.maxHp, f.hp + 20); g.events.push({ type: 'tax', text: 'OPŁATA ZA EMISJĘ!', x: W / 2, y: 220 }); return; }
   if (f.kind === 'zus' && f.variant === 0) { dmg *= 0.25; g.events.push({ type: 'clank', x: W / 2, y: 230 }); }
   dmg = shielded(g, f, dmg, [], { x: W / 2, y: 230 });
-  f.hp = Math.max(0, f.hp - dmg); f.flash = 6; unmask(g, f, { x: W / 2, y: 230 });
+  f.hp = Math.max(0, f.hp - dmg / TRUD[g.diff].hp); f.flash = 6; unmask(g, f, { x: W / 2, y: 230 });
   g.events.push({ type: 'thump' });
   if (f.hp === 0) {
     setState(f, 'down'); g.score += KINDS[f.kind].score;

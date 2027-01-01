@@ -33,9 +33,10 @@ const THINGS = {
 // Szefowie kolejnych poziomów.
 const RIDE_BOSS = {
   poscig: [{ kind: 'bismarck', w: 124, h: 118, hp: 240 }, { kind: 'zus', w: 84, h: 112, hp: 200 }, { kind: 'robespierre', w: 90, h: 120, hp: 300 }, { kind: 'trocki', w: 130, h: 118, hp: 240 }, { kind: 'katarzyna', w: 110, h: 118, hp: 260 }, { kind: 'dzierzynski', w: 110, h: 108, hp: 200 }],
-  lot: [{ kind: 'konkrety', w: 92, h: 116, hp: 100 }, { kind: 'zielony', w: 78, h: 110, hp: 110 }, { kind: 'fiskus', w: 76, h: 120, hp: 130 }, { kind: 'spinelli', w: 50, h: 100, hp: 110 }, { kind: 'czerska', w: 116, h: 124, hp: 120 }],
+  lot: [{ kind: 'konkrety', w: 92, h: 116, hp: 240 }, { kind: 'zielony', w: 78, h: 110, hp: 260 }, { kind: 'fiskus', w: 76, h: 120, hp: 280 }, { kind: 'spinelli', w: 50, h: 100, hp: 220 }, { kind: 'czerska', w: 116, h: 124, hp: 190 }, { kind: 'babel', w: 80, h: 120, hp: 320 }, { kind: 'reset', w: 60, h: 110, hp: 340 }],
 };
-const rideLen = g => g.level ? 2400 : RIDE_LEN;
+const PHASE = 1050, PHASES = ['', 'ESKADRA DRONÓW!', 'LAS WIATRAKÓW!', 'ZAPORA OGNIOWA!']; // lot ma cztery odcinki, każdy z innym zagrożeniem
+const rideLen = g => g.ride.fly ? PHASE * PHASES.length : g.level ? 2400 : RIDE_LEN;
 // Pościg ma trzy pasy; przeszkoda rani tylko na swoim. Obiekt bez pasa (lot, testy) trafia wszędzie.
 const LANES = [-28, 0, 24], laneY = l => GROUND + LANES[l], TURBO = 110, TURBO_COINS = 12, WARN = 55;
 const inLane = (g, o) => o.lane === undefined || o.lane === g.player.lane;
@@ -67,7 +68,7 @@ function hurtRider(g, dmg) {
 }
 
 function hitThing(g, o, dmg) {
-  o.hp -= dmg;
+  o.hp -= dmg / TRUD[g.diff].hp;
   if (o.hp > 0) return;
   o.dead = true; g.score += o.score;
   if (g.ride.fly && o.kind !== 'kula' && ++g.ride.kills % NOZZLE_KILLS === 0) addThing(g, 'dysza', o.x, clamp(o.y, 80, 220), -1.6);
@@ -85,7 +86,7 @@ function hitRideBoss(g, dmg, beam = false) {
   }
   const at = { x: b.x, y: b.y };
   dmg = shielded(g, b, dmg, g.ride.objs.filter(o => o.kind === 'gwiazda' && !o.dead), at);
-  b.hp = Math.max(0, b.hp - dmg); revolts(g, b, at); b.flash = 5;
+  b.hp = Math.max(0, b.hp - dmg / TRUD[g.diff].hp); revolts(g, b, at); b.flash = 5;
   g.events.push({ type: 'bosshit', x: b.x - 30, y: b.y - b.h / 2 });
   if (b.hp === 0) { g.score += 1500; g.events.push({ type: 'boom', x: b.x, y: b.y }); clearLevel(g); }
 }
@@ -109,18 +110,22 @@ function spawnChase(g, k) {
   else if (r < 0.76) { onLane(g, 'rampa', free, x, v); for (const l of rest) onLane(g, 'barierka', l, x + 90, v); coins(free, 7, i => 60 + Math.sin(i / 6 * Math.PI) * 62); if (Math.random() < 0.5) onLane(g, 'bateria', free, x + 110, v, { up: 110 }); gap = 84; }
   else if (r < 0.9) { onLane(g, 'skuter', free, x, v - 0.5, { rider: RIDERS[g.level] }); onLane(g, ['teczka', 'faktura', 'teczka', 'paragraf', 'teczka', 'teczka'][g.level], rest[0], x, v - 1, { up: 20 }); }
   else onLane(g, Math.random() < 0.6 ? 'kielbasa' : 'bateria', free, x, v);
-  g.ride.next = gap - k * 8 + Math.random() * 20;
+  g.ride.next = (gap - k * 8 + Math.random() * 20) / Math.sqrt(TRUD[g.diff].rate); // układy muszą dać się ominąć
 }
 const RIDERS = ['eurokrata', 'urzednik', 'posel', 'czerwony', 'targowiczanin', 'donosiciel'];
 
 function spawnFlight(g, k) {
-  const r = Math.random(), y = 70 + Math.random() * 140;
-  if (g.level && Math.random() < 0.3) addThing(g, 'smog', W + 30, y, -1.4 - g.level * 0.2);
-  else   if (r < 0.42) for (let i = 0; i < 5; i++) addThing(g, ['koperta', 'ogorek', 'faktura', 'paragraf', 'gazeta'][g.level], W + 20 + i * 24, y, -2.4 - k, 0, { wave: y });
-  else if (r < 0.68) addThing(g, ['dron', 'swierszcz', 'dron', 'balon', 'dron'][g.level], W + 20, y, -1.5);
+  const r = Math.random(), y = 70 + Math.random() * 140, phase = Math.floor(g.ride.t / PHASE);
+  if (phase && Math.random() < 0.4) {
+    if (phase === 1) for (const i of [-1, 0, 1]) addThing(g, 'dron', W + 20 + Math.abs(i) * 34, clamp(y, 110, 190) + i * 36, -1.7);
+    else if (phase === 2) { const h = 80 + Math.random() * 50; addThing(g, 'wiatrak', W + 40, 262, -2, 0, { h }); addThing(g, 'balon', W + 40, 262 - h - 78, -2); addThing(g, 'wiatrak', W + 190, 262, -2, 0, { h: 200 - h }); }
+    else { const gap = 80 + Math.random() * 130; for (let wy = 50; wy < 258; wy += 17) if (Math.abs(wy - gap) > 38) addThing(g, 'kula', W + 20, wy, -2.2); } // ściana z jedną luką
+  } else if (g.level && Math.random() < 0.3) addThing(g, 'smog', W + 30, y, -1.4 - g.level * 0.2);
+  else   if (r < 0.42) for (let i = 0; i < 5; i++) addThing(g, ['koperta', 'ogorek', 'faktura', 'paragraf', 'gazeta', 'paragraf', 'faktura'][g.level], W + 20 + i * 24, y, -2.4 - k, 0, { wave: y });
+  else if (r < 0.68) addThing(g, ['dron', 'swierszcz', 'dron', 'balon', 'dron', 'balon', 'swierszcz'][g.level], W + 20, y, -1.5);
   else if (r < 0.84) addThing(g, 'wiatrak', W + 40, 262, -2, 0, { h: 90 + Math.random() * 60 });
   else addThing(g, r < 0.93 ? 'kielbasa' : 'bateria', W + 20, y, -2);
-  g.ride.next = 88 - k * 30 - g.level * 6;
+  g.ride.next = (80 - k * 26 - g.level * 4) / TRUD[g.diff].rate;
 }
 
 function aimed(g, x, y, speed, spread = 0) {
@@ -209,7 +214,31 @@ function stepStar(g, b) {
   if (b.beam && Math.abs(p.y - (b.y - STAR_MID)) < STAR_BEAM) hurtRider(g, 20);
   if (c === 380) addThing(g, 'dron', W + 20, 70 + Math.random() * 120, -1.6);
 }
-const RIDE_STEP = { czerska: stepStar, spinelli: stepStars, konkrety: stepPromises, zielony: stepGreen, fiskus: stepTaxman };
+// Wieża Babel w chmurach: sypie coraz gęściej, im mniej pięter zostało, i odwraca stery.
+function stepTower(g, b) {
+  if (b.t < 60) { b.x -= 2; b.variant = 0; return; }
+  const floor = Math.min(FLOORS_UP - 1, Math.floor((1 - b.hp / b.maxHp) * FLOORS_UP));
+  if (floor > b.variant) { b.variant = floor; g.events.push({ type: 'floor', x: b.x, y: b.y }); }
+  b.y = 195 + Math.sin(b.t / 55) * 32;
+  if (b.t % 480 === 240) { g.mix = 170; g.events.push({ type: 'mix', x: b.x, y: b.y }); }
+  if (b.t % (26 - floor * 3) === 0 && !g.mix) { const a = Math.PI + Math.sin(b.t / 41) * 1.1; for (const s of [0, 0.5]) addThing(g, 'kula', b.x - 38, b.y - 60, Math.cos(a + s) * 2.3, Math.sin(a + s) * 2.3); }
+  if (b.t % 110 === 50) aimed(g, b.x - 38, b.y - 90, 2.6);
+}
+// Davos: odlicza do resetu; 15 obrażeń w trakcie odliczania go przerywa, inaczej leczy się i strzela dookoła.
+const RESET_NEED = 15;
+function stepDavos(g, b) {
+  if (b.t < 60) { b.x -= 2; return; }
+  const c = b.t % 460, x = b.x - 30, y = b.y - 55;
+  b.y = 190 + Math.sin(b.t / (c > 240 ? 26 : 48)) * 42;
+  if (c === 240) { b.mark = b.hp; g.events.push({ type: 'tax', text: 'RESET ZA 3 SEKUNDY! STRZELAJ!', x: b.x - 90, y: b.y }); }
+  if (c === 420) {
+    if (b.mark - b.hp >= RESET_NEED) g.events.push({ type: 'parry', text: 'RESET PRZERWANY!', x: b.x - 60, y: b.y });
+    else { b.hp = Math.min(b.maxHp, b.hp + 30); g.events.push({ type: 'quake' }); for (let i = 0; i < 11; i++) { const a = Math.PI / 2 + (i + 0.5) * Math.PI / 11; addThing(g, 'kula', x, y, Math.cos(a) * 2.2, Math.sin(a) * 2.2); } }
+  }
+  if (c < 240 && b.t % 62 === 0) for (const s of [-0.24, 0, 0.24]) aimed(g, x, y, 2.5, s);
+  if (b.t % 210 === 100) addThing(g, 'swierszcz', W + 20, 80 + Math.random() * 120, -2);
+}
+const RIDE_STEP = { babel: stepTower, reset: stepDavos, czerska: stepStar, spinelli: stepStars, konkrety: stepPromises, zielony: stepGreen, fiskus: stepTaxman };
 
 // Zapowiedziane strzały i pociągi, zamknięte pasy i Korwin, który na chwilę przejmuje sprzątanie drogi.
 function stepRoad(g) {
@@ -246,6 +275,9 @@ function stepRide(g, inp) {
   p.safe = Math.max(0, p.safe - 1); p.flash = Math.max(0, p.flash - 1);
   r.beam = Math.max(0, r.beam - 1); r.swing = Math.max(0, r.swing - 1); r.gun = Math.max(0, r.gun - 1);
   g.energy = Math.min(100, g.energy + 0.1);
+
+  if (r.fly && !r.boss && r.t % PHASE === 1 && PHASES[r.t / PHASE | 0]) g.events.push({ type: 'rule', text: PHASES[r.t / PHASE | 0] });
+  if (g.mix > 0) { g.mix--; inp = { ...inp, x: -inp.x, y: -inp.y, mouse: inp.mouse && { x: inp.mouse.x, y: 296 - inp.mouse.y } }; }
 
   // sterowanie
   const aim = r.fly && inp.mouse, drift = (to, at) => clamp(to - at, -3.4, 3.4);

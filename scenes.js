@@ -282,7 +282,7 @@ function drawRideBoss(b) {
   }
   r(-48, -118, 96, 120, '#111'); r(-46, -116, 92, 116, '#f4f0e0'); r(-46, -116, 92, 22, '#c02838');
   text(ctx, 'KONKRETY', x, y - 117, '#fff', 11, 'center');
-  text(ctx, String(Math.ceil(b.hp)), x, y - 94, b.hp > 33 ? '#ffd840' : '#ff5040', 26, 'center');
+  text(ctx, String(Math.ceil(b.hp / b.maxHp * 100)), x, y - 94, b.hp > b.maxHp / 3 ? '#ffd840' : '#ff5040', 26, 'center');
   const left = Math.ceil(b.hp / b.maxHp * 6);
   for (let i = 0; i < 6; i++) { const ly = -50 + i * 8; r(-36, ly, 5, 5, '#888'); r(-27, ly + 1, 60 - (i * 13) % 22, 2, '#888'); if (i >= left) r(-38, ly + 2, 76, 2, '#c02838'); }
   r(-40, -104, 8, 7, '#fff'); r(-40, -102, 4, 4, '#111'); r(-54, -60, 8, 20, '#c02838');
@@ -309,7 +309,7 @@ function drawCameo(c) {
 function drawRide() {
   const r = g.ride, p = g.player;
   if (r.fly) {
-    [['#2c2c54', '#44406c', '#6c5480', '#a06c80', '#d08c78'], ['#1c3c4c', '#2c5c5c', '#4c7c64', '#80a06c', '#b8c080'], ['#180c20', '#341428', '#5c1c2c', '#8c3030', '#c05c30'], ['#183878', '#2858a0', '#4880c0', '#80b0d8', '#d8d8b0'], ['#05060f', '#0a0c1c', '#12142c', '#1e1c40', '#342850']][g.level].forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(-8, i * 50 - 8, W + 16, 66); });
+    [['#2c2c54', '#44406c', '#6c5480', '#a06c80', '#d08c78'], ['#1c3c4c', '#2c5c5c', '#4c7c64', '#80a06c', '#b8c080'], ['#180c20', '#341428', '#5c1c2c', '#8c3030', '#c05c30'], ['#183878', '#2858a0', '#4880c0', '#80b0d8', '#d8d8b0'], ['#05060f', '#0a0c1c', '#12142c', '#1e1c40', '#342850'], ['#3c2c5c', '#70487c', '#b0688c', '#e09c8c', '#f4d09c'], ['#4c6c90', '#7c9cb8', '#a8c4d4', '#d0e0e8', '#f0f4f8']][g.level].forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(-8, i * 50 - 8, W + 16, 66); });
     if (g.level === 4) for (let i = 0; i < 60; i++) { ctx.fillStyle = i % 4 ? '#8890b0' : '#fff'; ctx.fillRect(((i * 83 - r.dist * (0.05 + i % 3 * 0.05)) % W + W) % W, (i * 47) % 180, 1 + (i % 7 === 0), 1 + (i % 7 === 0)); } // gwiazdy
     for (let i = 0; i < 7; i++) { const cx = ((i * 97 - r.dist * (0.3 + i % 3 * 0.15)) % 600 + 600) % 600 - 60, cy = 50 + (i * 41) % 110; ctx.fillStyle = '#ffffff22'; for (const [dx, dy, w, h] of [[0, 0, 70, 9], [12, -7, 42, 8], [-10, 6, 84, 6]]) ctx.fillRect(Math.round(cx + dx), cy + dy, w, h); }
     ctx.save(); ctx.beginPath(); ctx.rect(-8, 176, W + 16, H); ctx.clip(); loopImage(far, r.dist * 0.5, 126); ctx.restore();

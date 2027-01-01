@@ -9,8 +9,9 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const far = buildFar(), near = buildNear();
 
 // Postęp: najdalszy odblokowany etap, ulepszenia po etapach, rekord trybu bez końca.
-const save = { unlocked: 0, picks: [], best: 0, levels: {}, stars: {}, times: {} }; // levels: najdalszy poziom trybów spoza kampanii
+const save = { unlocked: 0, picks: [], best: 0, levels: {}, stars: {}, times: {}, diff: 1 }; // levels: najdalszy poziom trybów spoza kampanii
 try { Object.assign(save, JSON.parse(localStorage.getItem('braun-fighter'))); } catch { /* brak zapisu albo zablokowany */ }
+if (!TRUD[save.diff]) save.diff = 1;
 if (save.stars.campaign) save.unlocked = Math.max(save.unlocked, Math.min(save.stars.campaign.length, CAMPAIGN.length - 1)); // dołożone etapy czekają na tych, którzy już skończyli kampanię
 function store() { try { localStorage.setItem('braun-fighter', JSON.stringify(save)); } catch { /* gra działa bez zapisu */ } }
 const PERK_TEXT = [['CIĘŻSZA GAŚNICA', '+25% OBRAŻEŃ'], ['MOCNIEJSZE OKO', 'TAŃSZY I SILNIEJSZY LASER'], ['KULOODPORNY KRAWAT', '+25 ŻYCIA'], ['WIĘKSZA BUTLA', 'PIANA WRACA O 50% SZYBCIEJ']];
@@ -53,6 +54,7 @@ addEventListener('keydown', e => {
   if (mode === 'title' && dir) gameSel = k === 'left' || k === 'right' ? gameSel ^ 1 : (gameSel + dir * 2 + MENU.length) % MENU.length; // siatka po dwa
   if (mode === 'title' && (typed = (typed + (e.key || '')).slice(-6).toUpperCase()) === 'KORWIN') { typed = ''; go('#/korwin'); return; } // tajna misja
   if (mode === 'title' && /^Digit\d$/.test(e.code)) levelSel[gameSel] = Math.min(unlockedOf(gameSel), (e.code[5] + 9) % 10);
+  if (mode === 'title' && (e.code === 'KeyT' || k === 'swap')) { save.diff = (save.diff + 1) % TRUD.length; store(); }
   if (mode === 'perk' && dir) perkSel = (perkSel + dir + PERKS.length) % PERKS.length;
   if (mode === 'perk' && /^Digit[1-4]$/.test(e.code)) { perkSel = +e.code[5] - 1; takePerk(); return; }
   if (e.code === 'Escape' && (mode === 'pause' || (mode === 'play' && g.state !== 'play'))) go('');
@@ -92,19 +94,21 @@ document.addEventListener('pointerlockchange', () => { if (locked()) loose = fal
 for (const type of ['mousemove', 'click']) view.addEventListener(type, e => {
   const x = e.offsetX * W / view.clientWidth, y = e.offsetY * H / view.clientHeight, hit = mode === 'title' ? TILES.findIndex(b => inBox(b, x, y)) : -1;
   const box = mode === 'title' ? GAMES[gameSel].levels.findIndex((_, i) => i <= unlockedOf(gameSel) && inBox(STAGE_BOX(i), x, y)) : -1;
-  view.style.cursor = hit >= 0 || box >= 0 ? 'pointer' : '';
+  const trud = mode === 'title' && inBox(TRUD_BOX, x, y);
+  view.style.cursor = hit >= 0 || box >= 0 || trud ? 'pointer' : '';
   if (hit >= 0) gameSel = hit;
   if (mode === 'play') mouse = { x, y };
   if (type === 'mousemove' || mode !== 'title') return;
   audio ??= new AudioContext();
   if (box >= 0) levelSel[gameSel] = box;
+  if (trud) { save.diff = (save.diff + 1) % TRUD.length; store(); }
   if (hit >= 0) go(routeOf(gameSel, levelSel[gameSel]));
 });
 addEventListener('blur', () => { for (const k in held) held[k] = false; if (mode === 'play' && g.state === 'play') mode = 'pause'; });
 
 const campStep = () => levelSel[0], lastStep = () => campStep() === CAMPAIGN.length - 1; // krok kampanii
 function start(stage, level = 0) {
-  g = newGame(stage, free ? [] : save.picks.slice(0, campStep()), stageScore, free ? level : 0, free ? GAMES[gameSel].levels.length : 1);
+  g = newGame(stage, free ? [] : save.picks.slice(0, campStep()), stageScore, free ? level : 0, free ? GAMES[gameSel].levels.length : 1, save.diff);
   if (g.castle && save.castle) loadCastle(g, save.castle);
   fx = []; mode = 'play'; shake = 0; hintT = 260; banner = null; mouse = null; look = 0; grab();
   clip?.pause(); intro();
@@ -128,7 +132,7 @@ addEventListener('hashchange', applyRoute);
 let rating = null;
 // Zapisuje najlepszy wynik poziomu: gwiazdki i czas osobno.
 function rate() {
-  const { path, par } = GAMES[gameSel], i = free ? g.level : campStep(), stars = starsFor(g, par), time = levelTime(g), old = save.times[path]?.[i];
+  const { par } = GAMES[gameSel], path = slot(GAMES[gameSel].path, g.diff), i = free ? g.level : campStep(), stars = starsFor(g, par), time = levelTime(g), old = save.times[path]?.[i];
   rating = { stars, time, record: old == null || time < old };
   (save.stars[path] ??= [])[i] = Math.max(stars, save.stars[path][i] || 0);
   if (rating.record) (save.times[path] ??= [])[i] = time;
@@ -377,7 +381,7 @@ const EVENTS = {
     if (!free || STAGES[g.stage].mode === 'walka') rate();
     if (!free && !lastStep()) { save.unlocked = Math.max(save.unlocked, campStep() + 1); store(); } [392, 523, 659, 784].forEach((f, i) => tone(f, f, 0.22, 'square', 0.12, i * 0.16)); },
   over() {
-    if (g.stage === ENDLESS) { save.best = Math.max(save.best, g.wave); store(); }
+    if (g.stage === ENDLESS) { const key = slot('best', g.diff); save[key] = Math.max(save[key] || 0, g.wave); store(); }
     tone(300, 50, 1, 'sawtooth', 0.2); },
 };
 
@@ -446,7 +450,7 @@ function drawHud() {
   if (g.castle) { const m = 1 - p.variant, hp = g.castle.hp[m]; bar(50, 55, 120, hp / p.maxHp, hp < BACK ? '#806070' : '#58a0d0', '#1c2430'); text(ctx, '[E] ' + (m ? 'KORWIN' : 'BRAUN'), 174, 50, '#a8d0f0', 8); }
   if ((!ride || !g.ride.fly) && (!g.castle || able(g, 'foam'))) bar(50, 41, 120, g.foam / 100, g.foam >= FOAM.min ? '#e8f0f8' : '#707880', '#1c2430'); if ((!ride || !g.ride.fly) && (!g.castle || able(g, 'foam'))) text(ctx, p.variant ? 'WYKŁAD' : 'PIANA', 174, 36, '#d8e8f8', 8); }
   text(ctx, String(g.score).padStart(6, '0'), W - 8, 6, '#ffd840', 13, 'right');
-  if (STAGES[g.stage].endless) text(ctx, tr('FALA ') + (g.wave + 1) + '   ' + tr('REKORD ') + (save.best + 1), W - 8, 24, '#fff', 8, 'right');
+  if (STAGES[g.stage].endless) text(ctx, tr('FALA ') + (g.wave + 1) + '   ' + tr('REKORD ') + ((save[slot('best', g.diff)] || 0) + 1), W - 8, 24, '#fff', 8, 'right');
   if (g.budget !== undefined) {
     text(ctx, 'BUDŻET', W / 2 + 30, 6, '#ffd840', 9, 'center'); bar(220, 24, 100, g.budget / 100, g.budget > 35 ? '#f2c230' : '#ff4030');
     if (g.time > 0) text(ctx, tr('DO KOŃCA ROKU: ') + Math.ceil(g.time / 60), W - 8, 24, '#fff', 8, 'right');
@@ -529,7 +533,7 @@ function draw() {
   if (banner && (banner.t > 60 || banner.t % 10 < 7)) text(ctx, banner.s, W / 2, 84, '#ffd840', 26, 'center');
   if (g.cleared && free) drawRating(136);
   if (mode === 'pause' && g.castle) { shade(0.85); text(ctx, 'MAPA ZAMKU', W / 2, 8, '#ffd840', 16, 'center'); drawCastleMap(24, 38, 48, 28, true); text(ctx, 'ENTER - GRAJ DALEJ   ESC - MENU', W / 2, 256, '#ffd840', 8, 'center'); }
-  else if (mode === 'pause') { shade(0.6); text(ctx, 'PAUZA', W / 2, 95, '#fff', 30, 'center'); text(ctx, 'ENTER - GRAJ DALEJ   ESC - MENU', W / 2, 145, '#ffd840', 11, 'center'); if (g.plat || STAGES[g.stage].mode === 'walka') text(ctx, g.plat ? 'W POWIETRZU W DÓŁ [S] - UDERZENIE Z GÓRY' : 'UDERZ TUŻ PRZED CIOSEM WROGA - KONTRA', W / 2, 166, '#80e8ff', 9, 'center'); text(ctx, 'NIKT TU NIE GINIE: GASIMY IDEE, NIE LUDZI', W / 2, 186, '#b0a8b8', 8, 'center'); }
+  else if (mode === 'pause') { shade(0.6); text(ctx, tr('POZIOM TRUDNOŚCI: ') + tr(TRUD[g.diff].name), W / 2, 205, '#c8c0d0', 9, 'center'); text(ctx, 'PAUZA', W / 2, 95, '#fff', 30, 'center'); text(ctx, 'ENTER - GRAJ DALEJ   ESC - MENU', W / 2, 145, '#ffd840', 11, 'center'); if (g.plat || STAGES[g.stage].mode === 'walka') text(ctx, g.plat ? 'W POWIETRZU W DÓŁ [S] - UDERZENIE Z GÓRY' : 'UDERZ TUŻ PRZED CIOSEM WROGA - KONTRA', W / 2, 166, '#80e8ff', 9, 'center'); text(ctx, 'NIKT TU NIE GINIE: GASIMY IDEE, NIE LUDZI', W / 2, 186, '#b0a8b8', 8, 'center'); }
   if (g.state !== 'play') {
     shade(Math.min(0.72, g.endT / 60));
     const won = g.state === 'win', last = won && !free && lastStep();
@@ -583,7 +587,7 @@ function readPad() {
 
 let last = performance.now(), acc = 0;
 function frame(now) {
-  acc = Math.min(acc + now - last, 100); last = now; readPad();
+  acc = Math.min(acc + (now - last) * (mode === 'play' ? TRUD[g.diff].tempo : 1), 100); last = now; readPad();
   while (acc >= 1000 / 60) { if (note) clock++; else tick(); acc -= 1000 / 60; }
   music();
   note ? drawNote() : draw();

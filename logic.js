@@ -134,7 +134,7 @@ const GAMES = [
   { path: 'queue', name: 'KOLEJKA DO OKIENKA', stage: 10, par: 70, levels: ['POCZTA', 'URZĄD GMINY', 'WYDZIAŁ KOMUNIKACJI', 'URZĄD SKARBOWY', 'MINISTERSTWO KOLEJEK', 'KOLEJKA PO WSZYSTKO', 'BIURO POLITYCZNE'] },
   { path: 'endless', name: 'BIJATYKA BEZ KOŃCA', stage: ENDLESS, levels: [] },
   { path: 'chase', name: 'POŚCIG', stage: 1, par: 75, levels: ['KARETA BISMARCKA', 'ZUS NA KÓŁKACH', 'WALEC REWOLUCJI', 'POCIĄG PANCERNY', 'SANIE CARYCY', 'CZARNY SAMOCHÓD'] },
-  { path: 'flight', name: 'LOT', stage: 4, par: 75, levels: ['STO KONKRETÓW', 'ZIELONY ŁAD', 'FISKUS W CHMURACH', 'FEDERACJA', 'GWIAZDA ŚMIERCI'] },
+  { path: 'flight', name: 'LOT', stage: 4, par: 125, levels: ['STO KONKRETÓW', 'ZIELONY ŁAD', 'FISKUS W CHMURACH', 'FEDERACJA', 'GWIAZDA ŚMIERCI', 'WIEŻA W CHMURACH', 'SZCZYT W DAVOS'] },
   { path: 'castle', name: 'ZAMEK EUROKOŁCHOZU', stage: 22, par: 1500, levels: ['SZEŚĆ MOCY, SIEDMIU BOSSÓW'] },
   { path: 'contra', name: 'KONTRA', stage: 23, par: 110, levels: ['DŻUNGLA PRZEPISÓW', 'KANAŁY FISKUSA', 'DACHY INFLACJI', 'GNIAZDO PLANISTÓW'] },
   { path: 'korwin', name: 'TAJNA MISJA', stage: 18, par: 110, hidden: true, levels: ['WOLNY RYNEK'] }, // ukryte zawsze na końcu
@@ -152,10 +152,13 @@ const levelLength = s => (s.waves.length ? s.waves[s.waves.length - 1].at : 0) +
 const PERKS = ['gasnica', 'laser', 'pancerz', 'piana'];
 const meleeMul = g => (1 + 0.25 * g.perks.gasnica) * (g.hot ? 1.6 : 1);
 // Superstrażak: po grochówce albo po ugaszeniu kilku pożarów. Strój przyjmuje ciosy zamiast życia, ale szybciej się zużywa.
+// Trudność: dmg - ciosy w gracza, hp - wytrzymałość wrogów, rate - gęstość wrogów na trasie, tempo - szybkość całej gry.
+const TRUD = [{ name: 'ŁATWY', dmg: 0.6, hp: 0.8, rate: 0.8, tempo: 0.88 }, { name: 'NORMALNY', dmg: 1, hp: 1, rate: 1, tempo: 1 }, { name: 'TRUDNY', dmg: 1.3, hp: 1.15, rate: 1.25, tempo: 1.12 }];
+const slot = (key, diff) => key + ['@1', '', '@3'][diff]; // osobne rekordy; normalny trzyma stare klucze
 const HOT_TIME = 900, HOT_HIT = 300;
 function suitUp(g) { g.hot = HOT_TIME; g.energy = g.foam = 100; g.events.push({ type: 'hero', x: g.player.x, y: g.player.y }); }
 function suitTakes(g, dmg) {
-  if (!g.hot) return dmg;
+  if (!g.hot) return dmg * TRUD[g.diff].dmg;
   g.hot = Math.max(1, g.hot - HOT_HIT); return 0;
 }
 const laserCost = g => Math.max(10, LASER_COST - 7 * g.perks.laser);
@@ -318,9 +321,9 @@ function nextLevel(g) {
 }
 
 // picks: numery ulepszeń z PERKS wybranych po poprzednich etapach; level..levels: od którego poziomu i ile ich jest (kampania gra tylko pierwszy)
-function newGame(stage = 0, picks = [], score = 0, level = 0, levels = 1) {
+function newGame(stage = 0, picks = [], score = 0, level = 0, levels = 1, diff = 1) {
   const s = STAGES[stage], perks = Object.fromEntries(PERKS.map((name, i) => [name, picks.filter(n => n === i).length]));
-  const g = { stage, level, levels, cleared: 0, perks, t: 0, levelT: 0, combo: 0, comboT: 0, cam: 0, wave: 0, locked: false, rest: 0, score, energy: 100, foam: 100, state: 'play', endT: 0, margin: 0, hot: 0, doused: 0,
+  const g = { stage, level, levels, diff, cleared: 0, perks, t: 0, levelT: 0, combo: 0, comboT: 0, cam: 0, wave: 0, locked: false, rest: 0, score, energy: 100, foam: 100, state: 'play', endT: 0, margin: 0, hot: 0, doused: 0,
     player: fighter('hero', 70, 222), foes: [], items: [], shots: [], bins: (s.bins || []).map(([x, y]) => ({ x, y, fire: s.budget ? 0 : BIN_FIRE })), events: [] };
   g.player.variant = s.hero || 0;
   g.player.hp = g.player.maxHp = 100 + 25 * perks.pancerz + (s.hero ? 50 : 0);
@@ -347,7 +350,7 @@ function damage(g, f, dmg, dir, knock) {
     if (f.bias * dir >= QUOTA) { dmg *= 0.15; g.events.push({ type: 'clank', text: 'PARYTET! TERAZ Z DRUGIEJ STRONY!', x: f.x, y: f.y }); }
     else f.bias = (f.bias || 0) + dir * dmg;
   }
-  if (f.kind === 'hero' && g.hot) { dmg = suitTakes(g, dmg); knock = false; }
+  if (f.kind === 'hero') { if (g.hot) knock = false; dmg = suitTakes(g, dmg); } else dmg /= TRUD[g.diff].hp;
   f.hp = Math.max(0, f.hp - dmg);
   if (f.kind === 'hero') g.combo = 0; else { g.combo++; g.comboT = COMBO_TIME; }
   revolts(g, f, { x: f.x, y: f.y }); merges(g, f);
@@ -686,8 +689,8 @@ function stepFoe(g, f, i) {
     else {
       f.face = dx < 0 ? -1 : 1;
       f.cd--;
-      // Naraz napiera najwyżej dwóch, reszta krąży.
-      const engaged = (i < 2 || k.eager) && p.state !== 'down' && p.hp > 0;
+      // Naraz napiera najwyżej dwóch (łatwy: jeden, trudny: trzech), reszta krąży.
+      const engaged = (i < 1 + g.diff || k.eager) && p.state !== 'down' && p.hp > 0;
       if (engaged && f.cd <= 0 && Math.abs(dx) < k.reach && Math.abs(dy) < 8) setState(f, 'attack');
       else {
         const gap = f.kind === 'wolter' && !(f.open > 0) ? RETREAT : engaged ? (f.cd > 0 ? k.reach + 22 : k.reach - 8) : 130;
@@ -731,7 +734,7 @@ function finish(g) { g.state = 'win'; g.events.push({ type: 'win' }); }
 
 function stepBudget(g) {
   const burning = g.bins.filter(b => b.fire).length;
-  g.budget = Math.max(0, g.budget - burning * 0.014);
+  g.budget = Math.max(0, g.budget - burning * 0.014 * TRUD[g.diff].dmg);
   if (g.budget === 0) { g.state = 'over'; g.events.push({ type: 'over' }); return; }
   if (g.time > 0) {
     g.time--;
