@@ -54,7 +54,7 @@ function drawHelmet(c, x, y) {
 
 const STONE = { coat: '#84848c', coat2: '#a8a8b0', pants: '#74747c', pants2: '#94949c', shoe: '#5c5c64', skin: '#a0a0a8', tie: '#6c6c74', beardCol: '#6c6c74' };
 const VARIANTS = {
-  hero: [{}, { coat: '#4c5468', coat2: '#7c86a0', pants: '#3c4252', pants2: '#5c6478', skin: '#e4ac84', tie: '#eceaf2', hair: '#dcd8d0', beard: 'goatee', glasses: true, muszka: '#c81c28', weapon: 'karabela' }], // 1: Korwin
+  hero: [{}, { coat: '#4c5468', coat2: '#7c86a0', pants: '#3c4252', pants2: '#5c6478', skin: '#e4ac84', tie: '#eceaf2', wasy: '#ece8e0', muszka: '#c81c28', weapon: 'karabela' }], // 1: Korwin
   kollataj: [{ robe: true }, { coat: '#24408c', coat2: '#5878c8', weapon: 'mlotek' }], // zależy, kto przeżył
   lenin: [STONE, {}], // pomnik i człowiek
   // kluby posła obrotowego; barwy zmyślone, bez odniesienia do prawdziwych partii
@@ -149,7 +149,6 @@ function drawBody(c, L, p) {
   poly([at(0.05, 1), at(0.85, 1), at(0.95, 0.75), at(0.75, 0.3)], '#eceaf2');
   poly([at(0.4, 1), at(0.7, 1), at(0.85, 0.55), at(0.72, 0.3), at(0.55, 0.55)], L.tie);
   line([at(0, 0.98), at(0.65, 0.3), at(0.7, -0.2)], 1.4, L.coat2);
-  if (L.muszka) { const [mx, my] = at(0.55, 0.9); poly([[mx, my], [mx - 7, my - 5], [mx - 7, my + 5]], L.muszka); poly([[mx, my], [mx + 7, my - 5], [mx + 7, my + 5]], L.muszka); line([[mx, my - 1], [mx, my + 1]], 4, '#701018'); }
   if (L.helmet) { // kurtka zapięta pod szyję, pasy odblaskowe
     poly([at(-0.2, 1), at(0.85, 1), at(1.05, 0.5), at(1, -0.2), at(-0.2, -0.2)], L.coat);
     for (const v of [0.62, 0.12]) { line([at(-1, v), at(1, v)], 5, '#50503c'); line([at(-1, v), at(1, v)], 3, '#e8f060'); }
@@ -174,6 +173,10 @@ function drawBody(c, L, p) {
     r(5, -7, 7, 2, '#5c1a18');
     if (L.hair) { r(-12, -31, 22, 7, L.hair); r(-12, -26, 7, 11, L.hair); r(8, -28, 4, 4, L.hair); }
     if (L.tall) { r(-14, -38, 25, 12, L.hair); r(-10, -42, 17, 6, L.hair); r(-15, -30, 7, 14, L.hair); }
+    if (L.wasy) { // łysina z siwym wieńcem, wąsy, goła broda
+      r(-12, -19, 5, 10, L.wasy); r(-7, -21, 3, 3, L.wasy); r(-2, -28, 7, 2, '#f8d4b4'); r(4, -19, 8, 2, L.wasy);
+      r(2, -11, 13, 4, L.wasy); r(1, -9, 4, 4, L.wasy); r(12, -9, 4, 3, L.wasy); r(3, -8, 11, 1, '#b8b0a4');
+    }
     if (L.beard) {
       const col = L.beardCol || L.hair;
       if (L.beard === 'full') { r(-11, -12, 9, 12, col); r(-4, -9, 18, 15, col); r(-1, 4, 12, 6, col); r(3, -11, 12, 4, col); r(5, -6, 6, 2, '#5c1a18'); r(-14, -36, 25, 9, col); r(-16, -30, 8, 19, col); }
@@ -198,6 +201,12 @@ function drawBody(c, L, p) {
   }
 
   const hand = arm(p.arm, -0.35, false);
+  if (L.muszka) { // na wierzchu, żeby ręka jej nie zasłaniała
+    const mx = hx + 4, my = hy + 5;
+    for (const [w, h, col] of [[10.4, 6.4, '#111'], [8.8, 4.8, L.muszka]]) for (const d of [-1, 1]) poly([[mx, my - 1], [mx + d * w, my - h], [mx + d * w, my + h], [mx, my + 1]], col);
+    c.fillStyle = '#ff7068'; for (const [x, y] of [[-7, -2], [-5, 1], [5, -2], [7, 1]]) c.fillRect(mx + x - 1, my + y, 2, 2);
+    c.fillStyle = '#701018'; c.fillRect(mx - 2, my - 3, 4, 6);
+  }
   if (L.weapon) {
     c.save(); c.translate(...hand); c.rotate(-p.wpn);
     const r = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
