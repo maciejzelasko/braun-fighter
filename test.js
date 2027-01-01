@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 // Pliki gry to zwykłe skrypty przeglądarki ze wspólnym zakresem, więc sklejam je tak samo.
 const src = ['logic.js', 'ride.js', 'plat.js', 'maze.js', 'arcade.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
-const { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, LAST_STAGE, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox } = new Function(`${src}; return { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, LAST_STAGE, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox };`)();
+const { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, starsFor } = new Function(`${src}; return { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, starsFor };`)();
 const NONE = { x: 0, y: 0, hit: false, laser: false, jump: false, foam: false };
 const run = (g, n, inp = NONE) => { while (n--) update(g, inp); };
 const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes; return g; };
@@ -26,7 +26,7 @@ assert.equal(parseRoute('#/nie-ma', all), null);
 assert.deepEqual(parseRoute('#/platformer/3', all), { game: 1, stage: 7, level: 2 });
 assert.deepEqual(parseRoute('#/campaign/3', all), { game: 0, stage: 2, level: 2 });
 for (const [n, want] of [['6', 1], ['0', 0], ['-4', 1], ['abc', 1], ['', 1]]) for (const path of ['campaign', '3d']) assert.equal(parseRoute(`#/${path}/${n}`, GAMES.map(() => 1)).level, want, path + n);
-for (const [i, o] of GAMES.entries()) for (let l = 0; l < Math.max(1, o.levels.length); l++) assert.deepEqual(parseRoute(routeOf(i, l), all), { game: i, stage: o.stage ?? l, level: l });
+for (const [i, o] of GAMES.entries()) for (let l = 0; l < Math.max(1, o.levels.length); l++) assert.deepEqual(parseRoute(routeOf(i, l), all), { game: i, stage: o.stage ?? CAMPAIGN[l], level: l });
 assert.deepEqual([LEVELS, FLOORS, WALLS, OFFICES, RIDE_BOSS.poscig, RIDE_BOSS.lot].map(a => a.length), [1, 2, 3, 4, 6, 7].map(i => GAMES[i].levels.length), 'każda nazwa ma poziom');
 assert(WALLS.every(w => w.rows.every(r => !r || r.length === 10)) && FLOORS.every(f => buildFloor(f).every(r => r.length === buildFloor(f)[0].length)));
 // Krucha płytka spada pod nogami i wraca, taśma wiezie.
@@ -174,6 +174,43 @@ for (const jump of [false, true]) {
   run(g, 25); f.x = 110; update(g, { ...NONE, hit: true }); run(g, 9); assert(f.hp < 50);
 }
 { const f = fighter('zus', 130, 222), g = arena(f); f.face = -1; f.state = 'attack'; run(g, 40); assert(g.player.hp < 100 && g.energy < 80); }
+// Pomnik Lenina: ciosy prawie nic nie robią, dopóki piana go nie skruszy; potem znów kamienieje.
+{
+  const f = fighter('lenin', 125, 222), g = arena(f); f.cd = 1e9; const hit = () => { const was = f.hp; g.player.state = 'idle'; f.safe = 0; update(g, { ...NONE, hit: true }); run(g, 12); return was - f.hp; };
+  assert(hit() < 2); g.player.state = 'idle'; run(g, 60, { ...NONE, foam: true }); assert.equal(f.variant, 1);
+  run(g, 30); f.x = g.player.x + 50; f.y = 222; assert(hit() > 5); run(g, 460); assert.equal(f.variant, 0);
+}
+// Trocki wraca raz. Spinellego chronią inni.
+{ const f = fighter('trocki', 120, 222), g = arena(f); f.hp = 1; update(g, { ...NONE, hit: true }); run(g, 12); assert(f.hp === f.maxHp / 2 && f.again); }
+for (const [pals, max] of [[['eurokrata'], 2], [[], 99]]) { const f = fighter('spinelli', 120, 222), g = arena(f, ...pals.map(k => fighter(k, 400, 222))); update(g, { ...NONE, hit: true }); run(g, 12); assert((f.maxHp - f.hp < 2) === (max === 2)); }
+// Każde zdarzenie z logiki ma obsługę w grze, i to jedną.
+{
+  const code = fs.readFileSync(`${__dirname}/game.js`, 'utf8'), body = code.slice(code.indexOf('const EVENTS'), code.indexOf('\n};', code.indexOf('const EVENTS'))), names = [...body.matchAll(/^  (\w+)\(/gm)].map(m => m[1]);
+  assert.equal(new Set(names).size, names.length, 'zdublowane zdarzenie');
+  for (const [, type] of src.matchAll(/events\.push\(\{ type: '(\w+)'/g)) assert(names.includes(type), type);
+}
+// Gwiazdki: życie i czas liczą się osobno, czas od początku poziomu.
+{ const g = newGame(7); g.t = 3600; assert.equal(starsFor(g, 60), 3); assert.equal(starsFor(g, 59), 2); g.levelT = 600; assert.equal(starsFor(g, 50), 3); g.player.hp = 10; assert.equal(starsFor(g, 10), 1); }
+// Seria ciosów daje falę piany, oberwanie ją zeruje.
+{
+  const f = fighter('marszalek', 120, 222), far = fighter('eurokrata', 300, 222), g = arena(f, far); f.cd = 1e9; g.combo = COMBO_WAVE - 1; g.comboT = 99;
+  update(g, { ...NONE, hit: true }); run(g, 12); assert(far.hp < far.maxHp && g.combo === COMBO_WAVE && g.waves === 1); run(g, 200); assert.equal(g.combo, 0);
+}
+// Strzałka w 3D prowadzi po wolnych polach, beczka rani pobliskich.
+FLOORS.forEach((_, l) => { const m = newGame(8, [], 0, l).maze, to = mazeGuide(m); assert(to && m.map[Math.floor(to.my)][Math.floor(to.mx)] === '.'); });
+{ const g = newGame(8), m = g.maze; Object.assign(m, { x: 9.5, y: 22.5, a: 0, barrels: [{ kind: 'o', mx: 13.5, my: 22.5 }], foes: [Object.assign(fighter('eurokrata', 0, 0), { mx: 14.5, my: 22.5 })] }); update(g, { ...NONE, laser: true }); assert(!m.barrels.length && m.foes[0].hp === 0); }
+// Szefowie platformówki zostają na arenie, a Trocki wraca po pierwszej klęsce.
+LEVELS.forEach((_, l) => { const g = newGame(7, [], 0, l), o = g.plat.things.find(o => o.boss); if (!o) return; g.player.x = g.plat.width - 20 * 24; for (let i = 0; i < 900; i++) { g.player.hp = 100; update(g, NONE); } assert(o.x > g.plat.arena && o.x < g.plat.width && o.y > 0 && o.y < 270, o.kind); });
+// Winda wiezie pasażera.
+{ const g = newGame(7, [], 0, 6), pl = g.plat, o = pl.things.find(o => o.kind === 'winda' && !o.up); pl.things = [o]; run(g, 1); Object.assign(g.player, { x: o.x, y: o.y - 20, vy: 0 }); run(g, 20); const gap = g.player.x - o.x, x = o.x; run(g, 40); assert(g.player.lift === o && o.x !== x && Math.abs(g.player.x - o.x - gap) < 1); }
+// Drzwi obrotowe przenoszą kolejkę na drugą stronę.
+{ const g = newGame(10, [], 0, 5), q = g.queue, d = q.gates[0]; q.ticket = { x: 20, y: 5 }; q.body = [{ x: d.x - 1, y: d.y }, { x: d.x - 2, y: d.y }]; q.wait = 1; run(g, 1); assert.deepEqual(q.body[0], d.to); }
+// Spinellego w locie chronią gwiazdy.
+{ const g = newGame(4, [], 0, 3); g.ride.t = 5000; run(g, 65); const b = g.ride.boss; hitRideBoss(g, 10); assert(b.maxHp - b.hp < 2); g.ride.objs = []; hitRideBoss(g, 10); assert(b.maxHp - b.hp > 10); }
+// Mysz: obrót w 3D, paletka i lot idą za wskaźnikiem.
+{ const g = newGame(8), a = g.maze.a; update(g, { ...NONE, look: 0.5 }); assert(Math.abs(g.maze.a - a - 0.5) < 1e-9); }
+{ const g = newGame(9); run(g, 40, { ...NONE, mouse: { x: 100, y: 0 } }); assert.equal(g.player.x, 100); }
+{ const g = newGame(4); g.ride.next = 1e9; run(g, 90, { ...NONE, mouse: { x: 200, y: 100 } }); assert(g.player.x === 200 && g.player.y === 100); }
 // Ulepszenia się sumują.
 { const g = newGame(2, [2, 2, 0]); assert(g.player.maxHp === 150 && g.perks.gasnica === 1); }
 // Superstrażak: grochówka przebiera w każdym trybie, strój bierze ciosy na siebie i się zużywa.
@@ -210,6 +247,7 @@ function brawlBot(g, i) {
     else if (Math.abs(dy) < 14) inp.foam = true;
     return inp;
   }
+  if (f?.kind === 'lenin' && !f.variant && g.foam > 15 && Math.abs(dy) < 14 && Math.abs(dx) < 130 && Math.sign(dx) === p.face) return { ...NONE, foam: true };
   if (!f || Math.abs(dx) > 52 || Math.sign(dx) !== p.face) inp.x = Math.sign(dx);
   else if (Math.abs(dy) < 14) inp.hit = i % 8 === 0;
   if (f && Math.abs(dy) < 8 && Math.sign(dx) === p.face) inp.laser = g.energy > 60;
@@ -230,7 +268,7 @@ const GROUND_Y = 232;
 function flightBot(g) {
   const p = g.player, r = g.ride, inp = { ...NONE, hitHeld: true };
   const threat = r.objs.filter(o => o.dmg && o.x > p.x - 20 && o.x < p.x + 90 && Math.abs(o.y - o.h / 2 - p.y) < o.h / 2 + 24).sort((a, b) => a.x - b.x)[0];
-  const target = r.boss || r.objs.find(o => o.hp && o.kind !== 'kula' && o.x > p.x + 60);
+  const target = r.objs.filter(o => o.kind === 'gwiazda').sort((a, b) => a.x - b.x)[0] || r.boss || r.objs.find(o => o.hp && o.kind !== 'kula' && o.x > p.x + 60);
   if (threat) inp.y = threat.y - threat.h / 2 > p.y ? -1 : 1;
   else if (target) inp.y = Math.abs(target.y - target.h / 2 - p.y) > 6 ? Math.sign(target.y - target.h / 2 - p.y) : 0;
   inp.laser = !!r.boss && g.energy > 50;
@@ -270,6 +308,7 @@ function mazeBot(g, i) {
   let da = Math.atan2(ty - m.y, tx - m.x) - m.a; da = Math.atan2(Math.sin(da), Math.cos(da));
   inp.turn = Math.abs(da) > 0.05 ? Math.sign(da) : 0;
   if (Math.abs(da) < 0.5 && !(foe && d < 1.2)) inp.y = -1;
+  if (foe?.kind === 'lenin' && !foe.variant && g.foam > 5 && Math.abs(da) < 0.3 && d < 3.5) { inp.foam = true; inp.y = 0; return inp; }
   if (foe && Math.abs(da) < 0.3) { inp.hit = d < 1.6; inp.laser = d > 1.6 && foe.kind !== 'ets' && g.energy > 40; }
   return inp;
 }
@@ -286,13 +325,13 @@ function queueBot(g) {
   let first = null;
   for (const c of list) {
     if (c.x === to.x && c.y === to.y) { let s = c; while (s.from && s.from !== h) s = s.from; first = s; break; }
-    for (const [x, y] of D) { const n = { x: c.x + x, y: c.y + y, from: c }, k = n.x + ',' + n.y; if (!from.has(k) && !queueBlocked(q, n) && !(c === h && x === -q.dir.x && y === -q.dir.y)) { from.set(k, 1); list.push(n); } }
+    for (const [x, y] of D) { const raw = { x: c.x + x, y: c.y + y }, n = { ...(q.gates.find(o => o.x === raw.x && o.y === raw.y)?.to || raw), from: c, dir: [x, y] }, k = n.x + ',' + n.y; if (!from.has(k) && !queueBlocked(q, n) && !(c === h && x === -q.dir.x && y === -q.dir.y)) { from.set(k, 1); list.push(n); } }
   }
   first ??= list[1];
-  return first ? { ...NONE, x: first.x - h.x, y: first.y - h.y } : NONE;
+  return first ? { ...NONE, x: first.dir[0], y: first.dir[1] } : NONE;
 }
 const BOTS = { cegly: brickBot, kolejka: queueBot, walka: brawlBot, poscig: chaseBot, lot: flightBot, platforma: platBot, labirynt: mazeBot };
-const picks = [2, 0, 2, 0, 2];
+const picks = [2, 0, 2, 0, 2, 0, 2];
 // Argument: numer etapu (wszystkie jego poziomy) albo etap.poziom, np. 7.2
 const only = process.argv.slice(2);
 STAGES.forEach((s, stage) => {
@@ -302,7 +341,7 @@ STAGES.forEach((s, stage) => {
     let wins = 0, ticks = 0, waves = 0;
     const games = s.mode === 'platforma' ? 3 : 30; // bot platformówki symuluje przyszłość, więc jest wolny; bywa też, że sam utknie pod wieżą
     for (let n = 0; n < games; n++) {
-      const g = newGame(stage, stage <= LAST_STAGE && !level ? picks.slice(0, stage) : [], 0, level, level + 1);
+      const g = newGame(stage, CAMPAIGN.includes(stage) && !level ? picks.slice(0, CAMPAIGN.indexOf(stage)) : [], 0, level, level + 1);
       for (let i = 0; i < (s.mode === 'platforma' ? 15000 : 60000) && g.state === 'play'; i++) {
         update(g, BOTS[s.mode](g, i));
         for (const it of g.items) assert(it.x > g.cam || g.locked, 'jedzenie uciekło za kamerę');

@@ -11,6 +11,7 @@ const THINGS = {
   kula: { w: 9, h: 9, dmg: 7, hp: 1, score: 0 },
   rolka: { w: 18, h: 18, dmg: 10, hp: 6, score: 50, bounce: true },
   smog: { w: 46, h: 28, dmg: 12, hp: 30, score: 150 },
+  gwiazda: { w: 20, h: 20, dmg: 10, hp: 18, score: 60 },
   wiatrak: { w: 14, h: 120, dmg: 15 },
   kielbasa: { w: 26, h: 20, heal: 25 },
   bateria: { w: 20, h: 22, charge: 40 },
@@ -18,8 +19,8 @@ const THINGS = {
 };
 // Szefowie kolejnych poziomów.
 const RIDE_BOSS = {
-  poscig: [{ kind: 'limuzyna', w: 120, h: 46, hp: 240 }, { kind: 'zus', w: 84, h: 112, hp: 200 }, { kind: 'marszalek', w: 90, h: 120, hp: 300 }],
-  lot: [{ kind: 'konkrety', w: 92, h: 116, hp: 100 }, { kind: 'zielony', w: 78, h: 110, hp: 110 }, { kind: 'fiskus', w: 76, h: 120, hp: 130 }],
+  poscig: [{ kind: 'limuzyna', w: 120, h: 46, hp: 240 }, { kind: 'zus', w: 84, h: 112, hp: 200 }, { kind: 'marszalek', w: 90, h: 120, hp: 300 }, { kind: 'trocki', w: 130, h: 118, hp: 240 }],
+  lot: [{ kind: 'konkrety', w: 92, h: 116, hp: 100 }, { kind: 'zielony', w: 78, h: 110, hp: 110 }, { kind: 'fiskus', w: 76, h: 120, hp: 130 }, { kind: 'spinelli', w: 50, h: 100, hp: 110 }],
 };
 const rideLen = g => g.level ? 2400 : RIDE_LEN;
 const EYE_FLY = { x: 34, y: -26 };
@@ -58,7 +59,9 @@ function hitRideBoss(g, dmg) {
   const b = g.ride.boss;
   if (!b || b.hp <= 0 || b.t < 60) return;
   if (b.kind === 'zus' && !b.variant) { dmg *= 0.25; g.events.push({ type: 'clank', x: b.x, y: b.y }); }
-  b.hp = Math.max(0, b.hp - dmg); b.flash = 5;
+  const at = { x: b.x, y: b.y };
+  dmg = shielded(g, b, dmg, g.ride.objs.filter(o => o.kind === 'gwiazda' && !o.dead), at);
+  b.hp = Math.max(0, b.hp - dmg); revolts(g, b, at); b.flash = 5;
   g.events.push({ type: 'bosshit', x: b.x - 30, y: b.y - b.h / 2 });
   if (b.hp === 0) { g.score += 1500; g.events.push({ type: 'boom', x: b.x, y: b.y }); clearLevel(g); }
 }
@@ -134,7 +137,15 @@ function stepTaxman(g, b) {
   if (c < 340 && b.t % (b.hp < b.maxHp / 2 ? 11 : 16) === 0) { const a = Math.PI + Math.sin(b.t / 37) * 1.2; addThing(g, 'kula', b.x - 36, b.y - b.h / 2, Math.cos(a) * 2.4, Math.sin(a) * 2.4); }
   if (c === 200) addThing(g, 'dron', W + 20, 70 + Math.random() * 120, -1.5);
 }
-const RIDE_STEP = { konkrety: stepPromises, zielony: stepGreen, fiskus: stepTaxman };
+// Federacja: dopóki krążą gwiazdy, Spinelli jest nietykalny.
+function stepStars(g, b) {
+  if (b.t < 60) { b.x -= 2; return; }
+  b.y = 185 + Math.sin(b.t / 50) * 35;
+  if (b.t % 760 === 60) for (let i = 0; i < 6; i++) addThing(g, 'gwiazda', b.x, b.y, 0, 0, { orbit: i * Math.PI / 3 });
+  if (b.t % 120 === 0) for (const s of [-0.2, 0.2]) aimed(g, b.x - 30, b.y - 60, 2.5, s);
+  if (b.t % 330 === 200) for (let i = 0; i < 9; i++) { const a = Math.PI / 2 + (i + 0.5) * Math.PI / 9; addThing(g, 'kula', b.x - 20, b.y - 50, Math.cos(a) * 2, Math.sin(a) * 2); }
+}
+const RIDE_STEP = { spinelli: stepStars, konkrety: stepPromises, zielony: stepGreen, fiskus: stepTaxman };
 
 function stepRide(g, inp) {
   const p = g.player, r = g.ride, k = Math.min(1, r.t / rideLen(g));
@@ -145,9 +156,10 @@ function stepRide(g, inp) {
   g.energy = Math.min(100, g.energy + 0.1);
 
   // sterowanie
-  p.x = clamp(p.x + inp.x * 2.6, 34, r.fly ? 300 : 230);
+  const aim = r.fly && inp.mouse, drift = (to, at) => clamp(to - at, -3.4, 3.4);
+  p.x = clamp(p.x + (aim ? drift(aim.x, p.x) : inp.x * 2.6), 34, r.fly ? 300 : 230);
   if (r.fly) {
-    p.y = clamp(p.y + inp.y * 2.6, 60, 236);
+    p.y = clamp(p.y + (aim ? drift(aim.y, p.y) : inp.y * 2.6), 60, 236);
     if ((inp.hitHeld || inp.foam) && r.gun === 0) { r.gun = 9; for (const vy of g.hot ? [-1.2, 0, 1.2] : [0]) r.shots.push({ x: p.x + 46, y: p.y, vy }); g.events.push({ type: 'pew' }); }
   } else {
     if ((inp.jump || inp.y < 0) && p.z === 0) { p.vz = 5.2; g.events.push({ type: 'jump' }); }
@@ -155,7 +167,7 @@ function stepRide(g, inp) {
     if (inp.hit && r.swing === 0) { r.swing = 18; r.struck = false; g.events.push({ type: 'swing', x: p.x + 40, y: p.y - p.z, dir: 1 }); }
   }
   const box = riderBox(g), b = r.boss, eyeY = p.y + EYE_FLY.y;
-  if (inp.laser && r.beam === 0) {
+  if ((inp.laser || (r.fly && inp.jump)) && r.beam === 0) {
     if (g.energy < laserCost(g)) g.events.push({ type: 'empty' });
     else {
       g.energy -= laserCost(g); r.beam = 18; g.events.push({ type: 'laser' });
@@ -198,6 +210,7 @@ function stepRide(g, inp) {
     o.t++; o.x += o.vx; o.y += o.vy;
     if (o.bounce) { o.vy += 0.22; if (o.y >= GROUND) { o.y = GROUND; o.vy = -3.4; } }
     if (o.kind === 'smog') o.y += clamp(g.player.y + 14 - o.y, -0.5, 0.5);
+    if (o.orbit !== undefined && b) { o.orbit += 0.025; o.x = b.x - 6 + Math.cos(o.orbit) * 62; o.y = b.y - 40 + Math.sin(o.orbit) * 66; }
     if (o.wave) o.y = o.wave + Math.sin(o.x / 38) * 30;
     if (o.kind === 'dron' && o.t % 90 === 50) aimed(g, o.x, o.y, 2.4);
     if (o.back) { if (b && o.x > b.x - 40) { o.dead = true; hitRideBoss(g, 16 * meleeMul(g)); } continue; }

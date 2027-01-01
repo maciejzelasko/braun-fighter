@@ -9,7 +9,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const far = buildFar(), near = buildNear();
 
 // Postęp: najdalszy odblokowany etap, ulepszenia po etapach, rekord trybu bez końca.
-const save = { unlocked: 0, picks: [], best: 0, levels: {} }; // levels: najdalszy poziom trybów spoza kampanii
+const save = { unlocked: 0, picks: [], best: 0, levels: {}, stars: {}, times: {} }; // levels: najdalszy poziom trybów spoza kampanii
 try { Object.assign(save, JSON.parse(localStorage.getItem('braun-fighter'))); } catch { /* brak zapisu albo zablokowany */ }
 function store() { try { localStorage.setItem('braun-fighter', JSON.stringify(save)); } catch { /* gra działa bez zapisu */ } }
 const PERK_TEXT = [['CIĘŻSZA GAŚNICA', '+25% OBRAŻEŃ'], ['MOCNIEJSZE OKO', 'TAŃSZY I SILNIEJSZY LASER'], ['KULOODPORNY KRAWAT', '+25 ŻYCIA'], ['WIĘKSZA BUTLA', 'PIANA WRACA O 50% SZYBCIEJ']];
@@ -23,6 +23,11 @@ let g = newGame(), mode = 'title', clock = 0, shake = 0, fx = [], banner = null;
 // --- sterowanie ---
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', KeyJ: 'hit', KeyZ: 'hit', KeyL: 'jump', KeyC: 'jump', Space: 'jump', KeyI: 'foam', KeyV: 'foam', KeyK: 'laser', KeyX: 'laser' };
 const held = {}, pressed = {};
+let mouse = null, look = 0, loose = false; // loose: przeglądarka odmówiła przechwycenia, mysz działa bez niego
+// mouse: wskaźnik na planszy (do pierwszego klawisza ruchu), look: obrót myszą w 3D
+const locked = () => document.pointerLockElement === view;
+function grab() { if (g.maze && mode === 'play' && !locked()) Promise.resolve(view.requestPointerLock?.()).catch(() => {}); }
+document.addEventListener('pointerlockerror', () => { loose = true; });
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = KEYS[e.code];
@@ -31,48 +36,68 @@ addEventListener('keydown', e => {
   audio ??= new AudioContext();
   held[e.code] = true;
   if (k) held[k] = pressed[k] = true;
+  if (['left', 'right', 'up', 'down'].includes(k)) mouse = null;
   if (e.code === 'KeyM') muted = !muted;
   if (e.code === 'KeyP' && mode !== 'title' && g.state === 'play') mode = mode === 'play' ? 'pause' : 'play';
   const dir = (k === 'right' || k === 'down' ? 1 : 0) - (k === 'left' || k === 'up' ? 1 : 0);
   if (mode === 'title' && dir) gameSel = k === 'left' || k === 'right' ? gameSel ^ 1 : (gameSel + dir * 2 + GAMES.length) % GAMES.length; // siatka po dwa
-  if (mode === 'title' && /^Digit[1-8]$/.test(e.code)) levelSel[gameSel] = Math.min(unlockedOf(gameSel), e.code[5] - 1);
+  if (mode === 'title' && /^Digit\d$/.test(e.code)) levelSel[gameSel] = Math.min(unlockedOf(gameSel), (e.code[5] + 9) % 10);
   if (mode === 'perk' && dir) perkSel = (perkSel + dir + PERKS.length) % PERKS.length;
   if (mode === 'perk' && /^Digit[1-4]$/.test(e.code)) { perkSel = +e.code[5] - 1; takePerk(); return; }
   if (e.code === 'Escape' && (mode === 'pause' || (mode === 'play' && g.state !== 'play'))) go('');
   if (e.code === 'Enter') {
-    if (mode === 'pause') mode = 'play';
+    if (mode === 'pause') { mode = 'play'; grab(); }
     else if (mode === 'title') go(routeOf(gameSel, levelSel[gameSel]));
     else if (mode === 'perk') takePerk();
     else if (g.state !== 'play' && g.endT > 40) {
-      if (g.state === 'over') start(g.stage, g.level);
-      else if (free || g.stage === LAST_STAGE) go('');
-      else { mode = 'perk'; perkSel = 0; }
+      afterEnd();
     }
   }
 });
 addEventListener('keyup', e => {
   held[e.code] = false;
   if (KEYS[e.code]) held[KEYS[e.code]] = false; });
+function afterEnd() {
+  if (g.state === 'over') start(g.stage, g.level);
+  else if (free || lastStep()) go('');
+  else { mode = 'perk'; perkSel = 0; }
+}
+// mysz w grze: lewy bije, prawy pieni, środkowy strzela laserem; w 3D ruch obraca
+const BUTTONS = ['hit', 'laser', 'foam'];
+addEventListener('mousedown', e => {
+  if (mode === 'title' || mode === 'perk') return;
+  e.preventDefault(); audio ??= new AudioContext();
+  if (mode === 'pause') { mode = 'play'; grab(); return; }
+  if (g.state !== 'play') { if (g.endT > 40) afterEnd(); return; }
+  if (g.maze && !locked()) { grab(); if (view.requestPointerLock && !loose) return; }
+  const k = BUTTONS[e.button]; if (k) held[k] = pressed[k] = true;
+});
+addEventListener('mouseup', e => { const k = BUTTONS[e.button]; if (k) held[k] = false; });
+addEventListener('contextmenu', e => { if (mode !== 'title') e.preventDefault(); });
+addEventListener('mousemove', e => { if (locked() || (loose && g.maze && mode === 'play')) look += clamp(e.movementX, -120, 120) * 0.0028; });
+document.addEventListener('pointerlockchange', () => { if (locked()) loose = false; else if (g.maze && mode === 'play' && g.state === 'play') mode = 'pause'; });
 // mysz w menu: najechanie zaznacza, klik uruchamia
 for (const type of ['mousemove', 'click']) view.addEventListener(type, e => {
   const x = e.offsetX * W / view.clientWidth, y = e.offsetY * H / view.clientHeight, hit = mode === 'title' ? TILES.findIndex(b => inBox(b, x, y)) : -1;
   const box = mode === 'title' ? GAMES[gameSel].levels.findIndex((_, i) => i <= unlockedOf(gameSel) && inBox(STAGE_BOX(i), x, y)) : -1;
   view.style.cursor = hit >= 0 || box >= 0 ? 'pointer' : '';
   if (hit >= 0) gameSel = hit;
-  if (type === 'mousemove') return;
+  if (mode === 'play') mouse = { x, y };
+  if (type === 'mousemove' || mode !== 'title') return;
   audio ??= new AudioContext();
   if (box >= 0) levelSel[gameSel] = box;
   if (hit >= 0) go(routeOf(gameSel, levelSel[gameSel]));
 });
 addEventListener('blur', () => { for (const k in held) held[k] = false; if (mode === 'play' && g.state === 'play') mode = 'pause'; });
 
+const campStep = () => levelSel[0], lastStep = () => campStep() === CAMPAIGN.length - 1; // krok kampanii
 function start(stage, level = 0) {
-  g = newGame(stage, free ? [] : save.picks.slice(0, stage), stageScore, free ? level : 0, free ? GAMES[gameSel].levels.length : 1);
-  fx = []; mode = 'play'; shake = 0; hintT = 260; banner = null;
+  g = newGame(stage, free ? [] : save.picks.slice(0, campStep()), stageScore, free ? level : 0, free ? GAMES[gameSel].levels.length : 1);
+  fx = []; mode = 'play'; shake = 0; hintT = 260; banner = null; mouse = null; look = 0; grab();
 }
 function takePerk() {
-  save.picks[g.stage] = perkSel; store();
-  nextScore = g.score; go(routeOf(0, g.stage + 1));
+  save.picks[campStep()] = perkSel; store();
+  nextScore = g.score; go(routeOf(0, campStep() + 1));
 }
 
 // --- router: adres jest źródłem prawdy, działa też przycisk wstecz i otwarcie z pliku ---
@@ -86,6 +111,19 @@ function applyRoute() {
   start(route.stage, route.level);
 }
 addEventListener('hashchange', applyRoute);
+let rating = null;
+// Zapisuje najlepszy wynik poziomu: gwiazdki i czas osobno.
+function rate() {
+  const { path, par } = GAMES[gameSel], i = free ? g.level : campStep(), stars = starsFor(g, par), time = levelTime(g), old = save.times[path]?.[i];
+  rating = { stars, time, record: old == null || time < old };
+  (save.stars[path] ??= [])[i] = Math.max(stars, save.stars[path][i] || 0);
+  if (rating.record) (save.times[path] ??= [])[i] = time;
+  store();
+}
+function drawRating(y) {
+  for (let i = 0; i < 3; i++) drawStar(W / 2 - 34 + i * 34, y, 13, i < rating.stars);
+  text(ctx, tr('CZAS ') + clockText(rating.time) + (rating.record ? '   ' + tr('NOWY REKORD!') : ''), W / 2, y + 16, '#fff', 9, 'center');
+}
 function say(s, t) { banner = { s, t }; }
 
 // --- dźwięk ---
@@ -137,7 +175,7 @@ function music() {
 function spray(n, x, y, floor, dir, cols, power) {
   for (let i = 0; i < n; i++) fx.push({ x, y, floor, vx: dir * Math.random() * power + (Math.random() - 0.5) * 2, vy: -Math.random() * 3, t: 30 + Math.random() * 40, col: cols[i % cols.length], size: 1 + (i % 3) });
 }
-const BOSSES = { marszalek: 'WIELKI MARSZAŁEK', limuzyna: 'KOLUMNA RZĄDOWA', zus: 'MOLOCH ZUS', zielony: 'ZIELONY ŁAD', konkrety: 'STO KONKRETÓW', fiskus: 'FISKUS' };
+const BOSSES = { marszalek: 'WIELKI MARSZAŁEK', limuzyna: 'KOLUMNA RZĄDOWA', zus: 'MOLOCH ZUS', zielony: 'ZIELONY ŁAD', konkrety: 'STO KONKRETÓW', fiskus: 'FISKUS', marks: 'WIDMO MARKSA', lenin: 'POMNIK LENINA', trocki: 'TROCKI PERMANENTNY', spinelli: 'ALTIERO SPINELLI' };
 const QUIPS = {
   eurokrata: ['ZŁOŻĘ REZOLUCJĘ!', 'BEZ DYREKTYWY?!', 'WYRAŻAM ZANIEPOKOJENIE!', 'TO NIE PO PROCEDURZE!'],
   komisarz: ['MÓJ ŚLAD WĘGLOWY!', 'TO NIEEKOLOGICZNE!', 'A GDZIE KAUCJA?!'],
@@ -151,6 +189,11 @@ const QUIPS = {
   lad: ['CZEKAM NA NOWELIZACJĘ!', 'KSIĘGOWA PŁACZE!', 'KTO MNIE PISAŁ?!'],
   granatnik: ['TO BYŁ PREZENT!', 'MIAŁ BYĆ PUSTY!'],
   marszalek: ['ZAMYKAM POSIEDZENIE!'],
+  agitator: ['TO WSZYSTKO WSPÓLNE!', 'PRECZ Z GAŚNICAMI!', 'PROTESTUJĘ, TOWARZYSZU!'],
+  marks: ['TO NIE BYŁ PRAWDZIWY SOCJALIZM!'],
+  lenin: ['KTO ZGASIŁ ISKRĘ?!'],
+  trocki: ['REWOLUCJA ODWOŁANA!'],
+  spinelli: ['MANIFEST DO POPRAWKI!'],
 };
 const shout = (word, x, y, t, col = '#fff') => fx.push({ word, x: clamp(x, g.cam + 90, g.cam + W - 90), y, t, col, size: 10 });
 const EVENTS = {
@@ -171,7 +214,8 @@ const EVENTS = {
   },
   switch(e) { tone(330, 660, 0.1, 'triangle', 0.15); if (e.kind === 'lad' || Math.random() < 0.5) shout(e.kind === 'lad' ? 'POPRAWKA!' : 'ZMIENIAM KLUB!', e.x, e.y - 128, 45, '#ffb050'); },
   question(e) { tone(500, 500, 0.08, 'square', 0.1); tone(700, 700, 0.12, 'square', 0.1, 0.1); shout('PYTANIE KOMISJI!', e.x, e.y - 124, 32, '#ff8070'); },
-  warp(e) { if (Math.random() < 0.5) shout('AWARIA SYSTEMU!', e.x, e.y - 110, 40, '#ff8070'); tone(900, 200, 0.25, 'triangle', 0.12); spray(14, e.x, e.y - 50, e.y, 0, ['#90d8e8', '#58f088'], 0); },
+  crack(e) { noise(0.4, 1500, 0.4); tone(e.back ? 200 : 500, e.back ? 400 : 90, 0.3, 'square', 0.14); shake = 8; shout(e.back ? 'ZNÓW POMNIK!' : 'POMNIK PĘKŁ!', e.x, e.y - 140, 60, e.back ? '#c8c8d0' : '#80e070'); spray(20, e.x, e.y - 60, e.y, 1, ['#a0a0a8', '#74747c'], 3); },
+  warp(e) { if (e.text || Math.random() < 0.5) shout(e.text || 'AWARIA SYSTEMU!', e.x, e.y - 110, 40, '#ff8070'); tone(900, 200, 0.25, 'triangle', 0.12); spray(14, e.x, e.y - 50, e.y, 0, ['#90d8e8', '#58f088'], 0); },
   tick() { tone(1400, 1400, 0.04, 'square', 0.08); },
   boom(e) {
     noise(0.7, 700, 0.6); tone(120, 28, 0.6, 'sine', 0.4); shake = 16;
@@ -187,7 +231,8 @@ const EVENTS = {
   doused(e) { noise(0.6, 4000, 0.2); [440, 660].forEach((f, i) => tone(f, f, 0.1, 'square', 0.1, i * 0.08)); fx.push({ word: 'UGASZONE!', x: e.x, y: e.y - 75, t: 45, col: '#80e070' }); },
   go() { say('NAPRZÓD! >>>', 110); tone(520, 780, 0.2); },
   boss(e) { say(BOSSES[e.kind], 130); tone(80, 50, 0.9, 'sawtooth', 0.25); },
-  clank(e) { tone(1600, 900, 0.08, 'square', 0.1); shout('OKIENKO ZAMKNIĘTE!', e.x, e.y - 145, 20, '#c8d0b8'); },
+  foamwave(e) { shout('FALA PIANY!', e.x, e.y - 130, 60, '#fff'); noise(0.5, 2400, 0.35); tone(200, 900, 0.3, 'triangle', 0.15); shake = 10; for (let i = 0; i < 90; i++) fx.push({ x: e.x, y: e.y - 30 - Math.random() * 30, floor: e.y + 8, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 3, t: 30 + Math.random() * 25, col: i % 3 ? '#fff' : '#c4d4e0', size: 3 + Math.floor(Math.random() * 5) }); },
+  clank(e) { tone(1600, 900, 0.08, 'square', 0.1); shout(e.text || 'OKIENKO ZAMKNIĘTE!', e.x, e.y - 145, 20, '#c8d0b8'); },
   lock(e) { tone(e.open ? 300 : 200, e.open ? 600 : 80, 0.3, 'square', 0.14); shout(e.open ? 'NASTĘPNY PROSZĘ!' : 'PRZERWA!', e.x, e.y - 145, 60, e.open ? '#80e070' : '#ff8070'); },
   quake() { noise(0.5, 300, 0.6); tone(70, 30, 0.5, 'sine', 0.5); shake = 14; },
   tax(e) { tone(900, 1300, 0.07, 'square', 0.12); tone(1300, 1700, 0.1, 'square', 0.12, 0.08); shout(e.text, e.x, e.y - 125, 60, '#ffd840'); spray(8, e.x, e.y - 60, e.y, 0, ['#f2c230', '#fff0a0'], 0); },
@@ -202,7 +247,7 @@ const EVENTS = {
   stamp(e) { tone(520, 1040, 0.25, 'square', 0.12); say(e.n === STAMPS ? 'DRZWI OTWARTE!' : tr('PIECZĄTKI ') + e.n + '/' + STAMPS, 100); },
   hero(e) { say('SUPERSTRAŻAK!', 110); for (let i = 0; i < 4; i++) tone(i % 2 ? 660 : 880, i % 2 ? 880 : 660, 0.18, 'square', 0.12, i * 0.18); shake = 10; if (!g.maze && !g.queue) for (const d of [-1, 1]) spray(24, e.x, e.y - 50, e.y, d, ['#ffd840', '#ff5040', '#fff'], 5); },
   suitoff() { tone(660, 160, 0.4, 'triangle', 0.15); },
-  cleared() { [523, 659, 784].forEach((f, i) => tone(f, f, 0.14, 'square', 0.12, i * 0.1)); if (g.level + 1 < g.levels) say('POZIOM ZALICZONY!', 70); },
+  cleared() { if (free) rate(); [523, 659, 784].forEach((f, i) => tone(f, f, 0.14, 'square', 0.12, i * 0.1)); if (g.level + 1 < g.levels) say('POZIOM ZALICZONY!', 70); },
   level() {
     const { path } = GAMES[gameSel];
     save.levels[path] = Math.max(unlockedOf(gameSel), g.level); store();
@@ -215,7 +260,8 @@ const EVENTS = {
   pop(e) { noise(0.15, 2000, 0.25); tone(500, 120, 0.12, 'square', 0.1); spray(12, e.x, e.y, e.y + 60, 1, ['#fff', '#e8e0c8', '#c8d4e8'], 3); },
   bosshit(e) { noise(0.08, 1800, 0.2); spray(4, e.x, e.y, e.y + 50, -1, ['#fff', '#ffd840'], 3); },
   win() {
-    if (!free && g.stage < LAST_STAGE) { save.unlocked = Math.max(save.unlocked, g.stage + 1); store(); } [392, 523, 659, 784].forEach((f, i) => tone(f, f, 0.22, 'square', 0.12, i * 0.16)); },
+    if (!free) rate();
+    if (!free && !lastStep()) { save.unlocked = Math.max(save.unlocked, campStep() + 1); store(); } [392, 523, 659, 784].forEach((f, i) => tone(f, f, 0.22, 'square', 0.12, i * 0.16)); },
   over() {
     if (g.stage === ENDLESS) { save.best = Math.max(save.best, g.wave); store(); }
     tone(300, 50, 1, 'sawtooth', 0.2); },
@@ -282,6 +328,7 @@ function drawHud() {
     text(ctx, 'BUDŻET', W / 2 + 30, 6, '#ffd840', 9, 'center'); bar(220, 24, 100, g.budget / 100, g.budget > 35 ? '#f2c230' : '#ff4030');
     if (g.time > 0) text(ctx, tr('DO KOŃCA ROKU: ') + Math.ceil(g.time / 60), W - 8, 24, '#fff', 8, 'right');
   }
+  if (g.combo > 2) { text(ctx, tr('SERIA ') + g.combo, W - 8, 40, '#fff', 11, 'right'); bar(W - 68, 57, 60, (g.combo % COMBO_WAVE) / COMBO_WAVE, '#e8f0f8', '#1c2430'); }
   if (g.maze) drawMazeMap();
   if (g.bricks || (g.ride && g.levels > 1)) text(ctx, levelText().trim(), W - 8, 24, '#fff', 8, 'right');
   if (g.queue) text(ctx, levelText() + tr('OBSŁUŻONO: ') + g.queue.served + '/' + g.queue.need, W - 8, 24, '#fff', 8, 'right');
@@ -290,7 +337,7 @@ function drawHud() {
   if (boss) { text(ctx, BOSSES[boss.kind], W / 2, 243, '#fff', 8, 'center'); bar(140, 258, 200, boss.hp / boss.maxHp, '#d02838'); }
   if (hintT > 0) {
     ctx.fillStyle = '#08060cb0'; ctx.fillRect(0, 64, W, 50);
-    text(ctx, free && GAMES[gameSel].levels.length ? tr('POZIOM ') + (g.level + 1) + ': ' + tr(GAMES[gameSel].levels[g.level]) : (free ? '' : tr('ETAP ') + (g.stage + 1) + ': ') + tr(STAGES[g.stage].name), W / 2, 66, '#ffd840', 17, 'center');
+    text(ctx, free && GAMES[gameSel].levels.length ? tr('POZIOM ') + (g.level + 1) + ': ' + tr(GAMES[gameSel].levels[g.level]) : (free ? '' : tr('ETAP ') + (campStep() + 1) + ': ') + tr(STAGES[g.stage].name), W / 2, 66, '#ffd840', 17, 'center');
     text(ctx, STAGES[g.stage].hint, W / 2, 94, '#fff', 9, 'center');
   }
 }
@@ -340,13 +387,16 @@ function draw() {
   }
   ctx.restore();
   drawHud();
+  if (g.maze && mode === 'play' && g.state === 'play' && !locked() && !loose && thumbs.length && view.requestPointerLock) text(ctx, 'KLIKNIJ, ŻEBY STEROWAĆ MYSZĄ', W / 2, 150, clock % 60 < 40 ? '#ffd840' : '#fff', 10, 'center');
   if (banner && (banner.t > 60 || banner.t % 10 < 7)) text(ctx, banner.s, W / 2, 84, '#ffd840', 26, 'center');
+  if (g.cleared && free) drawRating(136);
   if (mode === 'pause') { shade(0.6); text(ctx, 'PAUZA', W / 2, 95, '#fff', 30, 'center'); text(ctx, 'ENTER - GRAJ DALEJ   ESC - MENU', W / 2, 145, '#ffd840', 11, 'center'); }
   if (g.state !== 'play') {
     shade(Math.min(0.72, g.endT / 60));
-    const won = g.state === 'win', last = won && !free && g.stage === LAST_STAGE;
-    text(ctx, last ? 'PAŃSTWO ODCHUDZONE!' : won && free ? 'TRYB UKOŃCZONY!' : won ? 'ETAP ZALICZONY!' : g.budget === 0 ? 'BUDŻET SPŁONĄŁ!' : 'KONIEC GRY', W / 2, 72, won ? '#80e070' : '#e83038', last ? 26 : 30, 'center');
+    const won = g.state === 'win', last = won && !free && lastStep();
+    text(ctx, last ? 'PAŃSTWO ODCHUDZONE!' : won && free ? 'TRYB UKOŃCZONY!' : won ? 'ETAP ZALICZONY!' : g.budget === 0 ? 'BUDŻET SPŁONĄŁ!' : 'KONIEC GRY', W / 2, won ? 88 : 72, won ? '#80e070' : '#e83038', last ? 26 : 30, 'center');
     text(ctx, tr('PUNKTY: ') + g.score + (g.stage === ENDLESS ? '   ' + tr('FALA ') + (g.wave + 1) : ''), W / 2, 124, '#fff', 14, 'center');
+    if (won) drawRating(56);
     if (last) text(ctx, 'TERAZ SPRÓBUJ OBRAD BEZ KOŃCA', W / 2, 150, '#fff', 8, 'center');
     if (g.endT > 40) { text(ctx, won ? 'ENTER - DALEJ' : 'ENTER - JESZCZE RAZ', W / 2, 170, '#ffd840', 12, 'center'); text(ctx, 'ESC - MENU', W / 2, 192, '#b0a8b8', 9, 'center'); }
   }
@@ -357,7 +407,9 @@ function tick() {
   if (mode === 'play') {
     const on = k => held[k] || pressed[k] ? 1 : 0;
     update(g, { x: on('right') - on('left'), y: on('down') - on('up'), hit: !!pressed.hit, hitHeld: !!on('hit'), laser: !!pressed.laser, jump: !!pressed.jump, foam: !!on('foam'), jumpHeld: !!(on('jump') || on('up')), upTap: !!pressed.up,
-      turn: (held.ArrowRight ? 1 : 0) - (held.ArrowLeft ? 1 : 0), side: (held.KeyD ? 1 : 0) - (held.KeyA ? 1 : 0) });
+      mouse, look, turn: (held.ArrowRight ? 1 : 0) - (held.ArrowLeft ? 1 : 0), side: (held.KeyD ? 1 : 0) - (held.KeyA ? 1 : 0) });
+    look = 0;
+    if (locked() && (!g.maze || g.state !== 'play')) document.exitPointerLock();
     for (const e of g.events) EVENTS[e.type](e);
     g.events.length = 0;
     shake = Math.max(0, shake - 1); hintT = Math.max(0, hintT - 1);

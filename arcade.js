@@ -17,28 +17,31 @@ const WALLS = [
   { rows: ['pp.cccc.vv', 'rr.vxxv.rr', 'cc.pppp.cc', 'vv.r..r.vv', 'pp.rccr.pp', '...vvvv...'] },
   { rows: ['.rrrrrrrr.', '.rzzxxzzr.', '.rzeeeezr.', '.rzezzezr.', '.r..xx..r.', 'pcvpcvpcvp'], slide: false },
   { rows: ['....F.....', '', '', '', '', 'ze.zeez.ez', 'pcvxvpxcvp', 'r..r..r..r'] },
+  { rows: ['ppxppppxpp', 'cccccccccc', 'vvvxvvxvvv', 'pppppppppp', 'cc.zzzz.cc', 'vvvvvvvvvv'], down: 0.02 }, // down: mur powoli opada
+  { rows: ['....M.....', '', '', '', '', 'cvx.pp.xvc', 'pcvpcvpcvp', '.r..rr..r.'] },
 ];
 const PADDLE_Y = 206, BALL_R = 5, BRICK_W = 46, BRICK_H = 15;
 
-const BRICK_BOSS = { F: { kind: 'fiskus', w: 54, h: 66, hp: 18 }, Z: { kind: 'zus', w: 56, h: 60, hp: 14 } };
+const BRICK_BOSS = { M: { kind: 'marks', w: 40, h: 60, hp: 20 }, F: { kind: 'fiskus', w: 54, h: 66, hp: 18 }, Z: { kind: 'zus', w: 56, h: 60, hp: 14 } };
 function initBricks(g) {
   const bricks = [];
-  const { rows, slide } = WALLS[g.level];
+  const { rows, slide, down = 0 } = WALLS[g.level];
   rows.forEach((row, y) => [...row].forEach((ch, x) => {
     const boss = BRICK_BOSS[ch];
     if (boss) bricks.push({ ...boss, boss: true, x: W / 2, y: 98, maxHp: boss.hp, flash: 0, vx: 1, clock: 0, variant: 1 });
     else if (TAXES[ch]) bricks.push({ kind: ch, x: 10 + (x + 0.5) * BRICK_W, y: 62 + (y + 0.5) * BRICK_H, w: BRICK_W - 2, h: BRICK_H - 2, hp: TAXES[ch][1], flash: 0, slide: slide && y % 2 ? 1 : 0, baseX: 10 + (x + 0.5) * BRICK_W });
   }));
-  g.bricks = { bricks, stale: 0, balls: [], drops: [], jets: [], wide: 0, serve: 50, beam: 0 };
+  g.bricks = { down, bricks, stale: 0, balls: [], drops: [], jets: [], wide: 0, serve: 50, beam: 0 };
   g.boss = bricks.find(b => b.boss) || null;
   g.player.x = W / 2;
   if (g.boss) g.events.push({ type: 'boss', kind: g.boss.kind });
 }
+const solidBrick = b => b.hp > 0 && (b.kind !== 'marks' || b.variant); // widmo Marksa przenika
 const paddleWidth = m => m.wide > 0 ? 100 : 66;
 
 function hitBrick(g, b, n = 1) {
   const m = g.bricks;
-  if (b.hp <= 0 || (b.boss && b.flash > 0)) return;
+  if (!solidBrick(b) || (b.boss && b.flash > 0)) return;
   if (b.kind === 'r') { b.flash = 4; g.events.push({ type: 'tick' }); return; }
   if (b.kind === 'zus' && !b.variant) { g.events.push({ type: 'clank', x: b.x, y: b.y + 130 }); b.flash = 1; return; }
   b.hp -= n; b.flash = b.boss ? 14 : 6;
@@ -57,12 +60,12 @@ function stepBricks(g, inp) {
   p.flash = Math.max(0, p.flash - 1); p.t++;
   m.wide = Math.max(0, m.wide - 1); m.beam = Math.max(0, m.beam - 1);
   g.energy = Math.min(100, g.energy + 0.09);
-  p.x = clamp(p.x + inp.x * 4.6, half, W - half);
+  p.x = clamp(p.x + (inp.mouse ? clamp(inp.mouse.x - p.x, -11, 11) : inp.x * 4.6), half, W - half);
   p.state = inp.x ? 'walk' : 'idle'; if (inp.x) { p.face = inp.x; p.walk += 3; }
   const slow = !!inp.foam && g.foam > 0;
   if (slow) { g.foam = Math.max(0, g.foam - 1); g.events.push({ type: 'spritz' }); } else if (!inp.foam) g.foam = Math.min(100, g.foam + 0.2);
 
-  if (inp.laser && !m.beam) {
+  if ((inp.laser || inp.hit || inp.jump) && !m.beam) {
     if (g.energy < laserCost(g)) g.events.push({ type: 'empty' });
     else {
       g.energy -= laserCost(g); m.beam = 16; m.beamX = p.x; g.events.push({ type: 'laser' });
@@ -72,7 +75,7 @@ function stepBricks(g, inp) {
   if (g.hot && g.t % 14 === 0) { m.jets.push({ x: p.x, y: PADDLE_Y }); g.events.push({ type: 'pew' }); } // sikawka strzela sama
   m.jets = m.jets.filter(o => {
     o.y -= 6;
-    const b = m.bricks.find(b => b.hp > 0 && Math.abs(o.x - b.x) < b.w / 2 + 2 && Math.abs(o.y - b.y) < b.h / 2 + 3);
+    const b = m.bricks.find(b => solidBrick(b) && Math.abs(o.x - b.x) < b.w / 2 + 2 && Math.abs(o.y - b.y) < b.h / 2 + 3);
     if (b) hitBrick(g, b);
     return !b && o.y > 56;
   });
@@ -83,7 +86,7 @@ function stepBricks(g, inp) {
     const k = speed / 2 / Math.hypot(o.vx, o.vy);
     for (const [pos, vel, size] of [['x', 'vx', 'w'], ['y', 'vy', 'h']]) {
       o[pos] += o[vel] * k;
-      const b = m.bricks.find(b => b.hp > 0 && Math.abs(o.x - b.x) < b.w / 2 + BALL_R && Math.abs(o.y - b.y) < b.h / 2 + BALL_R);
+      const b = m.bricks.find(b => solidBrick(b) && Math.abs(o.x - b.x) < b.w / 2 + BALL_R && Math.abs(o.y - b.y) < b.h / 2 + BALL_R);
       if (!b) continue;
       const side = Math.sign(o[pos] - b[pos]) || 1; // odbicie zawsze od środka klocka, więc piłka nie grzęźnie
       o[vel] = side * Math.abs(o[vel]); o[pos] = b[pos] + side * (b[size] / 2 + BALL_R);
@@ -105,7 +108,12 @@ function stepBricks(g, inp) {
   for (const b of m.bricks) {
     b.flash = Math.max(0, b.flash - 1);
     if (b.slide) b.x = b.baseX + Math.sin(g.t / 60) * 18;
-    if (!b.boss) continue;
+    if (!b.boss) {
+      b.y += m.down * (slow ? 0.3 : 1);
+      if (m.down && b.y > PADDLE_Y - 16) { b.hp = 0; g.events.push({ type: 'tax', text: 'PLAN WYKONANY!', x: b.x, y: 290 }); hurtArcade(g, 8); if (g.state !== 'play') return; }
+      continue;
+    }
+    if (b.kind === 'marks') { const solid = ++b.clock % 320 < 220 ? 1 : 0; if (solid !== b.variant) { b.variant = solid; g.events.push({ type: 'warp', x: b.x, y: b.y + 130, text: solid ? 'MARKS WRACA!' : 'WIDMO KRĄŻY!' }); } }
     if (b.kind === 'zus') { const open = ++b.clock % 330 < 210 ? 1 : 0; if (open !== b.variant) { b.variant = open; g.events.push({ type: 'lock', open, x: b.x, y: b.y + 110 }); } }
     b.x += b.vx * (b.hp < 6 ? 1.8 : 1);
     if (b.x < 50 || b.x > W - 50) b.vx = b.x < 50 ? 1 : -1;
@@ -132,6 +140,7 @@ function stepBricks(g, inp) {
 
 // --- kolejka: numerki wydłużają ogonek, otwarte okienko go obsługuje ---
 const QW = 24, QH = 10, MIN_QUEUE = 4;
+// gates: pary drzwi obrotowych [x1, y1, x2, y2], wejście jednymi = wyjście drugimi
 // need: ilu petentów obsłużyć, walls: ściany [x, y, szer, wys], guards: ochrona chodzi między x0 a x1 i rozrywa kolejkę
 const OFFICES = [
   { need: 12 },
@@ -139,11 +148,13 @@ const OFFICES = [
   { need: 18, walls: [[6, 2, 4, 1], [14, 2, 4, 1], [6, 7, 4, 1], [14, 7, 4, 1]], guards: [[8, 4, 23]] },
   { need: 20, walls: [[10, 2, 1, 6], [16, 0, 1, 4], [16, 6, 1, 4]], guards: [[8, 1, 15], [1, 1, 15]] },
   { need: 24, walls: [[8, 1, 1, 3], [8, 6, 1, 3], [15, 1, 1, 3], [15, 6, 1, 3]], guards: [[5, 11, 23], [0, 2, 21], [9, 2, 21]] },
+  { need: 22, walls: [[11, 0, 2, 10]], gates: [[9, 2, 15, 7], [9, 7, 15, 2]] },
+  { need: 26, walls: [[11, 0, 2, 10], [4, 3, 1, 1], [4, 7, 1, 1], [19, 3, 1, 1], [19, 7, 1, 1]], gates: [[9, 1, 14, 8], [9, 8, 14, 1]], guards: [[9, 0, 10], [0, 13, 23]] },
 ];
 const sameCell = (a, b) => a && b && a.x === b.x && a.y === b.y;
 function initQueue(g) {
-  const { need, walls = [], guards = [] } = OFFICES[g.level];
-  g.queue = { need, guards: guards.map(([y, x0, x1]) => ({ x: x1, y, x0, x1, d: -1 })), walls: walls.flatMap(([x, y, w, h]) => Array.from({ length: w * h }, (_, i) => ({ x: x + i % w, y: y + Math.floor(i / w) }))), body: [], dir: { x: 1, y: 0 }, turns: [], prev: { x: 0, y: 0 }, wait: 40, grow: 0, served: 0, eaten: 0, boxes: [], ticket: null, desk: null, deskT: 0, beam: 0 };
+  const { need, walls = [], guards = [], gates = [] } = OFFICES[g.level];
+  g.queue = { gates: gates.flatMap(([x, y, x2, y2]) => [{ x, y, to: { x: x2, y: y2 } }, { x: x2, y: y2, to: { x, y } }]), need, guards: guards.map(([y, x0, x1]) => ({ x: x1, y, x0, x1, d: -1 })), walls: walls.flatMap(([x, y, w, h]) => Array.from({ length: w * h }, (_, i) => ({ x: x + i % w, y: y + Math.floor(i / w) }))), body: [], dir: { x: 1, y: 0 }, turns: [], prev: { x: 0, y: 0 }, wait: 40, grow: 0, served: 0, eaten: 0, boxes: [], ticket: null, desk: null, deskT: 0, beam: 0 };
   resetQueue(g); g.queue.ticket = freeCell(g);
 }
 function resetQueue(g) {
@@ -155,7 +166,7 @@ function freeCell(g) {
   const q = g.queue, head = q.body[0];
   for (;;) {
     const c = { x: 1 + Math.floor(Math.random() * (QW - 2)), y: 1 + Math.floor(Math.random() * (QH - 2)) };
-    if (Math.abs(c.x - head.x) + Math.abs(c.y - head.y) > 4 && ![...q.body, ...q.boxes, ...q.walls, q.ticket, q.desk].some(o => sameCell(o, c))) return c;
+    if (Math.abs(c.x - head.x) + Math.abs(c.y - head.y) > 4 && ![...q.body, ...q.boxes, ...q.walls, ...q.gates, q.ticket, q.desk].some(o => sameCell(o, c))) return c;
   }
 }
 // Segregator nie może odciąć żadnej części urzędu.
@@ -164,7 +175,7 @@ function addBox(g) {
   for (let n = 0; n < 30; n++) {
     const shut = new Set([...q.walls, ...q.boxes, freeCell(g)].map(b => b.x + QW * b.y)), seen = new Set([q.body[0].x + QW * q.body[0].y]);
     const box = [...shut].at(-1);
-    for (const c of seen) for (const d of [c % QW ? -1 : 0, c % QW < QW - 1 ? 1 : 0, -QW, QW]) if (c + d >= 0 && c + d < QW * QH && !shut.has(c + d)) seen.add(c + d);
+    for (const c of seen) for (const d of [...q.gates.filter(o => o.x + QW * o.y === c).map(o => o.to.x + QW * o.to.y - c), c % QW ? -1 : 0, c % QW < QW - 1 ? 1 : 0, -QW, QW]) if (c + d >= 0 && c + d < QW * QH && !shut.has(c + d)) seen.add(c + d);
     if (seen.size + shut.size === QW * QH) { q.boxes.push({ x: box % QW, y: Math.floor(box / QW) }); return; }
   }
 }
@@ -207,7 +218,9 @@ function stepQueue(g, inp) {
   if (q.wait > 0) return;
   q.wait += Math.max(6, 11 - g.level * 0.5 - q.served / 9);
   q.dir = q.turns.shift() || q.dir;
-  const next = { x: q.body[0].x + q.dir.x, y: q.body[0].y + q.dir.y };
+  let next = { x: q.body[0].x + q.dir.x, y: q.body[0].y + q.dir.y };
+  const gate = q.gates.find(o => sameCell(o, next));
+  if (gate) { next = { ...gate.to }; g.events.push({ type: 'jump' }); }
   if (g.hot && q.boxes.some(b => sameCell(b, next))) { // topór: przejście przez segregatory
     q.boxes = q.boxes.filter(b => !sameCell(b, next)); g.score += 30; g.events.push({ type: 'thump' });
   }

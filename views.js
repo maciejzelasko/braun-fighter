@@ -3,7 +3,7 @@ function drawSmall(f, x, y, face, scale) {
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(face * scale, scale);
   ctx.drawImage(sprite(f), -FX, -FY); ctx.restore();
 }
-const PLAT_SKY = [['#322c46', '#77726e', '#5a5558'], ['#1c3040', '#5c7c5c', '#40583e'], ['#244c40', '#7c6848', '#5c4a30'], ['#4c2c5c', '#8c5448', '#683a34'], ['#402c20', '#6c7078', '#4c5058'], ['#3c1c28', '#68606c', '#48424c']]; // niebo, grunt, cień na poziom
+const PLAT_SKY = [['#322c46', '#77726e', '#5a5558'], ['#1c3040', '#5c7c5c', '#40583e'], ['#244c40', '#7c6848', '#5c4a30'], ['#4c2c5c', '#8c5448', '#683a34'], ['#402c20', '#6c7078', '#4c5058'], ['#3c1c28', '#68606c', '#48424c'], ['#581820', '#74504c', '#543834'], ['#285888', '#a89468', '#80704c']]; // niebo, grunt, cień na poziom
 
 function drawPlat() {
   const pl = g.plat, p = g.player, cam = Math.round(g.cam), [sky, soil, dark] = PLAT_SKY[g.level];
@@ -55,6 +55,8 @@ function drawCritter(o, x, y) {
   const r = (dx, dy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x + dx, y + dy, w, h); };
   const look = (kind, more) => ({ ...fighter(kind, 0, 0), flash: o.flash || 0, t: o.t, ...more });
   if (WALKERS.includes(o.kind)) drawSmall(look(o.kind, { state: o.ground ? 'walk' : 'jump', walk: o.t, variant: o.kind === 'posel' && o.hp < o.maxHp ? 1 : 0 }), x, y, Math.sign(o.vx), 0.45);
+  else if (o.kind === 'winda') { r(-30, -11, 60, 11, '#111'); r(-29, -10, 58, 4, '#f2c230'); r(-29, -6, 58, 4, '#a87c10'); for (let i = -26; i < 26; i += 12) r(i, -10, 5, 4, '#26242b'); r(-29, -24, 2, 13, '#888'); r(27, -24, 2, 13, '#888'); }
+  else if (o.kind === 'trocki' || o.kind === 'spinelli') drawSmall(look(o.kind, { state: !o.ground ? 'jump' : Math.abs(o.vx) > 0.2 ? 'walk' : 'idle', walk: o.t * 2, flash: o.flash > 24 ? 6 : 0 }), x, y, o.face || -1, 0.72);
   else if (o.kind === 'zielony') drawSmall(look('zielony', { flash: o.flash > 24 ? 6 : 0 }), x, y, o.face || -1, 0.72);
   else if (o.kind === 'ksef') { drawSmall(look('ksef', o.t % 130 > 80 && o.t % 130 < 100 ? { state: 'attack', t: 30 } : {}), x, y, o.face || -1, 0.5); text(ctx, 'KSeF', x, y - 56, '#ffe8a0', 8, 'center'); }
   else if (o.kind === 'fiskus') {
@@ -74,7 +76,7 @@ function drawCritter(o, x, y) {
 // --- 3D ---
 const COLS = 2, FOV = 0.66, SPAN = 140; // szerokość paska ekranu, płaszczyzna rzutu, piksele postaci na jedno pole
 // barwa piętra: nakładka na ściany i kolor mroku
-const FLOOR_TINT = [[null, '10,8,16'], ['#a0283840', '26,6,10'], ['#28a04848', '4,22,10'], ['#5038a048', '12,8,34']];
+const FLOOR_TINT = [[null, '10,8,16'], ['#a0283840', '26,6,10'], ['#28a04848', '4,22,10'], ['#5038a048', '12,8,34'], ['#c0181850', '34,4,6'], ['#70481840', '24,14,6']];
 function wallTexture(kind) {
   const cv = canvas(64, 64), c = cv.getContext('2d', { willReadFrequently: true }), r = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
   if (kind === '#') {
@@ -89,7 +91,9 @@ function wallTexture(kind) {
   return cv;
 }
 const wallTextures = {};
-const pickArt = { s: o => { const r = o; r(-9, -40, 18, 8, '#111'); r(-7, -58, 14, 20, '#111'); r(-5, -56, 10, 18, '#a86838'); r(-14, -33, 28, 14, '#111'); r(-12, -31, 24, 8, '#a86838'); r(-12, -24, 24, 4, '#c01820'); },
+const pickArt = {
+  o: r => { r(-17, -48, 34, 48, '#111'); r(-15, -46, 30, 44, '#c8141c'); r(-15, -46, 7, 44, '#ff5a50'); r(8, -46, 7, 44, '#8c0c14'); r(-16, -36, 32, 4, '#55555e'); r(-16, -12, 32, 4, '#55555e'); r(-9, -31, 18, 17, '#f2c230'); r(-2, -29, 4, 8, '#111'); r(-2, -19, 4, 3, '#111'); },
+  puff: r => { for (const [x, y, s] of [[-34, -70, 40], [0, -84, 38], [-20, -44, 52], [14, -50, 30], [-46, -40, 30]]) { r(x, y, s, s, '#c4d4e0'); r(x + 3, y + 3, s - 8, s - 8, '#fff'); } }, s: o => { const r = o; r(-9, -40, 18, 8, '#111'); r(-7, -58, 14, 20, '#111'); r(-5, -56, 10, 18, '#a86838'); r(-14, -33, 28, 14, '#111'); r(-12, -31, 24, 8, '#a86838'); r(-12, -24, 24, 4, '#c01820'); },
   h: r => { r(-20, -26, 40, 16, '#111'); r(-18, -24, 36, 12, '#b04428'); r(-15, -22, 30, 3, '#e88858'); },
   g: r => { r(-20, -30, 40, 8, '#111'); r(-17, -22, 34, 9, '#111'); r(-10, -14, 20, 5, '#111'); r(-18, -28, 36, 6, '#d81c24'); r(-15, -22, 30, 7, '#d81c24'); r(-8, -15, 16, 4, '#a01018'); r(-15, -28, 30, 4, '#88a838'); for (const i of [-9, 0, 9]) r(i, -42, 3, 9, '#ffffffc0'); },
   b: r => { r(-10, -40, 20, 32, '#111'); r(-8, -38, 16, 28, '#ff3030'); r(-4, -44, 8, 6, '#ccc'); r(-2, -32, 4, 16, '#fff'); } };
@@ -109,7 +113,7 @@ function drawMaze() {
     const dim = Math.min(0.8, hit.dist * 0.075 + (hit.side ? 0.14 : 0));
     ctx.fillStyle = `rgba(${FLOOR_TINT[g.level][1]},${dim})`; ctx.fillRect(x, y, COLS, h + 1);
   }
-  const all = [...m.foes.filter(f => f.hp > 0 || f.t < 40).map(f => ({ o: f, cv: sprite(f), size: KINDS[f.kind].boss ? 1.15 : 1 })), ...m.picks.map(o => ({ o, cv: pickSprite(o.kind), size: 1 })), ...m.shots.map(o => ({ o, cv: shotSprite(), size: 1 }))]
+  const all = [...m.foes.filter(f => f.state !== 'ghost' && (f.hp > 0 || f.t < 40)).map(f => ({ o: f, cv: sprite(f), size: KINDS[f.kind].boss ? 1.15 : 1 })), ...[...m.picks, ...m.barrels, ...m.puffs].map(o => ({ o, cv: pickSprite(o.kind), size: o.kind === 'puff' ? 1 + o.t / 14 : 1 })), ...m.shots.map(o => ({ o, cv: shotSprite(), size: 1 }))]
     .map(s => ({ ...s, ...inView(m, s.o) })).filter(s => s.d > 0.25).sort((a, b) => b.d - a.d);
   for (const { o, cv, size, d, s } of all) {
     const unit = H * 0.95 / d, k = unit / SPAN * size, cx = W / 2 * (1 + s / (d * FOV)), floor = mid + unit / 2, left = cx - FX * k, sink = o.hp === 0 ? Math.min(1, o.t / 30) : 0;
@@ -122,6 +126,12 @@ function drawMaze() {
     if (o.maxHp && o.hp > 0 && o.hp < o.maxHp && d < depth[clamp(Math.round(cx / COLS), 0, W / COLS - 1)]) { ctx.fillStyle = '#111'; ctx.fillRect(cx - 16, floor - 128 * k, 32, 4); ctx.fillStyle = '#e03030'; ctx.fillRect(cx - 15, floor - 128 * k + 1, 30 * o.hp / o.maxHp, 2); }
   }
   drawMazeHands(m);
+  if (clock % 15 === 0 || !m.guide) m.guide = mazeGuide(m);
+  if (m.guide) { // strzałka do celu
+    const v = inView(m, m.guide); ctx.save(); ctx.translate(W / 2, 74); ctx.rotate(Math.atan2(v.s, v.d));
+    for (const [k, col] of [[1.3, '#111'], [1, m.stamps === STAMPS ? '#ff5040' : '#ffd840']]) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, -10 * k); ctx.lineTo(8 * k, 7 * k); ctx.lineTo(0, 3 * k); ctx.lineTo(-8 * k, 7 * k); ctx.fill(); }
+    ctx.restore();
+  }
   if (suitShown()) { ctx.fillStyle = '#111'; ctx.beginPath(); ctx.ellipse(W / 2, 0, W * 0.62, 12, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#a01018'; ctx.beginPath(); ctx.ellipse(W / 2, -2, W * 0.62, 10, 0, 0, 7); ctx.fill(); } // rondo hełmu
   if (g.player.flash > 0) { ctx.fillStyle = '#ff101050'; ctx.fillRect(0, 0, W, H); }
 }
@@ -160,9 +170,9 @@ function drawMazeMap() {
 const BRICK_COL = { p: ['#c83040', '#f07880'], c: ['#d07820', '#f8b860'], v: ['#3468b8', '#78a8f0'], z: ['#388048', '#78c888'], e: ['#686474', '#a8a4b8'], x: ['#e85818', '#ffd840'], r: ['#18181c', '#78787f'] };
 function drawBricks() {
   const m = g.bricks, p = g.player, half = paddleWidth(m) / 2, x = Math.round(p.x), r = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
-  ctx.drawImage(sceneOf(STAGES[LAST_STAGE]), 0, 0); shade(0.55);
+  ctx.drawImage(sceneOf(STAGES[5]), 0, 0); shade(0.55);
   for (const b of m.bricks) {
-    if (b.boss) { drawSmall({ ...fighter(b.kind, 0, 0), variant: b.variant, flash: b.flash > 10 ? 6 : 0 }, b.x, b.y + b.h / 2, p.x < b.x ? -1 : 1, 0.5); continue; }
+    if (b.boss) { ctx.globalAlpha = solidBrick(b) ? 1 : 0.3; drawSmall({ ...fighter(b.kind, 0, 0), variant: b.variant, flash: b.flash > 10 ? 6 : 0 }, b.x, b.y + b.h / 2, p.x < b.x ? -1 : 1, 0.5); ctx.globalAlpha = 1; continue; }
     const [base, light] = BRICK_COL[b.kind], l = b.x - b.w / 2, t = b.y - b.h / 2;
     r(l, t, b.w, b.h, '#100c14'); r(l + 1, t + 1, b.w - 2, b.h - 2, b.flash ? '#fff' : base); r(l + 1, t + 1, b.w - 2, 1, light);
     if (b.hp > 1) { r(l + 3, t + 3, 3, 7, light); r(l + b.w - 6, t + 3, 3, 7, light); }
@@ -186,11 +196,12 @@ function drawBricks() {
 
 function drawQueue() {
   const q = g.queue, C = 20, Y = 62, r = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
-  const [wall, tileA, tileB] = [['#3c4c44', '#a8a48c', '#98947c'], ['#3c4458', '#a0a8b4', '#9098a8'], ['#54443c', '#b4a088', '#a49078'], ['#4c3040', '#a8949c', '#98848c'], ['#2c2c44', '#8884a8', '#787498']][g.level];
+  const [wall, tileA, tileB] = [['#3c4c44', '#a8a48c', '#98947c'], ['#3c4458', '#a0a8b4', '#9098a8'], ['#54443c', '#b4a088', '#a49078'], ['#4c3040', '#a8949c', '#98848c'], ['#2c2c44', '#8884a8', '#787498'], ['#5c1c20', '#b09880', '#a08870'], ['#48101c', '#a47c74', '#946c64']][g.level];
   r(-8, -8, W + 16, H + 16, wall);
   for (let y = 0; y < QH; y++) for (let x = 0; x < QW; x++) r(x * C, Y + y * C, C, C, (x + y) % 2 ? tileA : tileB);
   r(0, Y - 4, W, 4, '#5c3c20'); r(0, Y + QH * C, W, 8, '#5c3c20');
   for (const b of q.walls) { const x = b.x * C, y = Y + b.y * C; r(x, y, C, C, '#201408'); r(x + 1, y, 18, 15, '#8c6038'); r(x + 1, y, 18, 3, '#c09058'); r(x + 1, y + 15, 18, 4, '#5c3c20'); }
+  for (const b of q.gates) { const x = b.x * C + 10, y = Y + b.y * C + 10, i = q.gates.indexOf(b) >> 1, a = clock / 20; ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill(); ctx.fillStyle = ['#2c70c8', '#c87020'][i]; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; for (const k of [0, Math.PI / 2]) { ctx.beginPath(); ctx.moveTo(x - Math.cos(a + k) * 8, y - Math.sin(a + k) * 8); ctx.lineTo(x + Math.cos(a + k) * 8, y + Math.sin(a + k) * 8); ctx.stroke(); } }
   for (const b of q.boxes) { const x = b.x * C, y = Y + b.y * C; r(x + 1, y + 1, 18, 18, '#201408'); ['#a83838', '#3c6ca8', '#c8a040', '#4c8850'].forEach((col, i) => { r(x + 2 + i * 4, y + 2, 4, 16, col); r(x + 3 + i * 4, y + 5, 2, 3, '#f0ece0'); }); }
   if (q.desk) {
     const x = q.desk.x * C, y = Y + q.desk.y * C, soon = q.deskT < 180 && clock % 20 < 10;
@@ -217,7 +228,11 @@ function drawQueue() {
 // --- menu: kafelki z kadrem z każdej gry ---
 const TILES = GAMES.map((_, i) => ({ x: 158 + (i % 2) * 160, y: 40 + (i >> 1) * 46, w: 156, h: 43 }));
 const levelText = () => g.levels > 1 || g.level ? tr('POZIOM ') + (g.level + 1) + '/' + GAMES[gameSel].levels.length + '   ' : '';
-const STAGE_BOX = i => ({ x: 262 + i * 24, y: 227, w: 20, h: 16 });
+const STAGE_BOX = i => { const gap = Math.min(24, 214 / GAMES[gameSel].levels.length); return { x: Math.round(262 + i * gap), y: 227, w: Math.round(gap) - 3, h: 16 }; };
+function drawStar(x, y, rad, on) {
+  for (const [k, col] of [[rad + 2, '#111'], [rad, on ? '#ffd830' : '#4c4854']]) { ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, l = i % 2 ? k * 0.45 : k; ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } ctx.fill(); }
+}
+const clockText = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 const inBox = (b, x, y) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;
 let thumbs = [];
 // Kadr to prawdziwa klatka gry: stan po chwili rozgrywki, wycinek zmniejszony trzykrotnie.
@@ -266,9 +281,13 @@ function drawTitle() {
     levels.forEach((name, i) => {
       const b = STAGE_BOX(i), open = i <= unlockedOf(gameSel), on = i === levelSel[gameSel];
       ctx.fillStyle = on ? '#ffd840' : open ? '#8c8894' : '#3c3844'; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = on ? '#8c1428' : '#1c1a22'; ctx.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
-      text(ctx, String(i + 1), b.x + 10, b.y + 1, on ? '#ffd840' : open ? '#fff' : '#5c5864', 9, 'center');
+      text(ctx, String(i + 1), b.x + b.w / 2, b.y + 1, on ? '#ffd840' : open ? '#fff' : '#5c5864', 9, 'center');
+      for (let n = 0; n < (save.stars[GAMES[gameSel].path]?.[i] || 0); n++) { ctx.fillStyle = '#ffd830'; ctx.fillRect(b.x + b.w / 2 - 5 + n * 4, b.y + b.h - 3, 2, 2); }
     });
-    text(ctx, levels[levelSel[gameSel]], 316, 243, '#d8d4e0', 8, 'center');
+    const time = save.times[GAMES[gameSel].path]?.[levelSel[gameSel]];
+    text(ctx, tr(levels[levelSel[gameSel]]) + (time == null ? '' : '   ' + clockText(time)), 316, 243, '#d8d4e0', 8, 'center');
   } else text(ctx, STAGES[stage].hint, 316, 232, '#fff', 8, 'center');
+  const all = GAMES.reduce((n, o) => n + o.levels.length * 3, 0), got = Object.values(save.stars).flat().reduce((n, s) => n + (s || 0), 0);
+  drawStar(50, 258, 6, true); text(ctx, got + '/' + all, 62, 252, '#ffd840', 10);
   text(ctx, 'ENTER LUB KLIK - GRAJ   P - PAUZA   M - DŹWIĘK', 316, 256, clock % 60 < 40 ? '#ffd840' : '#a89858', 8, 'center');
 }

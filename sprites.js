@@ -9,6 +9,11 @@ const LOOKS = {
   komisarz: { leg: 24, torso: 35, arm: 16, wide: 20, limb: 9, coat: '#2c7a3c', coat2: '#5cb45c', pants: '#6c5c40', pants2: '#8c7a58', shoe: '#3b1d14', skin: '#d99468', tie: '#a4d844', hair: '#c87030', weapon: 'wiatrak' },
   posel: { leg: 24, torso: 34, arm: 16, wide: 19, limb: 9, pants: '#3c3a44', pants2: '#5a5864', shoe: '#14121a', skin: '#e6a880', hair: '#2c2420', weapon: 'choragiewka' },
   sledczy: { leg: 24, torso: 35, arm: 16, wide: 19, limb: 9, coat: '#a08458', coat2: '#c8ac78', pants: '#4c4438', pants2: '#686050', shoe: '#2a1c14', skin: '#dc9c74', weapon: 'lupa' },
+  agitator: { leg: 24, torso: 33, arm: 16, wide: 18, limb: 9, coat: '#7c7460', coat2: '#a89c80', pants: '#3c3c44', pants2: '#585860', shoe: '#1c1814', skin: '#e0a078', tie: '#c81c24', hat: '#4c4438', weapon: 'choragiewka', flag: ['#c81c24', '#ff5048'] },
+  marks: { leg: 25, torso: 38, arm: 18, wide: 27, limb: 11, coat: '#34343c', coat2: '#5c5c68', pants: '#2c2c32', pants2: '#48484e', shoe: '#14121a', skin: '#d89c78', tie: '#c81c24', hair: '#b4b0a8', beard: 'full', boss: true, sash: false, weapon: 'ksiega' },
+  lenin: { leg: 25, torso: 38, arm: 18, wide: 25, limb: 11, coat: '#3c342c', coat2: '#6c5c4c', pants: '#2c2824', pants2: '#4c443c', shoe: '#14121a', skin: '#dca07c', tie: '#4c5c8c', beard: 'goatee', beardCol: '#8c5028', boss: true, sash: false, weapon: 'czapka' },
+  trocki: { leg: 25, torso: 37, arm: 18, wide: 24, limb: 10, coat: '#50301c', coat2: '#8c5c38', pants: '#3c4030', pants2: '#5c6048', shoe: '#14121a', skin: '#dca07c', tie: '#34383c', hair: '#30261f', tall: true, beard: 'goatee', beardCol: '#30261f', glasses: true, boss: true, sash: false, weapon: 'megafon' },
+  spinelli: { leg: 26, torso: 39, arm: 18, wide: 25, limb: 11, coat: '#24489c', coat2: '#5c84dc', pants: '#1c2c5c', pants2: '#34488c', shoe: '#14121a', skin: '#e0a880', tie: '#f4c820', hair: '#d0ccc4', beard: 'full', boss: true, sash: false, weapon: 'zwoj' },
   marszalek: { leg: 27, torso: 43, arm: 20, wide: 31, limb: 13, coat: '#5e1c34', coat2: '#a03c5c', pants: '#2a2a2e', pants2: '#48484e', shoe: '#14121a', skin: '#dc9468', tie: '#f2c230', wig: true, boss: true, weapon: 'laska' },
 };
 
@@ -23,7 +28,9 @@ function drawHelmet(c, x, y) {
   r(20, 2, 11, 10, '#111'); r(21, 3, 9, 8, '#f2c230'); r(24, 4, 3, 6, '#a01018'); r(22, 6, 7, 2, '#a01018');
 }
 
+const STONE = { coat: '#84848c', coat2: '#a8a8b0', pants: '#74747c', pants2: '#94949c', shoe: '#5c5c64', skin: '#a0a0a8', tie: '#6c6c74', beardCol: '#6c6c74' };
 const VARIANTS = {
+  lenin: [STONE, {}], // pomnik i człowiek
   // kluby posła obrotowego; barwy zmyślone, bez odniesienia do prawdziwych partii
   posel: [['#8c3ca8', '#c070dc'], ['#e07c20', '#ffb050'], ['#18a098', '#58dcd0'], ['#d84888', '#ff88b8'], ['#a89c28', '#e4d850']].map(([coat, coat2]) => ({ coat, coat2, tie: coat2 })),
   sledczy: [{ tie: '#a01828', hat: '#6c5434' }, { tie: '#2c5ca0', hat: '#3c3c44', coat: '#5c6068', coat2: '#888c98' }, { tie: '#3c8048', hat: '#4c3828', coat: '#74543c', coat2: '#a07c5c' }],
@@ -120,7 +127,7 @@ function drawBody(c, L, p) {
     for (const v of [0.62, 0.12]) { line([at(-1, v), at(1, v)], 5, '#50503c'); line([at(-1, v), at(1, v)], 3, '#e8f060'); }
     line([at(0.5, 0.95), at(0.55, -0.15)], 1.5, '#704808');
   }
-  if (L.boss) { line([at(-0.7, 0.95), at(0.95, 0.1)], 6, '#f0ece0'); line([at(-0.75, 0.86), at(0.95, 0.01)], 3, '#d02838'); } // szarfa
+  if (L.boss && L.sash !== false) { line([at(-0.7, 0.95), at(0.95, 0.1)], 6, '#f0ece0'); line([at(-0.75, 0.86), at(0.95, 0.01)], 3, '#d02838'); } // szarfa
 
   const hx = Math.round(neck[0] + Math.sin(p.lean) * 8 + 1), hy = Math.round(neck[1] + 5);
   if (L.weapon === 'gasnica') {
@@ -138,6 +145,12 @@ function drawBody(c, L, p) {
     r(11 + s, -16, 3, 6, L.skin); r(11 + s, -11, 3, 1, '#b8704a');
     r(5, -7, 7, 2, '#5c1a18');
     if (L.hair) { r(-12, -31, 22, 7, L.hair); r(-12, -26, 7, 11, L.hair); r(8, -28, 4, 4, L.hair); }
+    if (L.tall) { r(-14, -38, 25, 12, L.hair); r(-10, -42, 17, 6, L.hair); r(-15, -30, 7, 14, L.hair); }
+    if (L.beard) {
+      const col = L.beardCol || L.hair;
+      if (L.beard === 'full') { r(-11, -12, 9, 12, col); r(-4, -9, 18, 15, col); r(-1, 4, 12, 6, col); r(3, -11, 12, 4, col); r(5, -6, 6, 2, '#5c1a18'); r(-14, -36, 25, 9, col); r(-16, -30, 8, 19, col); }
+      else { r(3, -11, 11, 3, col); r(5, -4, 9, 5, col); r(7, 0, 6, 4, col); }
+    }
     if (L.hat) { r(-10, -36, 19, 11, L.hat); r(-16, -27, 32, 4, L.hat); r(-10, -29, 19, 2, '#111'); r(9, -8, 6, 3, '#4a2a1c'); }
     if (L.glasses) { r(3, -18, 9, 7, '#111'); r(4, -17, 7, 5, '#a8d8f0'); r(7, -16, 2, 3, '#111'); r(-4, -17, 7, 1, '#111'); }
     if (L.wig) { // peruka z lokami
@@ -161,10 +174,18 @@ function drawBody(c, L, p) {
       r(-2, -1, 4, 5, '#2b2b30'); r(-10, 4, 20, 15, '#24489c'); r(-10, 4, 20, 2, '#5c84dc');
       for (const [x, y] of [[-1, 7], [4, 9], [4, 13], [-1, 15], [-6, 13], [-6, 9]]) r(x, y, 2, 2, '#ffd830');
     } else if (L.weapon === 'choragiewka') {
-      line([[0, -5], [0, 32]], 3, '#c89c5c'); r(0, 15, 17, 14, L.coat2); r(0, 20, 17, 4, L.coat); r(13, 15, 4, 3, L.coat);
+      line([[0, -5], [0, 32]], 3, '#c89c5c'); const [fa, fb] = L.flag || [L.coat, L.coat2]; r(0, 15, 17, 14, fb); r(0, 20, 17, 4, fa); r(13, 15, 4, 3, fa);
     } else if (L.weapon === 'lupa') {
       line([[0, -5], [0, 14]], 4, '#4a2c18'); c.fillStyle = '#d8b040'; c.beginPath(); c.arc(0, 22, 10, 0, 7); c.fill();
       c.fillStyle = '#b8e4f4'; c.beginPath(); c.arc(0, 22, 7, 0, 7); c.fill(); r(-4, 18, 3, 4, '#fff');
+    } else if (L.weapon === 'ksiega') {
+      r(-9, -1, 19, 24, '#8c1018'); r(-9, -1, 4, 24, '#5c0810'); r(8, 1, 3, 20, '#f0ece0'); r(-2, 5, 8, 2, '#f2c230'); r(-2, 9, 8, 2, '#f2c230');
+    } else if (L.weapon === 'czapka') {
+      r(-9, 2, 19, 8, L.coat); r(-9, 2, 19, 2, L.coat2); r(8, 7, 7, 3, L.shoe);
+    } else if (L.weapon === 'megafon') {
+      r(-3, 0, 6, 10, '#888890'); c.fillStyle = '#c8c8d0'; c.beginPath(); c.moveTo(-4, 8); c.lineTo(4, 8); c.lineTo(11, 25); c.lineTo(-11, 25); c.fill(); r(-12, 24, 24, 4, '#c81c24');
+    } else if (L.weapon === 'zwoj') {
+      r(-10, 0, 20, 26, '#f4ecd0'); r(-12, -3, 24, 5, '#c8b080'); r(-12, 24, 24, 5, '#c8b080'); for (const [x, y] of [[-1, 5], [4, 8], [4, 13], [-1, 16], [-6, 13], [-6, 8]]) r(x, y, 3, 3, '#2c50b0');
     } else if (L.weapon === 'wiatrak') {
       line([[0, -5], [0, 24]], 4, '#e8ecec');
       for (const a of [0.4, 2.5, 4.6]) line([[0, 24], [Math.sin(a) * 13, 24 + Math.cos(a) * 13]], 4, '#f8fafa');
