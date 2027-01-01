@@ -318,6 +318,13 @@ function breakIce(g, cx, cy) {
   g.plat.tiles[cy][cx] = ' '; g.events.push({ type: 'pop', x: (cx + 0.5) * TILE, y: cy * TILE + 12 }); return true;
 }
 
+// Uderzenie z góry: fala powala wszystko dookoła; y to ziemia pod bohaterem albo pod wrogiem, na którego spadł.
+function pound(g, y) {
+  const pl = g.plat, p = g.player;
+  pl.pound = false; g.events.push({ type: 'pound', x: p.x, y });
+  for (const o of pl.things) if (o.hp > 0 && o.h > 4 && Math.abs(o.x - p.x) < 62 && Math.abs(o.y - y) < 40) hitCritter(g, o, o.boss ? 12 : 40);
+  for (const d of [-1, 0, 1]) for (const k of [1, 2]) breakIce(g, Math.floor(p.x / TILE) + d, Math.floor((y + 2) / TILE) - k);
+}
 function stepPlat(g, inp) {
   const pl = g.plat, p = g.player, fly = pl.rule === 'lot';
   if (++pl.age === 20 && pl.rule) g.events.push({ type: 'rule', text: RULE_TEXT[pl.rule] });
@@ -360,11 +367,7 @@ function stepPlat(g, inp) {
   const fell = p.y; p.lift = null;
   moveBody(pl, p);
   for (const o of lifts) if (p.vy >= 0 && Math.abs(p.x - o.x) < (o.w + p.w) / 2 && fell <= o.y - o.h + 4 && p.y >= o.y - o.h) { p.y = o.y - o.h; p.vy = 0; p.ground = true; p.lift = o; }
-  if (pl.pound && p.ground) { // uderzenie z góry: fala powala wszystko dookoła
-    pl.pound = false; g.events.push({ type: 'pound', x: p.x, y: p.y });
-    for (const o of pl.things) if (o.hp > 0 && o.h > 4 && Math.abs(o.x - p.x) < 62 && Math.abs(o.y - p.y) < 40) hitCritter(g, o, o.boss ? 12 : 40);
-    for (const d of [-1, 0, 1]) for (const k of [1, 2]) breakIce(g, Math.floor(p.x / TILE) + d, Math.floor((p.y + 2) / TILE) - k);
-  }
+  if (pl.pound && p.ground) pound(g, p.y);
   if (fly) { if (p.y < 52) { p.y = 52; p.vy = Math.max(0, p.vy); } if (p.wall && !pl.arena) hurtPlat(g, 6, -1); }
   if (Math.abs(p.vx) > 0.1 && p.ground) p.walk += 2.6;
   if (p.bump) bumpTile(g, p.bump);
@@ -418,7 +421,7 @@ function stepPlat(g, inp) {
     else if (o.kind === 'meta') {
       g.score += 500; clearLevel(g); return;
     } else if (stomp && o.hp && !['roslina', 'kula', 'sopel'].includes(o.kind)) {
-      hitCritter(g, o, 25); p.vy = inp.jumpHeld ? -JUMP_V : -5.5; p.held = false; p.safe = Math.max(p.safe, 14);
+      hitCritter(g, o, 25); if (pl.pound) pound(g, o.y); p.vy = inp.jumpHeld ? -JUMP_V : -5.5; p.held = false; p.safe = Math.max(p.safe, 14);
     } else if (g.hot && o.hp && !o.boss) hitCritter(g, o, 99); // strażak taranuje
     else if (o.dmg && !o.foamed) hurtPlat(g, o.dmg, p.x < o.x ? -1 : 1);
   }
