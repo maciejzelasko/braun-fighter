@@ -1,6 +1,7 @@
 // Platformówka. Poziom skleja się z klocków po 11 wierszy. Bez DOM.
 // c krucha płytka (spada po chwili), > < taśma, d dron, i śledczy (skacze), h granatnik (szarżuje), Y szef Zielony Ład
 // a agitator, m winda w bok, n winda w pionie, y szef Trocki, q szef Spinelli
+// r ryś w owczej skórze (rzuca się z bliska)
 // # grunt, B cegła, ? blok z nagrodą, U zużyty, = półka (wejście od dołu), p rura, ^ pinezki
 // e eurokrata, v poseł, k KSeF (strzela), g roślina w rurze, f koperta, o moneta, s sprężyna, F meta, Z szef
 const TILE = 24, ROWS = 11, PLAT_G = 0.36, JUMP_V = 7.8;
@@ -28,9 +29,10 @@ const CHUNKS = {
   V: ['', '', '', '', '', '', '       oo       ', '', '        m       ', '####        ####', '####        ####'],
   W: ['', '', '', '      o         ', '           o    ', '', '', '     n     n    ', '', '###          ###', '###          ###'],
   N: ['', '', '', '', '', '  ?    ooo   ?  ', '', '', '     a     a   a', ...FLAT],
+  Z: ['', '', '', '', '', '', '    ooo   ooo   ', '', '      r     r  r', ...FLAT],
   X: ['', '', '', '', '', '', '     ====            ====       ', '', '                    Z           ', '#'.repeat(32), '#'.repeat(32)],
 };
-const LEVELS = ['ABCBPCSDEFBM', 'APEKSTCBFEDPKM', 'AOPFICTOEPSR', 'ACGEQJIFLCTQM', 'AHBJKHGSILHQDM', 'AFTHESKQPIJCTDSKAX', 'ANVIBWKNGLHVCJNt', 'AWFVQIWLDCVSJGWNs'];
+const LEVELS = ['ABCBPCSDEFBM', 'APEKSTCBFEDPKM', 'AOPFICZTOEPSR', 'ACGEQJZIFLCTQM', 'AHBJKHGSILHQDM', 'AFTHESKQPIJCTDSKAX', 'ANVIBWKNGLHVCJNt', 'AZWFVQIWLDCVZSJGWNs'];
 CHUNKS.t = CHUNKS.R.map(r => r.replace('Y', 'y')); CHUNKS.s = CHUNKS.R.map(r => r.replace('Y', 'q'));
 const CRITTERS = {
   e: { kind: 'eurokrata', w: 20, h: 46, hp: 20, dmg: 12, score: 100, vx: -0.8 },
@@ -45,6 +47,7 @@ const CRITTERS = {
   i: { kind: 'sledczy', w: 20, h: 46, hp: 40, dmg: 12, score: 200, vx: -1 },
   h: { kind: 'granatnik', w: 20, h: 34, hp: 10, dmg: 18, score: 200, vx: -2 },
   a: { kind: 'agitator', w: 20, h: 46, hp: 30, dmg: 10, score: 150, vx: -1.1 },
+  r: { kind: 'rys', w: 26, h: 26, hp: 40, dmg: 12, score: 250, vx: -0.4 },
   m: { kind: 'winda', w: 58, h: 10 },
   n: { kind: 'winda', w: 58, h: 10, up: true },
   y: { kind: 'trocki', boss: true, w: 26, h: 76, hp: 180, dmg: 14, score: 3000, vx: 0 },
@@ -118,7 +121,7 @@ function hitCritter(g, o, dmg) {
   if (QUIP_KINDS.includes(o.kind)) g.events.push({ type: 'quip', kind: o.kind, x: o.x, y: o.y + 50 });
   if (o.boss) { g.events.push({ type: 'boom', x: o.x, y: o.y }); clearLevel(g); }
 }
-const QUIP_KINDS = ['eurokrata', 'posel', 'ksef', 'sledczy', 'granatnik', 'zielony', 'fiskus', 'agitator', 'trocki', 'spinelli'];
+const QUIP_KINDS = ['eurokrata', 'posel', 'ksef', 'sledczy', 'granatnik', 'zielony', 'fiskus', 'agitator', 'rys', 'trocki', 'spinelli'];
 const overlap = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && a.y > b.y - b.h && a.y - a.h < b.y;
 
 function bumpTile(g, [cx, cy]) {
@@ -132,12 +135,13 @@ function bumpTile(g, [cx, cy]) {
   for (const o of pl.things) if (o.hp && Math.abs(o.x - x) < 24 && Math.abs(o.y - y) < 3) hitCritter(g, o, 20); // zrzucony od spodu
 }
 
-const WALKERS = ['agitator', 'eurokrata', 'posel', 'sledczy', 'granatnik'];
+const WALKERS = ['rys', 'agitator', 'eurokrata', 'posel', 'sledczy', 'granatnik'];
 function stepCritter(g, o) {
   const pl = g.plat, p = g.player;
   o.t++; o.flash = Math.max(0, (o.flash || 0) - 1);
   if (WALKERS.includes(o.kind)) {
     if (o.kind === 'sledczy' && o.ground && o.t % 70 === 69) o.vy = -6;
+    if (o.kind === 'rys' && !o.variant && o.ground && (o.hp < o.maxHp || (Math.abs(p.x - o.x) < 115 && Math.abs(p.y - o.y) < 60))) { unmask(g, o, { x: o.x, y: o.y + 50 }); o.vy = -5; o.vx = p.x < o.x ? -2 : 2; }
     moveBody(pl, o);
     const ahead = Math.floor((o.x + Math.sign(o.vx) * o.w / 2) / TILE), under = tileAt(pl, ahead, Math.floor((o.y + 2) / TILE));
     if (o.wall || (o.ground && !isSolid(under) && under !== '=') || tileAt(pl, ahead, Math.floor((o.y - 2) / TILE)) === '^') o.vx = -o.vx;

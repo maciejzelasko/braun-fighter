@@ -137,6 +137,15 @@ assert(WALLS.every(w => w.rows.every(r => !r || r.length === 10)) && FLOORS.ever
 }
 // Polski Ład: każde trafienie to poprawka.
 { const f = fighter('lad', 120, 222), g = arena(f); update(g, { ...NONE, hit: true }); run(g, 12); assert.equal(f.variant, 1); }
+// Ryś w owczej skórze: zdradza się skokiem albo po ciosie; przed skokiem można uskoczyć.
+for (const jump of [false, true]) {
+  const f = fighter('rys', 175, 222), g = arena(f);
+  f.state = 'attack'; f.face = -1;
+  run(g, 15); assert.equal(f.variant, 0);
+  update(g, { ...NONE, jump }); run(g, 24);
+  assert.equal(f.variant, 1); assert.equal(g.player.hp, jump ? 100 : 90);
+}
+{ const f = fighter('rys', 120, 222), g = arena(f); update(g, { ...NONE, hit: true }); run(g, 12); assert.equal(f.variant, 1); }
 // Granatnik: wybuch rani gracza i wrogów obok, skok ratuje, piana przerywa odliczanie.
 for (const save of ['nic', 'skok', 'piana']) {
   const f = fighter('granatnik', 100, 222), o = fighter('marszalek', 140, 230), g = arena(f, o);

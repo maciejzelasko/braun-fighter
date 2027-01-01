@@ -33,8 +33,8 @@ const MAZE = [
 const FLOORS = [
   { map: MAZE },
   { seed: 11, foes: 'eekkkppl', boss: 'f' },
-  { seed: 23, foes: 'ccctttllkp', boss: 'y' },
-  { seed: 37, foes: 'iiiippllkkct', boss: 'm' },
+  { seed: 23, foes: 'ccctjjllkp', boss: 'y' },
+  { seed: 37, foes: 'iiiippjjkkct', boss: 'm' },
   { seed: 41, foes: 'aaaaaakkpl', boss: 'n' },
   { seed: 59, foes: 'aaaaiiccllpt', boss: 'r' },
 ];
@@ -61,7 +61,7 @@ function buildFloor({ map, seed, foes, boss }) {
   return [...m.map(r => r.join('')), ...room.map(r => '#' + r + '#'), '###W###P###W###P#####'];
 }
 const MAZE_FAN = { zus: [-0.25, 0, 0.25], fiskus: [0, 1, 2, 3, 4, 5, 6, 7].map(i => i * Math.PI / 4), zielony: [-0.5, -0.25, 0, 0.25, 0.5], marszalek: [-0.12, 0.12], lenin: [-0.3, 0, 0.3], marks: [-0.1, 0.1] }; // rozrzut strzałów szefa
-const MAZE_FOES = { a: 'agitator', n: 'lenin', r: 'marks', p: 'posel', i: 'sledczy', l: 'lad', f: 'fiskus', y: 'zielony', m: 'marszalek', e: 'eurokrata', k: 'ksef', t: 'ets', c: 'komisarz', z: 'zus' };
+const MAZE_FOES = { j: 'rys', a: 'agitator', n: 'lenin', r: 'marks', p: 'posel', i: 'sledczy', l: 'lad', f: 'fiskus', y: 'zielony', m: 'marszalek', e: 'eurokrata', k: 'ksef', t: 'ets', c: 'komisarz', z: 'zus' };
 const STAMPS = 3;
 
 function initMaze(g) {
@@ -146,7 +146,7 @@ function hitMazeFoe(g, f, dmg, laser) {
   if (laser && f.kind === 'ets') { f.hp = Math.min(f.maxHp, f.hp + 20); g.events.push({ type: 'tax', text: 'OPŁATA ZA EMISJĘ!', x: W / 2, y: 220 }); return; }
   if (f.kind === 'zus' && f.variant === 0) { dmg *= 0.25; g.events.push({ type: 'clank', x: W / 2, y: 230 }); }
   dmg = shielded(g, f, dmg, [], { x: W / 2, y: 230 });
-  f.hp = Math.max(0, f.hp - dmg); f.flash = 6;
+  f.hp = Math.max(0, f.hp - dmg); f.flash = 6; unmask(g, f, { x: W / 2, y: 230 });
   g.events.push({ type: 'thump' });
   if (f.hp === 0) {
     setState(f, 'down'); g.score += KINDS[f.kind].score;
@@ -156,7 +156,7 @@ function hitMazeFoe(g, f, dmg, laser) {
 }
 
 function stepMazeFoe(g, f) {
-  const m = g.maze, k = KINDS[f.kind], boss = !!k.boss;
+  const m = g.maze, k = f.kind === 'rys' ? stats(f) : KINDS[f.kind], boss = !!k.boss;
   f.t++; f.flash = Math.max(0, f.flash - 1); f.cd--;
   if (f.hp <= 0) return;
   if (f.kind === 'zielony') f.hp = Math.min(f.maxHp, f.hp + 0.05);
@@ -186,7 +186,7 @@ function stepMazeFoe(g, f) {
   }
   if (!f.awake) return;
   const shooter = f.kind === 'ksef' || (boss && !(f.kind === 'lenin' && !f.variant)); // pomnik tylko idzie
-  if (see && f.cd <= 0 && (d < 1.25 || (shooter && d < 8))) { f.ranged = d >= 1.25; setState(f, 'attack'); return; }
+  if (see && f.cd <= 0 && (d < 1.25 || (shooter && d < 8))) { f.ranged = d >= 1.25; setState(f, 'attack'); unmask(g, f, { x: W / 2, y: 230 }); return; }
   const gx = (f.lastX ?? m.x) - f.mx, gy = (f.lastY ?? m.y) - f.my, gd = Math.hypot(gx, gy);
   if (gd < (see ? (f.kind === 'ksef' ? 3 : 1) : 0.2)) { if (f.state === 'walk') setState(f, 'idle'); return; }
   if (f.state !== 'walk') setState(f, 'walk');

@@ -54,7 +54,7 @@ function drawCritter(o, x, y) {
   x = Math.round(x); y = Math.round(y);
   const r = (dx, dy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x + dx, y + dy, w, h); };
   const look = (kind, more) => ({ ...fighter(kind, 0, 0), flash: o.flash || 0, t: o.t, ...more });
-  if (WALKERS.includes(o.kind)) drawSmall(look(o.kind, { state: o.ground ? 'walk' : 'jump', walk: o.t, variant: o.kind === 'posel' && o.hp < o.maxHp ? 1 : 0 }), x, y, Math.sign(o.vx), 0.45);
+  if (WALKERS.includes(o.kind)) drawSmall(look(o.kind, { state: o.ground ? 'walk' : 'jump', walk: o.t, variant: o.variant || (o.kind === 'posel' && o.hp < o.maxHp ? 1 : 0) }), x, y, Math.sign(o.vx), 0.45);
   else if (o.kind === 'winda') { r(-30, -11, 60, 11, '#111'); r(-29, -10, 58, 4, '#f2c230'); r(-29, -6, 58, 4, '#a87c10'); for (let i = -26; i < 26; i += 12) r(i, -10, 5, 4, '#26242b'); r(-29, -24, 2, 13, '#888'); r(27, -24, 2, 13, '#888'); }
   else if (o.kind === 'trocki' || o.kind === 'spinelli') drawSmall(look(o.kind, { state: !o.ground ? 'jump' : Math.abs(o.vx) > 0.2 ? 'walk' : 'idle', walk: o.t * 2, flash: o.flash > 24 ? 6 : 0 }), x, y, o.face || -1, 0.72);
   else if (o.kind === 'zielony') drawSmall(look('zielony', { flash: o.flash > 24 ? 6 : 0 }), x, y, o.face || -1, 0.72);

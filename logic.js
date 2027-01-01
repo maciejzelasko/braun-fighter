@@ -6,7 +6,7 @@ const STAGES = [
   { name: 'ULICA URZĘDÓW', hint: 'GAŚNICA [J], PIANA [I], LASER [K], SKOK [L]', mode: 'walka', scene: 'ulica',
     bins: [[400, 200], [800, 206], [1200, 198], [1620, 204], [2090, 200]], waves: [
   { at: 60, foes: ['eurokrata', 'eurokrata', 'granatnik'] },
-  { at: 480, foes: ['eurokrata', 'posel', 'ksef', 'komisarz', 'granatnik'] },
+  { at: 480, foes: ['eurokrata', 'posel', 'rys', 'ksef', 'komisarz', 'granatnik'] },
   { at: 900, foes: ['sledczy', 'sledczy', 'sledczy', 'lad', 'komisarz'] },
   { at: 1340, foes: ['posel', 'lad', 'sledczy', 'sledczy', 'sledczy', 'ksef', 'granatnik'] },
   { at: 1780, foes: ['marszalek', 'lad', 'posel', 'ksef', 'granatnik'] },
@@ -25,7 +25,7 @@ const STAGES = [
   { name: 'SKARBIEC FISKUSA', hint: 'FALĘ UDERZENIOWĄ PRZESKOCZ [L]', mode: 'walka', scene: 'skarbiec',
     bins: [[330, 200], [760, 206], [1180, 198], [1640, 204], [2130, 200]], waves: [
       { at: 60, foes: ['ets', 'posel', 'ksef', 'ets'] },
-      { at: 520, foes: ['lad', 'lad', 'granatnik', 'granatnik', 'ksef'] },
+      { at: 520, foes: ['lad', 'rys', 'rys', 'granatnik', 'rys', 'ksef'] },
       { at: 980, foes: ['marszalek', 'sledczy', 'sledczy', 'sledczy'] },
       { at: 1440, foes: ['zielony', 'ets', 'komisarz', 'granatnik'] },
       { at: 1900, foes: ['fiskus', 'ksef'] },
@@ -45,7 +45,7 @@ const STAGES = [
     ] },
   { name: 'WYSPA VENTOTENE', hint: 'NAJPIERW POKONAJ EUROKRATÓW, POTEM SPINELLEGO', mode: 'walka', scene: 'wyspa',
     bins: [[330, 200], [760, 206], [1200, 198]], waves: [
-      { at: 60, foes: ['eurokrata', 'komisarz', 'eurokrata', 'ets'] },
+      { at: 60, foes: ['rys', 'rys', 'eurokrata', 'rys', 'rys'] },
       { at: 520, foes: ['posel', 'sledczy', 'sledczy', 'sledczy', 'ksef'] },
       { at: 980, foes: ['komisarz', 'lad', 'ets', 'agitator', 'agitator', 'granatnik'] },
       { at: 1440, foes: ['spinelli', 'eurokrata', 'eurokrata'] },
@@ -97,6 +97,7 @@ const KINDS = {
   zielony: { hp: 260, speed: 0.75, dmg: 14, reach: 62, windup: 32, score: 1500, armor: true, boss: true, eager: true, blind: 20 },
   fiskus: { hp: 460, speed: 0.5, dmg: 15, reach: 78, windup: 34, score: 3000, armor: true, boss: true, eager: true, blind: 15 },
   agitator: { hp: 30, speed: 1.15, dmg: 6, reach: 46, windup: 22, score: 120, blind: 90 },
+  rys: { hp: 42, speed: 1.55, dmg: 10, reach: 84, windup: 34, score: 250, blind: 90, eager: true }, // variant 0: udaje owcę, 1: zdemaskowany
   // wrogowie ideowi: widmo znika, pomnik trzeba skruszyć pianą, rewolucja wraca po klęsce, federacja osłania
   marks: { boss: true, hp: 200, speed: 0.65, dmg: 12, reach: 58, windup: 30, score: 2500, armor: true, eager: true, blind: 25 },
   lenin: { boss: true, hp: 200, speed: 0.6, dmg: 15, reach: 62, windup: 30, score: 3000, armor: true, eager: true, blind: 12 },
@@ -120,6 +121,7 @@ const LAD_MODES = [{}, { reach: 88, dmg: 6, windup: 34 }, { speed: 1.6, dmg: 12,
 const WARP_TIME = 44, WARP_EVERY = 170; // KSeF: czas zniknięcia i odstęp
 function stats(f) {
   if (f.kind === 'lad') return { ...KINDS.lad, ...LAD_MODES[f.variant] };
+  if (f.kind === 'rys' && !f.variant) return { ...KINDS.rys, speed: 0.55 };
   if (f.kind === 'zielony') return { ...KINDS.zielony, dmg: Math.round(6 + 14 * f.hp / f.maxHp) }; // im większa, tym mocniej bije
   if (f.kind === 'trocki' && f.clock % 230 < 70 && f.cd <= 0) return { ...KINDS.trocki, speed: 2.6 }; // szarża
   return KINDS[f.kind];
@@ -134,6 +136,12 @@ function stepCombo(g) {
   for (const f of g.foes) if (f.x > g.cam - 20 && f.x < g.cam + W + 20) { crack(g, f, { x: f.x, y: f.y }); damage(g, f, 14, f.x < g.player.x ? -1 : 1, true); }
   g.combo = combo; // sama fala nie nabija serii
 }
+// Ryś w owczej skórze zdradza się przy pierwszym skoku albo ciosie.
+function unmask(g, f, at) {
+  if (f.kind !== 'rys' || f.variant) return;
+  f.variant = 1; g.events.push({ type: 'unmask', ...at });
+}
+const POUNCE = 14; // tyle klatek leci ryś, zanim uderzy
 const CRACK = 6; // tyle porcji piany kruszy pomnik
 // Osłony szefów: pomnik Lenina i federacja Spinellego. Zwraca obrażenia, które naprawdę przejdą.
 function shielded(g, f, dmg, foes, at) {
@@ -195,6 +203,7 @@ function damage(g, f, dmg, dir, knock) {
   f.hp = Math.max(0, f.hp - dmg);
   if (f.kind === 'hero') g.combo = 0; else { g.combo++; g.comboT = COMBO_TIME; }
   revolts(g, f, { x: f.x, y: f.y });
+  unmask(g, f, { x: f.x, y: f.y });
   f.flash = 6;
   if (f.hp === 0 || (knock && !armor)) {
     setState(f, 'down'); f.vx = dir * 3; f.vz = 3.4; f.face = -dir;
@@ -396,7 +405,8 @@ function stepFoe(g, f, i) {
       if (f.t % 15 === 0) g.events.push({ type: 'tick' });
       if (f.t >= k.windup) { explode(g, f); return; }
     } else if (f.state === 'attack') {
-      if (f.t === k.windup && dx * f.face > -10 && dx * f.face < k.reach + 6 && Math.abs(dy) < 13 && p.z < DODGE_Z && damage(g, p, k.dmg, f.face, !!k.boss)) {
+      if (f.kind === 'rys' && f.t === k.windup - POUNCE) { unmask(g, f, { x: f.x, y: f.y }); f.vz = 2.2; f.vx = f.face * clamp((Math.abs(dx) - 18) / POUNCE, 0.5, 5); g.events.push({ type: 'whoosh' }); }
+      if (f.t === k.windup && dx * f.face > -10 && dx * f.face < (f.kind === 'rys' ? 40 : k.reach + 6) && Math.abs(dy) < 13 && p.z < DODGE_Z && damage(g, p, k.dmg, f.face, !!k.boss)) {
         if (f.kind === 'zus') { g.energy = Math.max(0, g.energy - 25); f.hp = Math.min(f.maxHp, f.hp + 10); g.events.push({ type: 'tax', text: 'SKŁADKA POBRANA!', x: f.x, y: f.y }); }
         if (f.kind === 'fiskus') { g.score = Math.max(0, g.score - 300); g.events.push({ type: 'tax', text: 'PODATEK: -300 PKT', x: f.x, y: f.y }); }
       }
@@ -434,7 +444,7 @@ function spawn(g, kind, i) {
 
 // Tryb bez końca: coraz liczniejsze i trudniejsze fale, co piąta z szefem.
 function endlessWave(n) {
-  const pool = ['eurokrata', 'agitator', 'komisarz', 'posel', 'granatnik', 'ksef', 'ets', 'lad', 'sledczy'].slice(0, 2 + n);
+  const pool = ['eurokrata', 'agitator', 'komisarz', 'posel', 'granatnik', 'rys', 'ksef', 'ets', 'lad', 'sledczy'].slice(0, 2 + n);
   const foes = Array.from({ length: Math.min(8, 3 + Math.floor(n / 2)) }, () => pool[Math.floor(Math.random() * pool.length)]);
   if (n % 5 === 4) foes.splice(0, 3, ['marszalek', 'zus', 'marks', 'zielony', 'trocki', 'fiskus', 'lenin', 'spinelli'][Math.floor(n / 5) % 8]);
   return { at: 0, foes };

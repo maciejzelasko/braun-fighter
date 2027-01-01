@@ -190,6 +190,7 @@ const QUIPS = {
   granatnik: ['TO BYŁ PREZENT!', 'MIAŁ BYĆ PUSTY!'],
   marszalek: ['ZAMYKAM POSIEDZENIE!'],
   agitator: ['TO WSZYSTKO WSPÓLNE!', 'PRECZ Z GAŚNICAMI!', 'PROTESTUJĘ, TOWARZYSZU!'],
+  rys: ['BEEE... TO ZNACZY MIAU!', 'JESTEM TYLKO OWIECZKĄ!', 'KTO MNIE OSTRZYGŁ?!'],
   marks: ['TO NIE BYŁ PRAWDZIWY SOCJALIZM!'],
   lenin: ['KTO ZGASIŁ ISKRĘ?!'],
   trocki: ['REWOLUCJA ODWOŁANA!'],
@@ -215,6 +216,7 @@ const EVENTS = {
   switch(e) { tone(330, 660, 0.1, 'triangle', 0.15); if (e.kind === 'lad' || Math.random() < 0.5) shout(e.kind === 'lad' ? 'POPRAWKA!' : 'ZMIENIAM KLUB!', e.x, e.y - 128, 45, '#ffb050'); },
   question(e) { tone(500, 500, 0.08, 'square', 0.1); tone(700, 700, 0.12, 'square', 0.1, 0.1); shout('PYTANIE KOMISJI!', e.x, e.y - 124, 32, '#ff8070'); },
   crack(e) { noise(0.4, 1500, 0.4); tone(e.back ? 200 : 500, e.back ? 400 : 90, 0.3, 'square', 0.14); shake = 8; shout(e.back ? 'ZNÓW POMNIK!' : 'POMNIK PĘKŁ!', e.x, e.y - 140, 60, e.back ? '#c8c8d0' : '#80e070'); spray(20, e.x, e.y - 60, e.y, 1, ['#a0a0a8', '#74747c'], 3); },
+  unmask(e) { tone(700, 250, 0.3, 'sawtooth', 0.14); shout('TO NIE OWCA, TO RYŚ!', e.x, e.y - 100, 50, '#ffb050'); spray(16, e.x, e.y - 40, e.y, 0, ['#fff', '#e0d8c8'], 2); },
   warp(e) { if (e.text || Math.random() < 0.5) shout(e.text || 'AWARIA SYSTEMU!', e.x, e.y - 110, 40, '#ff8070'); tone(900, 200, 0.25, 'triangle', 0.12); spray(14, e.x, e.y - 50, e.y, 0, ['#90d8e8', '#58f088'], 0); },
   tick() { tone(1400, 1400, 0.04, 'square', 0.08); },
   boom(e) {

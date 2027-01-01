@@ -63,7 +63,7 @@ function poseOf(f) {
   if (f.state === 'attack') {
     const name = hero ? 'swing' + f.combo : LOOKS[f.kind]?.weapon && f.kind !== 'eurokrata' ? 'bat' : 'foe';
     const at = hero ? COMBO[f.combo].hit : stats(f).windup;
-    const i = f.t < at - 3 ? 0 : f.t < at + 10 ? 1 : -1;
+    const i = f.t < at - (f.kind === 'rys' ? POUNCE : 3) ? 0 : f.t < at + 10 ? 1 : -1;
     return i < 0 ? ['base0', base] : [name + i, { ...base, ...POSES[name][i] }];
   }
   if (f.state === 'ghost') return ['base0', base];
@@ -304,6 +304,29 @@ const MONSTERS = {
     if (hit) { const l = v === 1 ? 78 : 42; r(14, -42, l, 11, '#fff'); r(14, -33, l, 2, '#a8a088'); for (let x = 18; x < l + 8; x += 8) r(x, -38, 5, 1, '#888'); ball(l + 12, -37, 7, tint); }
     else { r(16, -40, 18, 9, '#fff'); ball(33, -36, 7, tint); }
   },
+  rys(c, r, ball, hit, v, pose) { // ryś w owczej skórze; v 0: kaptur na głowie, 1: zsunięty na grzbiet
+    const fur = '#c8894c', dark = '#8c5828', wool = '#f4f0e4', shade = '#c8c0b0', k = Math.round(pose.front[0] * 11), up = hit ? -12 : 0;
+    const tri = (x, y, w, h, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w / 2, y - h); c.fill(); };
+    r(-41, -42 + up, 12, 8, fur); r(-44, -43 + up, 6, 9, '#1c1410'); // krótki ogon
+    if (hit) { r(-46, -26, 24, 7, dark); r(-48, -19, 24, 7, fur); r(16, -40, 30, 7, dark); r(18, -32, 32, 8, fur); for (const y of [-39, -35, -31]) r(49, y, 6, 2, '#fff'); }
+    else for (const [x, col] of [[-24 - k, dark], [8 + k, dark], [-18 + k, fur], [15 - k, fur]]) { r(x, -22, 8, 20, col); r(x, -5, 11, 5, col); }
+    ball(-18, -31 + up, 14, fur); ball(12, -32 + up, 13, fur); r(-18, -45 + up, 30, 27, fur); r(-14, -22 + up, 26, 5, '#f0dcb8');
+    for (const [x, y] of [[-26, -30], [-18, -25], [-8, -29], [2, -25], [12, -28], [18, -34]]) r(x, y + up, 4, 3, '#4c2c14');
+    const deep = v ? 0 : 9; // przebranie zakrywa boki
+    for (let i = 0; i < 7; i++) ball(-27 + i * 7, -40 + up + deep + (i % 2) * 3, 8, shade);
+    for (let i = 0; i < 7; i++) ball(-28 + i * 7, -45 + up + (i % 2) * 2, 8, wool);
+    if (!v) for (let i = 0; i < 6; i++) ball(-24 + i * 7, -37 + up + (i % 2) * 2, 7, wool);
+    for (let i = 0; i < 5; i++) r(-25 + i * 9, -47 + up + (i % 2) * 5, 5, 2, shade);
+    const x = 27, y = -50 + up;
+    ball(x - 9, y + 7, 7, '#f0dcb8'); ball(x + 7, y + 9, 6, '#f0dcb8'); // bokobrody
+    tri(x - 13, y - 8, 10, 13, dark); tri(x + 2, y - 9, 10, 13, dark); r(x - 9, y - 28, 2, 9, '#1c1410'); r(x + 6, y - 29, 2, 9, '#1c1410'); // pędzelki
+    ball(x, y, 13, fur); r(x - 1, y - 11, 2, 5, '#4c2c14'); r(x + 5, y - 11, 2, 5, '#4c2c14');
+    r(x - 4, y - 4, 7, 6, '#ffe040'); r(x + 7, y - 4, 6, 6, '#ffe040'); r(x, y - 4, 2, 6, '#111'); r(x + 10, y - 4, 2, 6, '#111');
+    r(x - 5, y - 6, 8, 2, '#4c2c14'); r(x + 7, y - 6, 7, 2, '#4c2c14');
+    ball(x + 7, y + 7, 6, '#fff4e0'); r(x + 7, y + 3, 5, 3, '#a03c3c');
+    if (v) { r(x + 2, y + 8, 11, hit ? 7 : 4, '#601018'); r(x + 3, y + 8, 2, 4, '#fff'); r(x + 10, y + 8, 2, 4, '#fff'); for (let i = 0; i < 3; i++) ball(x - 15 - i * 5, y + 5 - i * 2, 7, i % 2 ? shade : wool); }
+    else { r(x + 4, y + 9, 7, 1, '#601018'); for (const [a, b] of [[-12, 2], [-12, -6], [-7, -12], [1, -13], [8, -11]]) ball(x + a, y + b, 6, wool); r(x - 21, y - 6, 11, 6, shade); r(x - 20, y - 5, 8, 3, '#e8a8a0'); } // kaptur z owczym uchem
+  },
   granatnik(c, r, ball, hit, v, pose) {
     const k = Math.round(pose.front[0] * 8);
     r(-9 + k, -7, 8, 7, '#2c2420'); r(3 - k, -7, 8, 7, '#2c2420');
@@ -320,8 +343,8 @@ function drawMonster(c, f, name, pose) {
   const ball = (x, y, rad, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); };
   c.translate(FX, FY - 1); c.rotate(pose.lean * 0.6);
   MONSTERS[f.kind](c, r, ball, name === 'foe1', f.variant, pose);
-  const top = f.kind === 'granatnik' ? -52 : KINDS[f.kind].boss ? -104 : -82;
-  if (pose.blobs) for (const [x, y, rad] of [[-12, 0, 8], [0, -3, 9], [12, 2, 8], [-5, 14, 7], [9, 16, 8], [1, 30, 6]]) { ball(x, top + y + 1, rad, '#c4d4e0'); ball(x - 1, top + y - 1, rad - 1, '#fff'); }
+  const ox = f.kind === 'rys' ? 24 : 0, top = ox ? -62 : f.kind === 'granatnik' ? -52 : KINDS[f.kind].boss ? -104 : -82;
+  if (pose.blobs) for (const [x, y, rad] of [[-12, 0, 8], [0, -3, 9], [12, 2, 8], [-5, 14, 7], [9, 16, 8], [1, 30, 6]]) { ball(x + ox, top + y + 1, rad, '#c4d4e0'); ball(x + ox - 1, top + y - 1, rad - 1, '#fff'); }
 }
 
 const suitShown = () => g.hot > 120 || g.hot % 12 > 5; // pod koniec mruga
