@@ -26,7 +26,7 @@ const WALLS = [
 ];
 const PADDLE_Y = 206, BALL_R = 5, BRICK_W = 46, BRICK_H = 15;
 
-const BRICK_BOSS = { M: { kind: 'marks', w: 40, h: 60, hp: 15 }, F: { kind: 'fiskus', w: 54, h: 66, hp: 18 }, Z: { kind: 'zus', w: 56, h: 60, hp: 14 } };
+const BRICK_BOSS = { M: { kind: 'marks', w: 40, h: 60, hp: 11 }, F: { kind: 'fiskus', w: 54, h: 66, hp: 18 }, Z: { kind: 'zus', w: 56, h: 60, hp: 14 } };
 function initBricks(g) {
   const bricks = [];
   const { rows, slide, down = 0 } = WALLS[g.level];
@@ -41,7 +41,8 @@ function initBricks(g) {
   if (g.boss) g.events.push({ type: 'boss', kind: g.boss.kind });
 }
 const solidBrick = b => b.hp > 0 && (b.kind !== 'marks' || b.variant); // widmo Marksa przenika
-const paddleWidth = m => m.wide > 0 ? 100 : 66;
+const paddleWidth = m => m.wide > 0 ? 110 : 78;
+const SMASH = 14, FIRE = 90; // okno na podbicie i czas, przez który podbita moneta przebija klocki
 
 function hitBrick(g, b, n = 1) {
   const m = g.bricks;
@@ -56,7 +57,7 @@ function hitBrick(g, b, n = 1) {
     g.events.push({ type: 'boom', x: b.x, y: b.y + 30 });
     for (const o of m.bricks) if (o !== b && o.kind !== 'r' && Math.abs(o.x - b.x) < 60 && Math.abs(o.y - b.y) < 24) hitBrick(g, o, 2);
   }
-  else if (Math.random() < 0.18) m.drops.push({ kind: ['kielbasa', 'szeroka', 'druga', 'grochowka'][Math.floor(Math.random() * 4)], x: b.x, y: b.y });
+  else if (Math.random() < 0.24) m.drops.push({ kind: ['kielbasa', 'szeroka', 'druga', 'grochowka'][Math.floor(Math.random() * 4)], x: b.x, y: b.y });
 }
 
 function stepBricks(g, inp) {
@@ -69,7 +70,10 @@ function stepBricks(g, inp) {
   const slow = !!inp.foam && g.foam > 0;
   if (slow) { g.foam = Math.max(0, g.foam - 1); g.events.push({ type: 'spritz' }); } else if (!inp.foam) g.foam = Math.min(100, g.foam + 0.2);
 
-  if ((inp.laser || inp.hit || inp.jump) && !m.beam) {
+  m.swing = Math.max(0, (m.swing || 0) - 1);
+  if (inp.hit && !m.swing) { m.swing = SMASH; p.face = m.balls[0]?.x < p.x ? -1 : 1; g.events.push({ type: 'whoosh' }); }
+  if (m.swing) { p.state = 'attack'; p.combo = 0; p.t = COMBO[0].hit + SMASH - m.swing - 4; } // zamach gaśnicą
+  if ((inp.laser || inp.jump) && !m.beam) {
     if (g.energy < laserCost(g)) g.events.push({ type: 'empty' });
     else {
       g.energy -= laserCost(g); m.beam = 16; m.beamX = p.x; g.events.push({ type: 'laser' });
@@ -87,11 +91,14 @@ function stepBricks(g, inp) {
 
   const speed = (3.3 + g.level * 0.1) * (slow ? 0.5 : 1);
   for (const o of m.balls) for (let i = 0; i < 2; i++) {
-    const k = speed / 2 / Math.hypot(o.vx, o.vy);
+    o.fire = Math.max(0, (o.fire || 0) - 0.5);
+    const k = speed * (o.fire ? 1.3 : 1) / 2 / Math.hypot(o.vx, o.vy);
     for (const [pos, vel, size] of [['x', 'vx', 'w'], ['y', 'vy', 'h']]) {
       o[pos] += o[vel] * k;
       const b = m.bricks.find(b => solidBrick(b) && Math.abs(o.x - b.x) < b.w / 2 + BALL_R && Math.abs(o.y - b.y) < b.h / 2 + BALL_R);
       if (!b) continue;
+      if (o.fire && !b.boss && b.kind !== 'r') { hitBrick(g, b, 2); continue; } // podbita leci na wylot
+      g.energy = Math.min(100, g.energy + 2);
       const side = Math.sign(o[pos] - b[pos]) || 1; // odbicie zawsze od środka klocka, więc piłka nie grzęźnie
       o[vel] = side * Math.abs(o[vel]); o[pos] = b[pos] + side * (b[size] / 2 + BALL_R);
       hitBrick(g, b);
@@ -100,7 +107,8 @@ function stepBricks(g, inp) {
     if (o.y < 56 + BALL_R) { o.vy = Math.abs(o.vy); o.y = 56 + BALL_R; }
     if (o.vy > 0 && o.y > PADDLE_Y - BALL_R && o.y < PADDLE_Y + 9 && Math.abs(o.x - p.x) < half + BALL_R) {
       const a = clamp((o.x - p.x) / half, -1, 1) * 1.05; // miejsce trafienia ustala kąt
-      o.vx = Math.sin(a) * 3; o.vy = -Math.cos(a) * 3; o.y = PADDLE_Y - BALL_R;
+      o.vx = Math.sin(a) * 3; o.vy = -Math.cos(a) * 3; o.y = PADDLE_Y - BALL_R; o.fire = 0;
+      if (m.swing) { o.fire = FIRE; m.swing = 0; g.events.push({ type: 'parry', text: 'PODBICIE!', x: p.x, y: 300 }); }
       g.events.push({ type: 'tick' });
     }
   }
@@ -121,7 +129,7 @@ function stepBricks(g, inp) {
     if (b.kind === 'zus') { const open = ++b.clock % 330 < 210 ? 1 : 0; if (open !== b.variant) { b.variant = open; g.events.push({ type: 'lock', open, x: b.x, y: b.y + 110 }); } }
     b.x += b.vx * (b.hp < 6 ? 1.8 : 1);
     if (b.x < 50 || b.x > W - 50) b.vx = b.x < 50 ? 1 : -1;
-    if (g.t % (b.hp < 6 ? 100 : 150) === 0) m.drops.push({ kind: 'wezwanie', x: b.x, y: b.y + 36 });
+    if (g.t % (b.hp < 6 ? 130 : 170) === 0) m.drops.push({ kind: 'wezwanie', x: b.x, y: b.y + 36 });
   }
   m.drops = m.drops.filter(d => {
     d.y += d.kind === 'wezwanie' ? 1.9 : 1.2;

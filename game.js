@@ -31,7 +31,7 @@ for (const type of ['keydown', 'mousedown', 'click']) addEventListener(type, e =
 }, true);
 
 // --- sterowanie ---
-const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', KeyJ: 'hit', KeyZ: 'hit', KeyL: 'jump', KeyC: 'jump', Space: 'jump', KeyI: 'foam', KeyV: 'foam', KeyK: 'laser', KeyX: 'laser' };
+const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', KeyJ: 'hit', KeyZ: 'hit', KeyL: 'jump', KeyC: 'jump', Space: 'jump', KeyI: 'foam', KeyV: 'foam', KeyK: 'laser', KeyX: 'laser', KeyE: 'swap', KeyQ: 'swap' };
 const held = {}, pressed = {}; let typed = '';
 let mouse = null, look = 0, loose = false; // loose: przeglądarka odmówiła przechwycenia, mysz działa bez niego
 // mouse: wskaźnik na planszy (do pierwszego klawisza ruchu), look: obrót myszą w 3D
@@ -171,10 +171,10 @@ const levelName = () => free && GAMES[gameSel].levels.length ? GAMES[gameSel].le
 function voice(k) { // każda fraza raz na poziom, żeby powtórka po przegranej nie męczyła
   const id = k + levelName();
   if (!k || g.player.variant || !audio || muted || speaking() || heard.has(id)) return;
-  heard.add(id); said = VOICES[k]; clip = new Audio('glos/' + k + '.mp3'); clip.play().catch(() => {});
+  heard.add(id); saidT = 0; said = VOICES[k]; clip = new Audio('glos/' + k + '.mp3'); clip.play().catch(() => {});
 }
-function intro() { bossSeen = false; voice(Object.keys(INTRO).find(k => INTRO[k].includes(levelName()))); }
-function outro() { if (bossSeen) voice(['polska', 'waciki'][(g.level + (free ? 0 : campStep())) % 2]); }
+function intro() { bossSeen = false; voice(Object.keys(INTRO).find(k => INTRO[k].includes(levelName()))); saidT = 0; quote(0); }
+function outro() { if (bossSeen) quote(2); if (bossSeen) voice(['polska', 'waciki'][(g.level + (free ? 0 : campStep())) % 2]); }
 
 // --- dźwięk ---
 let audio, muted = false;
@@ -282,9 +282,18 @@ const QUIPS = {
 const shout = (word, x, y, t, col = '#fff') => fx.push({ word, x: clamp(x, g.cam + 90, g.cam + W - 90), y, t, col, size: 10 });
 // Korwin mówi w dymkach; to parodia jego stylu, a nie cytaty.
 const KORWIN_LINES = ['WOLNY RYNEK WCHODZI!', 'PODATKI PRECZ, PROSZĘ PAŃSTWA!', 'CHCĄCEMU NIE DZIEJE SIĘ KRZYWDA!', 'NIE MA DARMOWYCH OBIADÓW!', 'PROSZĘ ODSUNĄĆ TE DOTACJE!', 'SOCJALIZM? NIE, DZIĘKUJĘ!', 'TO PROSTE JAK PODATEK POGŁÓWNY!', 'PAŃSTWO? JAK NAJMNIEJ!'];
+// Prawdziwe cytaty Korwina (za Wikicytatami) na początek poziomu Kontry, wejście szefa i zwycięstwo.
+const KORWIN_SAYS = {
+  'DŻUNGLA PRZEPISÓW': ['GÓRAL MÓGŁ SOBIE ROBIĆ OSCYPKI, JAKIE CHCIAŁ, A DZISIAJ STOI NAD NIM URZĘDNIK UNIJNY', 'UNIA EUROPEJSKA NIE JEST TAKĄ STREFĄ, A STREFĄ SZALEJĄCEJ BIUROKRACJI'], // Tok FM 2006, „Życie” 2002
+  'KANAŁY FISKUSA': ['JEDYNĄ REFORMĄ JEST NIEUSTANNE MNOŻENIE POSAD, ZA KTÓRE PŁACI PODATNIK', 'JUŻ NIE MORDUJĄ, TYLKO KRADNĄ. ALE NADAL JEST TO SYSTEM ZŁY'],
+  'DACHY INFLACJI': ['EKONOMISTA TŁUMACZĄCY, ŻE RYNEK POWINIEN BYĆ WOLNY, PODOBNY JEST DEALEROWI TŁUMACZĄCEMU, ŻE KOKAINA ZABIJA', 'PROSZĘ POŁOŻYĆ MRÓWKOM KAMIEŃ NA ICH ŚCIEŻCE, A ZOBACZYCIE PAŃSTWO BARDZO OŻYWIONĄ PRZEDSIĘBIORCZOŚĆ'], // blog 2008, „Najwyższy Czas!”
+  'GNIAZDO PLANISTÓW': ['KAŻDY SOCJALIZM, Z EURO-SOCJALIZMEM WŁĄCZNIE, TO USTRÓJ NIEWOLNICZY', 'SOCJALIZM TO POTWÓR, KTÓRY PADNIE', 'SOCJALISTA MYLI SIĘ ZAWSZE'], // blog 2007, 2007, 2008
+};
+let saidT = 0;
+function quote(i) { const s = g.kontra && g.player.variant && KORWIN_SAYS[levelName()]?.[i]; if (s) { said = s; saidT = 330; } return !!s; }
 let lineN = Math.floor(Math.random() * KORWIN_LINES.length);
 const EVENTS = {
-  korwin(e) { tone(392, 523, 0.12, 'triangle', 0.14); tone(523, 659, 0.12, 'triangle', 0.14, 0.12); fx.push({ word: KORWIN_LINES[lineN++ % KORWIN_LINES.length], x: clamp(e.x, g.cam + 120, g.cam + W - 120), y: Math.max(60, e.y - 130), t: 130, col: '#ffe8a0', size: 10, slow: true }); },
+  korwin(e) { tone(392, 523, 0.12, 'triangle', 0.14); tone(523, 659, 0.12, 'triangle', 0.14, 0.12); if (quote(0)) return; fx.push({ word: KORWIN_LINES[lineN++ % KORWIN_LINES.length], x: clamp(e.x, g.cam + 120, g.cam + W - 120), y: Math.max(60, e.y - 130), t: 130, col: '#ffe8a0', size: 10, slow: true }); },
   swing(e) { noise(0.12, 900, 0.12); if (e.foam) { noise(0.4, 5000, 0.15); spray(26, e.x, e.y - 40, e.y, e.dir, ['#fff', '#d8e4ec'], 4); } },
   hit(e) {
     noise(0.15, 1400, 0.4); tone(e.hero ? 150 : 420, 60, 0.18, 'square', 0.15);
@@ -322,8 +331,8 @@ const EVENTS = {
   eat(e) { [440, 550, 660].forEach((f, i) => tone(f, f, 0.08, 'square', 0.1, i * 0.07)); fx.push({ word: 'MNIAM!', x: e.x, y: e.y - 105, t: 40, col: '#80e070' }); },
   doused(e) { noise(0.6, 4000, 0.2); [440, 660].forEach((f, i) => tone(f, f, 0.1, 'square', 0.1, i * 0.08)); fx.push({ word: e.text || 'UGASZONE!', x: e.x, y: e.y - 75, t: 45, col: '#80e070' }); },
   go() { say('NAPRZÓD! >>>', 110); tone(520, 780, 0.2); },
-  boss(e) { bossSeen = true; say(BOSSES[e.kind], 130); tone(80, 50, 0.9, 'sawtooth', 0.25); },
-  foamwave(e) { shout('FALA PIANY!', e.x, e.y - 130, 60, '#fff'); noise(0.5, 2400, 0.35); tone(200, 900, 0.3, 'triangle', 0.15); shake = 10; for (let i = 0; i < 90; i++) fx.push({ x: e.x, y: e.y - 30 - Math.random() * 30, floor: e.y + 8, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 3, t: 30 + Math.random() * 25, col: i % 3 ? '#fff' : '#c4d4e0', size: 3 + Math.floor(Math.random() * 5) }); },
+  boss(e) { bossSeen = true; say(BOSSES[e.kind], 130); quote(1); tone(80, 50, 0.9, 'sawtooth', 0.25); },
+  foamwave(e) { shout(e.text || 'FALA PIANY!', e.x, e.y - 130, 60, '#fff'); noise(0.5, 2400, 0.35); tone(200, 900, 0.3, 'triangle', 0.15); shake = 10; for (let i = 0; i < 90; i++) fx.push({ x: e.x, y: e.y - 30 - Math.random() * 30, floor: e.y + 8, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 3, t: 30 + Math.random() * 25, col: i % 3 ? '#fff' : '#c4d4e0', size: 3 + Math.floor(Math.random() * 5) }); },
   room(e) { fx = [{ word: e.name, x: e.x, y: 92, t: 110, col: e.first ? '#ffd840' : '#c8c0d0', size: 13, slow: true }]; if (e.first) tone(330, 495, 0.3, 'triangle', 0.1); hintT = 0; },
   hydrant(e) { save.castle = g.castle.save; store(); noise(0.5, 5000, 0.2); [523, 659, 784].forEach((f, i) => tone(f, f, 0.1, 'triangle', 0.12, i * 0.08)); shout('ZAPISANO!', e.x, e.y - 120, 60, '#80e070'); },
   clank(e) { tone(1600, 900, 0.08, 'square', 0.1); shout(e.text || 'OKIENKO ZAMKNIĘTE!', e.x, e.y - 145, 20, '#c8d0b8'); },
@@ -429,9 +438,10 @@ function drawHud() {
   if (suitShown()) drawHelmet(ctx, 9, 9);
   if (g.hot) { ctx.fillStyle = '#080808'; ctx.fillRect(6, 52, 38, 5); ctx.fillStyle = '#ffd840'; ctx.fillRect(7, 53, Math.round(36 * g.hot / HOT_TIME), 3); }
   bar(50, 13, 120, p.hp / p.maxHp, p.hp > 30 ? '#e8b830' : '#e03030'); text(ctx, 'ŻYCIE', 174, 8, '#fff', 8);
-  if (g.kontra) { const m = mateOf(g.kontra, p); bar(50, 27, 120, m.hp / m.maxHp, '#58a0d0', '#1c2430'); text(ctx, m.variant ? 'KORWIN' : 'BRAUN', 174, 22, '#a8d0f0', 8); if (m.out) text(ctx, tr('WRACA ZA ') + Math.ceil(m.out / 60), 110, 22, '#fff', 8, 'center'); text(ctx, levelText().trim() + '   ' + tr('BROŃ: ') + tr({ zwykla: p.variant ? 'MUSZKA' : 'PIANA', rozprysk: 'ROZPRYSK', seria: 'SERIA', laser: 'LASER', fala: 'FALA' }[p.arm]), W - 8, 24, '#fff', 8, 'right'); }
-  else { if (!g.castle || g.castle.can.laser) bar(50, 27, 120, g.energy / 100, ready ? '#ff3030' : '#803038', '#201418'); if (!g.castle || g.castle.can.laser) text(ctx, p.variant ? 'MUSZKA' : 'LASER', 174, 22, ready ? '#ff8070' : '#a09090', 8);
-  if ((!ride || !g.ride.fly) && (!g.castle || g.castle.can.foam)) bar(50, 41, 120, g.foam / 100, g.foam >= FOAM.min ? '#e8f0f8' : '#707880', '#1c2430'); if ((!ride || !g.ride.fly) && (!g.castle || g.castle.can.foam)) text(ctx, p.variant ? 'WYKŁAD' : 'PIANA', 174, 36, '#d8e8f8', 8); }
+  if (g.kontra) { const m = mateOf(g.kontra, p); bar(50, 27, 120, m.hp / m.maxHp, '#58a0d0', '#1c2430'); text(ctx, m.variant ? 'KORWIN' : 'BRAUN', 174, 22, '#a8d0f0', 8); const full = g.energy >= 100; bar(50, 41, 120, g.energy / 100, full ? (clock % 20 < 10 ? '#fff' : '#ff6040') : '#a04838', '#201418'); text(ctx, full ? 'SALWA [K]' : 'SALWA', 174, 36, full ? '#ffd840' : '#a09090', 8); if (m.out) text(ctx, tr('WRACA ZA ') + Math.ceil(m.out / 60), 110, 22, '#fff', 8, 'center'); text(ctx, levelText().trim() + '   ' + tr('BROŃ: ') + tr({ zwykla: p.variant ? 'GARŁACZ' : 'GAŚNICA', rozprysk: 'ROZPRYSK', seria: 'SERIA', laser: 'LASER', fala: 'FALA' }[p.arm]), W - 8, 24, '#fff', 8, 'right'); }
+  else { const beam = !g.castle || p.variant || able(g, 'laser'); if (beam) bar(50, 27, 120, g.energy / 100, ready ? '#ff3030' : '#803038', '#201418'); if (beam) text(ctx, p.variant ? 'MUSZKA' : 'LASER', 174, 22, ready ? '#ff8070' : '#a09090', 8);
+  if (g.castle) { const m = 1 - p.variant, hp = g.castle.hp[m]; bar(50, 55, 120, hp / p.maxHp, hp < BACK ? '#806070' : '#58a0d0', '#1c2430'); text(ctx, '[E] ' + (m ? 'KORWIN' : 'BRAUN'), 174, 50, '#a8d0f0', 8); }
+  if ((!ride || !g.ride.fly) && (!g.castle || able(g, 'foam'))) bar(50, 41, 120, g.foam / 100, g.foam >= FOAM.min ? '#e8f0f8' : '#707880', '#1c2430'); if ((!ride || !g.ride.fly) && (!g.castle || able(g, 'foam'))) text(ctx, p.variant ? 'WYKŁAD' : 'PIANA', 174, 36, '#d8e8f8', 8); }
   text(ctx, String(g.score).padStart(6, '0'), W - 8, 6, '#ffd840', 13, 'right');
   if (STAGES[g.stage].endless) text(ctx, tr('FALA ') + (g.wave + 1) + '   ' + tr('REKORD ') + (save.best + 1), W - 8, 24, '#fff', 8, 'right');
   if (g.budget !== undefined) {
@@ -440,6 +450,7 @@ function drawHud() {
   }
   if (g.combo > 2) { text(ctx, tr('SERIA ') + g.combo, W - 8, 40, '#fff', 11, 'right'); bar(W - 68, 57, 60, (g.combo % COMBO_WAVE) / COMBO_WAVE, '#e8f0f8', '#1c2430'); }
   if (g.maze) drawMazeMap();
+  if (g.castle?.tip) drawTip(g.castle.tip);
   if (g.castle && mode !== 'pause') drawCastleMap(W - 78, 38, 8, 7, false);
   if (g.bricks || (g.ride && g.levels > 1)) text(ctx, levelText().trim(), W - 8, 24, '#fff', 8, 'right');
   if (g.queue) text(ctx, levelText() + tr('OBSŁUŻONO: ') + g.queue.served + '/' + g.queue.need, W - 8, 24, '#fff', 8, 'right');
@@ -510,7 +521,7 @@ function draw() {
   }
   ctx.restore();
   drawHud(); if (g.kontra?.pick && mode === 'play') drawPick();
-  if (speaking()) drawSaid();
+  if (speaking() || saidT > 0 && mode === 'play') drawSaid();
   if (g.maze && mode === 'play' && g.state === 'play' && !locked() && !loose && thumbs.length && view.requestPointerLock) text(ctx, 'KLIKNIJ, ŻEBY STEROWAĆ MYSZĄ', W / 2, 150, clock % 60 < 40 ? '#ffd840' : '#fff', 10, 'center');
   if (banner && (banner.t > 60 || banner.t % 10 < 7)) text(ctx, banner.s, W / 2, 84, '#ffd840', 26, 'center');
   if (g.cleared && free) drawRating(136);
@@ -531,7 +542,7 @@ function tick() {
   clock++;
   if (mode === 'play') {
     const on = k => held[k] || pressed[k] ? 1 : 0;
-    update(g, { x: on('right') - on('left'), y: on('down') - on('up'), hit: !!pressed.hit, hitHeld: !!on('hit'), laser: !!pressed.laser, jump: !!pressed.jump, foam: !!on('foam'), jumpHeld: !!(on('jump') || on('up')), upTap: !!pressed.up,
+    update(g, { x: on('right') - on('left'), y: on('down') - on('up'), hit: !!pressed.hit, hitHeld: !!on('hit'), laser: !!pressed.laser, jump: !!pressed.jump, foam: !!on('foam'), jumpHeld: !!(on('jump') || on('up')), upTap: !!pressed.up, swap: !!pressed.swap,
       mouse, look, turn: (held.ArrowRight ? 1 : 0) - (held.ArrowLeft ? 1 : 0), side: (held.KeyD ? 1 : 0) - (held.KeyA ? 1 : 0) });
     look = 0;
     if (locked() && (!g.maze || g.state !== 'play')) document.exitPointerLock();
@@ -554,7 +565,7 @@ function tick() {
 }
 
 // Pad wciska te same klawisze co klawiatura, więc działa w każdym trybie i w menu.
-const PAD = { 0: 'KeyL', 1: 'KeyI', 2: 'KeyJ', 3: 'KeyK', 12: 'KeyW', 13: 'KeyS', 14: 'KeyA', 15: 'KeyD' }, padHeld = {};
+const PAD = { 0: 'KeyL', 1: 'KeyI', 2: 'KeyJ', 3: 'KeyK', 4: 'KeyE', 5: 'KeyE', 12: 'KeyW', 13: 'KeyS', 14: 'KeyA', 15: 'KeyD' }, padHeld = {};
 function readPad() {
   const pad = [...navigator.getGamepads?.() || []].find(Boolean); if (!pad) return;
   const now = {}, [x = 0, y = 0, rx = 0] = pad.axes;

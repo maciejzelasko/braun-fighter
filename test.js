@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 // Pliki gry to zwykłe skrypty przeglądarki ze wspólnym zakresem, więc sklejam je tak samo.
 const src = ['logic.js', 'ride.js', 'plat.js', 'zamek.js', 'kontra.js', 'maze.js', 'arcade.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
-const { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, W, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate, damage, CASTLE, MOCE, roomOf, roomAt, enterRoom, loadCastle, snapshot, doorOpen, brain, hurtHero } = new Function(`${src}; return { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, W, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate, damage, CASTLE, MOCE, roomOf, roomAt, enterRoom, loadCastle, snapshot, doorOpen, brain, hurtHero };`)();
+const { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, W, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate, damage, CASTLE, MOCE, roomOf, roomAt, enterRoom, loadCastle, snapshot, doorOpen, useDoor, able, WALKERS, brain, hurtHero } = new Function(`${src}; return { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, W, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate, damage, CASTLE, MOCE, roomOf, roomAt, enterRoom, loadCastle, snapshot, doorOpen, useDoor, able, WALKERS, brain, hurtHero };`)();
 const NONE = { x: 0, y: 0, hit: false, laser: false, jump: false, foam: false };
 const run = (g, n, inp = NONE) => { while (n--) update(g, inp); };
 const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes; return g; };
@@ -14,7 +14,7 @@ const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes
   const lang = language => new Function('navigator', `${read('lang.js')}; return { LANG, EN, tr };`)({ language });
   for (const [l, want] of [['pl', 'pl'], ['pl-PL', 'pl'], ['en-US', 'en'], ['de', 'en'], [undefined, 'en']]) assert.equal(lang(l).LANG, want);
   assert.equal(lang('pl').tr('PAUZA'), 'PAUZA');
-  const { EN } = lang('en'), same = ['BRAUN', 'KORWIN', 'ZZZ', 'FIGHTER', 'LASER', 'ESC - MENU', 'ETS', 'ZUS', 'PIT', 'CIT', 'VAT', 'PCC', 'NFZ', 'CO2', 'ESG', 'SUP', 'JPK', 'BDO', 'WHT', 'WAS?', 'QUOI?', 'CHE?', 'LP', ...LEVELS];
+  const { EN } = lang('en'), same = ['BRAUN', 'KORWIN', 'JANUSZ KORWIN-MIKKE', 'ZZZ', 'FIGHTER', 'LASER', 'ESC - MENU', 'ETS', 'ZUS', 'PIT', 'CIT', 'VAT', 'PCC', 'NFZ', 'CO2', 'ESG', 'SUP', 'JPK', 'BDO', 'WHT', 'WAS?', 'QUOI?', 'CHE?', 'LP', ...LEVELS];
   const used = ['logic.js', 'ride.js', 'plat.js', 'zamek.js', 'kontra.js', 'maze.js', 'arcade.js', 'views.js', 'sprites.js', 'scenes.js', 'game.js'].flatMap(f => read(f).match(/'[^'\n]*'/g) || []).map(s => s.slice(1, -1)).filter(s => /\p{Lu}{2,}/u.test(s) && !/\p{Ll}{3}/u.test(s) && !/#|^[RNX ]+$/.test(s)); // bez kafli
   assert.deepEqual([...new Set(used)].filter(s => !(s in EN) && !same.includes(s)), []);
   assert.deepEqual(Object.keys(EN).filter(s => !used.includes(s)), [], 'zbędne tłumaczenia');
@@ -335,6 +335,9 @@ LEVELS.forEach((_, l) => assert.equal(newGame(7, [], 0, l).plat.things.some(o =>
 { const g = newGame(1); g.ride.next = 1e9; run(g, 760); assert(g.hot > 0, 'pościg'); g.ride.objs = []; g.ride.objs.push({ kind: 'barierka', x: 130, y: 232, vx: -4, vy: 0, t: 0, w: 14, h: 36, dmg: 12 }); const was = g.hot; run(g, 10); assert(g.player.hp === 100 && g.hot === was - 10 && !g.ride.objs.length); }
 { const g = newGame(7); g.plat.things = [{ kind: 'grochowka', x: 40, y: 216, w: 22, h: 20, t: 0 }]; run(g, 2); assert(g.hot > 0, 'platformówka'); }
 { const g = newGame(8), s = g.maze.picks.find(o => o.kind === 'g'); g.maze.foes = []; Object.assign(g.maze, { x: s.mx, y: s.my }); run(g, 1); assert(g.hot > 0, '3D'); }
+// Podbita moneta przelatuje przez klocki; salwa w Kontrze czyści pociski i wymaga pełnego paska.
+{ const g = newGame(9), m = g.bricks; m.balls = [{ x: g.player.x, y: 190, vx: 0, vy: 3 }]; run(g, 2); update(g, { ...NONE, hit: true }); run(g, 4); assert(m.balls[0].fire > 0); const n = m.bricks.length; run(g, 50); assert(n - m.bricks.length >= 3, 'przebija'); }
+{ const g = newGame(23), k = g.kontra; run(g, 1, { ...NONE, hit: true }); k.shots = [{ x: 400, y: 50, vx: 0, vy: 0, dmg: 10, t: 0 }]; run(g, 1, { ...NONE, laser: true }); assert(k.shots.some(s => !s.own)); g.energy = 100; run(g, 1, { ...NONE, laser: true }); assert(!k.shots.some(s => !s.own) && g.energy < 20); }
 { const g = newGame(9), n = g.bricks.bricks.length; g.bricks.drops = [{ kind: 'grochowka', x: 240, y: 200 }]; run(g, 45); assert(g.hot > 0 && g.bricks.bricks.length < n, 'sikawka bije klocki'); }
 { const g = newGame(10), q = g.queue; q.ticket = { x: 5, y: 5, soup: true }; q.boxes = [{ x: 7, y: 5 }]; run(g, 75); assert(g.hot > 0 && !q.boxes.length && g.player.hp === 100, 'kolejka'); }
 // Płonący budżet: bez gaszenia przepada.
@@ -365,6 +368,14 @@ for (const coins of [0, 2]) { const g = newGame(7, [], 0, 14), pl = g.plat; pl.t
   enterRoom(h, CASTLE.find(r => r.id === 'schody'), 11.5 * TILE); run(h, 2); update(h, { ...NONE, upTap: true }); assert.equal(h.castle.room, 'schody'); for (const k in MOCE) h.castle.can[k] = true; update(h, { ...NONE, upTap: true }); assert.equal(h.castle.room, 'przedsionek');
 }
 
+// Duet w zamku: osobne życie i moce, taśmę tnie tylko szabla, po upadku wchodzi partner, zasadzka trzyma drzwi.
+{
+  const g = newGame(22), p = g.player, c = g.castle, room = id => CASTLE.find(r => r.id === id); run(g, 5); p.hp = 40; update(g, { ...NONE, swap: true }); assert(p.variant === 1 && p.hp === 100 && c.hp[0] === 40);
+  enterRoom(g, room('korytarz'), 10.2 * TILE); assert.equal(p.variant, 1); run(g, 45); update(g, { ...NONE, swap: true }); assert.equal(p.variant, 0); run(g, 30, { ...NONE, x: 1 }); assert.equal(c.tip.k, '/');
+  p.face = 1; update(g, { ...NONE, hit: true }); run(g, 20); assert.equal(tileAt(g.plat, 11, 5), '/'); update(g, { ...NONE, swap: true }); update(g, { ...NONE, hit: true }); run(g, 20); assert(tileAt(g.plat, 11, 5) === ' ' && c.taken['korytarz,11,5']);
+  c.can.foam = true; assert(!able(g, 'foam')); c.hp[0] = 60; p.hp = 0; run(g, 1); assert(p.variant === 0 && p.hp === 60 && c.hp[1] === 0 && g.state === 'play'); p.safe = 0; p.hp = 0; run(g, 1); assert.equal(g.state, 'over');
+  const h = newGame(22); enterRoom(h, room('archiwum'), 7.5 * TILE); run(h, 2); assert(h.plat.locked); useDoor(h, h.plat.things.find(o => o.kind === 'przejscie')); assert.equal(h.castle.room, 'archiwum'); h.plat.things = h.plat.things.filter(o => !WALKERS.includes(o.kind)); run(h, 2); assert(!h.plat.locked);
+}
 // Kontra: wybór bohatera zatrzymuje czas, po upadku gra się partnerem, a gdy padną obaj, to koniec; rdzeń muru puszcza dopiero po działkach.
 {
   const g = newGame(23), k = g.kontra; run(g, 50, { ...NONE, x: 1 }); assert(k.pick && k.t === 0 && g.player.variant === 1); run(g, 1, { ...NONE, hit: true }); assert(!k.pick && g.levelT === g.t);
@@ -510,7 +521,7 @@ function tourStart(g, part) {
     if (s === 'moc') { g.castle.can[room.moc] = true; const [x, y] = room.put.find(q => CRITTERS[q[2]]?.boss); g.castle.taken[room.id + ',' + x + ',' + y] = true; part--; continue; }
     const col = s === '%' ? room.x : room.x + Math.floor((room.put.find(q => q[2] === s)?.[0] || 0) / 20);
     room = s === 'L' ? roomAt(room.x - 1, room.y) : s === 'P' ? roomAt(room.x + room.w, room.y) : roomAt(col, room.y + ('+!'.includes(s) ? -1 : 1));
-    assert(room, 'trasa donikąd ' + n); g.castle.seen[room.id] = true;
+    assert(room, 'trasa donikąd ' + n); g.castle.seen[room.id] = true; g.castle.taken[room.id + ',trap'] = true;
   }
   if (n) { enterRoom(g, room, room.w * W / 2); if (room.moc) g.plat.things = g.plat.things.filter(o => !o.boss); }
   g.tour = n; g.until = TOUR.indexOf('moc', n);
@@ -527,9 +538,15 @@ function castleBot(g, i) {
   const sign = { '+': [-1], '-': [1], _: [1, 'far'], '!': [-1, 'final'] }[goal];
   const door = sign && pl.things.find(o => o.kind === 'przejscie' && o.dir === sign[0] && !!o[sign[1]] === !!sign[1]);
   const to = goal === 'L' ? 0 : goal === 'P' ? pl.width : goal === '%' ? 14.5 * TILE : door ? door.x : (boss || prize).x, dir = Math.sign(to - p.x) || 1;
-  if (door && p.ground && Math.abs(to - p.x) < 12) return { ...NONE, upTap: true };
+  if (door && !pl.locked && p.ground && Math.abs(to - p.x) < 12) return { ...NONE, upTap: true };
   if (goal === '%' && Math.abs(to - p.x) < 8) return { ...NONE, jump: p.ground && !g.cleared, jumpHeld: true, y: !p.ground && p.y < 150 ? 1 : 0 };
-  if ((door || goal === '%' || prize) && !boss && p.ground && Math.abs(to - p.x) < 90) return { ...NONE, x: dir }; // reszta drogi jest prosta
+  if ((door || goal === '%' || prize) && !boss && !pl.locked && p.ground && Math.abs(to - p.x) < 90) return { ...NONE, x: dir }; // reszta drogi jest prosta
+  // właściwy bohater do najbliższej przeszkody, a w walce ten, który ma więcej życia
+  const at = d => Math.floor(p.x / TILE) + d * dir, near8 = [0, 1, 2, 3, 4, 5, 6, 7].find(d => pl.tiles.slice(1, 9).some(r => '/X&O*'.includes(r[at(d)] || '-'))), ahead = near8 !== undefined && pl.tiles.slice(1, 9).map(r => r[at(near8)]).find(ch => '/X&O*'.includes(ch)), gap = !boss && [1, 2, 3, 4, 5].some(d => !(d > near8) && tileAt(pl, at(d), 9) === ' ');
+  const duo = g.castle.hp, who = g.glide || gap || goal === '%' || ahead && '&O*'.includes(ahead) ? 0 : ahead ? 1 : p.hp < 35 && duo[1 - p.variant] > p.hp + 20 ? 1 - p.variant : boss && ['lenin', 'dzierzynski'].includes(boss.kind) && duo[0] > 60 ? 0 : p.variant;
+  if (who !== p.variant && duo[who] >= 25 && !g.castle.wait) { plan = null; return { ...NONE, swap: true }; }
+  if (gap && p.variant && p.ground) return NONE; // czeka, aż Braun odpocznie
+  const prey = pl.locked && pl.things.filter(o => WALKERS.includes(o.kind) && o.hp > 0).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
   if (g.glide && !p.ground) return glide(p, g.glide); g.glide = 0;
   if ((goal === 'L' || goal === 'P') && !boss && p.ground && p.y > 200 && tileAt(pl, Math.floor((p.x + dir * 10) / TILE), 9) === ' ') { // przepaść: nabierz piany i leć
     if (g.foam < 99) return NONE;
@@ -543,8 +560,9 @@ function castleBot(g, i) {
       for (let t = 0; t < 44 && c.state === 'play' && c.castle.room === room.id; t++) { update(c, t < 22 ? { ...NONE, ...m, jump: !!m.jump && t === 0, jumpHeld: !!m.jump, hit: !!m.hit && t % 8 === 0, foam: !!m.foam && t > 4, y: m.y && t === 0 ? 1 : 0, laser: !!m.laser && t === 1 } : { ...NONE, ...then }); near = Math.min(near, Math.abs(to - P.x)); sum += Math.abs(to - P.x); n++; }
       const b = c.plat.things.find(o => o.boss), left = c.castle.room !== room.id;
       const fight = -(b?.hp || 0) * 20 - Math.abs((b?.x ?? P.x) - P.x) * 0.8 + (b?.kind === 'lenin' ? b.variant * 900 + b.crack * 120 : b?.kind === 'dzierzynski' ? b.variant * 400 : !b || b.again ? 5000 : 0) + P.hp * 14;
-      const walk = -near - sum / n * 0.5 + P.hp * 12 - c.plat.tiles.flat().filter(q => q === 'O' || q === '*').length * 60 + (P.wall && g.castle.can.climb && tileAt(c.plat, Math.floor((P.x + P.face * 14) / TILE), 6) === 'X' ? (216 - P.y) * 0.8 : 0);
-      const s = left ? (goal === '%' || goal === (P.x < 100 ? 'P' : 'L') ? 3000 : -1e5) + P.hp * 6 : (boss ? fight : walk) + Math.random() * 6 - (P.ground ? 0 : 15);
+      const walk = -near - sum / n * 0.5 + P.hp * 12 - c.plat.tiles.flat().filter(q => 'O*/&'.includes(q)).length * 60 + (P.wall && g.castle.can.climb && tileAt(c.plat, Math.floor((P.x + P.face * 14) / TILE), 6) === 'X' ? (216 - P.y) * 0.8 : 0);
+      const mob = prey && -c.plat.things.filter(o => WALKERS.includes(o.kind)).reduce((n, o) => n + o.hp, 0) * 20 - Math.min(...c.plat.things.filter(o => WALKERS.includes(o.kind)).map(o => Math.abs(o.x - P.x)), 999) + P.hp * 12 + (c.plat.locked ? 0 : 5000);
+      const s = prey ? mob + Math.random() * 6 : left ? (goal === '%' || goal === (P.x < 100 ? 'P' : 'L') ? 3000 : -1e5) + P.hp * 6 : (boss ? fight : walk) + Math.random() * 6 - (P.ground ? 0 : 15);
       if (s > best) { best = s; plan = { m, at: i }; }
     }
   }
@@ -577,7 +595,7 @@ function mazeBot(g, i) {
 function brickBot(g) {
   const m = g.bricks, o = m.balls.filter(b => b.vy > 0).sort((a, b) => b.y - a.y)[0], bomb = m.drops.find(d => d.kind === 'wezwanie' && d.y > 150 && Math.abs(d.x - g.player.x) < 24);
   const to = o && o.y > 110 ? o.x + Math.sin(g.t / 50) * 10 : bomb ? g.player.x + (bomb.x < g.player.x ? 40 : -40) : g.player.x;
-  return { ...NONE, x: Math.abs(to - g.player.x) < 5 ? 0 : Math.sign(to - g.player.x), laser: g.energy > 90 && m.bricks.some(b => Math.abs(b.x - g.player.x) < 20) };
+  return { ...NONE, hit: !!o && o.y > 170 && g.t % 3 === 0, x: Math.abs(to - g.player.x) < 5 ? 0 : Math.sign(to - g.player.x), laser: g.energy > 90 && m.bricks.some(b => Math.abs(b.x - g.player.x) < 20) };
 }
 // Kolejka: BFS do numerka albo do okienka; bez drogi idzie w dowolne wolne pole.
 function queueBot(g) {
@@ -596,7 +614,7 @@ function kontraBot(g) {
   const k = g.kontra, p = g.player;
   if (k.pick) return { ...NONE, hit: true };
   const wait = k.foes.some(o => 'st'.includes(o.type) && o.x > p.x && o.x - p.x < 190 && o.t < (o.seen ??= o.t) + 400);
-  return { ...NONE, ...brain(g, p, k.arena ? g.cam + 130 + Math.sin(k.t / 60) * 50 : wait ? p.x : p.x + 100) };
+  return { ...NONE, laser: g.energy >= 100 && (k.arena || k.shots.filter(s => !s.own && Math.hypot(s.x - p.x, s.y - p.y) < 130).length > 2), ...brain(g, p, k.arena ? g.cam + 130 + Math.sin(k.t / 60) * 50 : wait ? p.x : p.x + 100) };
 }
 const BOTS = { kontra: kontraBot, zamek: castleBot, cegly: brickBot, kolejka: queueBot, walka: brawlBot, poscig: chaseBot, lot: flightBot, platforma: platBot, labirynt: mazeBot };
 const picks = [2, 0, 2, 0, 2, 0, 2];
@@ -613,8 +631,9 @@ STAGES.forEach((s, stage) => {
       let tries = s.mode === 'zamek' ? 3 : 1, g; while (tries--) { // po porażce w zamku wraca się do hydrantu
       g = newGame(stage, CAMPAIGN.includes(stage) && !level ? picks.slice(0, CAMPAIGN.indexOf(stage)) : [], 0, level, level + 1);
       if (g.castle) tourStart(g, n);
+      const late = []; // LAG: tyle klatek spóźnia się gracz; 12 to ludzki refleks
       for (let i = 0; i < (s.mode === 'platforma' ? 15000 : s.mode === 'zamek' ? 9000 : 60000) && g.state === 'play'; i++) {
-        update(g, BOTS[s.mode](g, i));
+        late.push(BOTS[s.mode](g, i)); update(g, late.length > (+process.env.LAG || 0) ? late.shift() : { ...NONE, hit: !!g.kontra?.pick });
         for (const it of g.items) assert(it.x > g.cam || g.locked, 'jedzenie uciekło za kamerę');
       }
       if (g.state === 'win') break;
@@ -625,6 +644,7 @@ STAGES.forEach((s, stage) => {
     }
     if (wins < games && process.env.STUCK) console.log('stanął w kaflu', stuck);
     console.log(`${stage}.${level} ${name}: bot wygrał ${wins}/${games}, średnio ${Math.round(ticks / games / 60)} s` + (waves ? `, fal ${(waves / games).toFixed(1)}` : ''));
+    if (process.env.LAG) return;
     if (stage === ENDLESS) assert(wins === 0 && waves > 30);
     else assert(s.mode === 'zamek' ? wins === games : wins > 0, `${name}: nie da się przejść`);
   });

@@ -59,7 +59,7 @@ const mateOf = (k, h) => k.duo.find(o => o !== h);
 function hurtHero(g, h, dmg, dir) {
   const k = g.kontra;
   if (h.safe > 0 || h.out) return;
-  if (!g.level) dmg *= 0.7; // pierwszy poziom uczy
+  dmg *= [0.6, 0.65, 0.7, 0.75][g.level]; // pierwsze poziomy uczą
   h.hp = Math.max(0, h.hp - (h === g.player ? suitTakes(g, dmg) : dmg * 0.5)); h.safe = 80; h.flash = 6; h.vy = -4;
   g.events.push({ type: 'hit', x: h.x, y: h.y + 45, dir, knock: true, hero: true });
   if (h.hp > 0) return;
@@ -142,12 +142,19 @@ function hitFoe(g, o, dmg) {
   o.hp = Math.max(0, o.hp - dmg); o.flash = 5;
   g.events.push({ type: 'bosshit', x: o.x, y: o.y - o.h / 2 });
   if (o.hp > 0 || o.dead) return;
-  o.dead = true; g.score += o.score;
+  o.dead = true; g.score += o.score; g.energy = Math.min(100, g.energy + 8);
   g.events.push({ type: o.part ? 'boom' : 'pop', x: o.x, y: o.y - o.h / 2 });
   if (KINDS[o.kind] && Math.random() < 0.3) g.events.push({ type: 'quip', kind: o.kind, x: o.x, y: o.y + 50 });
 }
 const shootAt = (g, x, y, speed, spread = 0, more = {}) => { const p = g.player, a = Math.atan2(p.y - p.h / 2 - y, p.x - x) + spread; g.kontra.shots.push({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, dmg: 10, t: 0, ...more }); };
 
+// Salwa: kasuje wrogie pociski i rani wszystkich na ekranie; ładuje się pokonanymi.
+function salvo(g) {
+  const k = g.kontra, p = g.player;
+  g.energy = 0; p.safe = Math.max(p.safe, 60); k.shots = k.shots.filter(s => s.own);
+  for (const o of k.foes) if (!o.shut && o.x > g.cam - 10 && o.x < g.cam + W + 10) hitFoe(g, o, 40);
+  g.events.push({ type: 'foamwave', x: p.x, y: p.y, text: p.variant ? 'SALWA HONOROWA!' : undefined });
+}
 function stepKontraFoe(g, o) {
   const k = g.kontra, p = g.player;
   if (o.x > g.cam + W + 30 && !o.awake) return;
@@ -264,10 +271,11 @@ function stepKontra(g, inp) {
     g.levelT = g.t;
     if (inp.x && inp.x !== k.held) { const want = inp.x > 0 ? 1 : 0; g.player = k.duo.find(h => h.variant === want); }
     k.held = inp.x;
-    if (inp.hit || inp.jump) { k.pick = false; g.player.x = 80; mateOf(k, g.player).x = 50; g.events.push({ type: 'korwin', x: 120, y: 200 }); }
+    if (inp.hit || inp.jump) { k.pick = false; g.energy = 50; g.player.x = 80; mateOf(k, g.player).x = 50; g.events.push({ type: 'korwin', x: 120, y: 200 }); }
     return;
   }
   k.t++;
+  if (inp.laser) { if (g.energy >= 100) salvo(g); else g.events.push({ type: 'empty' }); }
   const end = k.width - W;
   stepHero(g, g.player, inp);
   if (g.state !== 'play') return;

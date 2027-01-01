@@ -37,6 +37,8 @@ function drawTiles(pl, cam, soil, dark) {
       const d = ch === '>' ? 1 : -1, o = Math.floor(clock / 3) * d; for (let i = 0; i < 3; i++) { const sx = (((i * 8 + o) % 24) + 24) % 24; r(x + Math.min(sx, 21), y + 2, 3, 4, '#f2c230'); }
       r(x + 8, y + 10, 8, 8, '#18181c'); r(x + 10, y + 12, 4, 4, '#a8a8b0');
     }
+    if (ch === '/') { r(x + 3, y, 18, TILE, '#111'); r(x + 4, y, 16, TILE, '#f4f0e8'); for (let i = 0; i < 4; i++) r(x + 4 + i * 4, y + (i * 6) % 24, 4, 11, '#d82838'); r(x + 1, y + 11, 22, 2, '#111'); }
+    if (ch === '&') { r(x, y, TILE, TILE, '#241c1c'); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) r(x + 1 + j * 12, y + 1 + i * 12, 10, 10, (cy + i + j) % 2 ? '#9c6048' : '#84503c'); for (const [a, b, w, h] of [[11, 2, 2, 8], [8, 9, 4, 2], [7, 10, 2, 8], [12, 15, 6, 2]]) r(x + a, y + b, w, h, '#140c0c'); }
     if (ch === '%') { r(x, y, TILE, TILE, '#14181c'); r(x + 1, y + 1, 22, 22, '#5c7080'); r(x + 1, y + 1, 22, 2, '#8ca4b4'); for (const k of [3, 13]) { r(x + 3, y + k, 18, 8, '#465662'); r(x + 7, y + k + 2, 10, 2, '#ece8dc'); r(x + 10, y + k + 5, 4, 2, '#c8d0d8'); } }
     if (ch === '*') { r(x, y, TILE, TILE, '#2c5c84'); r(x + 1, y + 1, 22, 22, '#8cd0ec'); r(x + 1, y + 1, 22, 3, '#e8fcff'); r(x + 4, y + 7, 2, 9, '#e8fcff'); r(x + 14, y + 11, 6, 2, '#c0ecfc'); r(x + 10, y + 16, 2, 5, '#58a8d0'); }
     if (ch === '|') { r(x + 4, y, 16, TILE, '#181008'); for (const k of [5, 10, 15]) { r(x + k, y, 4, TILE, '#a87c20'); r(x + k, y, 1, TILE, '#f2d060'); } if (cy % 3 === 0) r(x + 2, y + 9, 20, 5, '#6c4c10'); if (cy === 7) { r(x + 5, y + 2, 14, 14, '#111'); r(x + 7, y + 4, 10, 10, '#f2c230'); r(x + 11, y + 7, 2, 4, '#111'); } }
@@ -133,8 +135,8 @@ function drawCritter(o, x, y) {
   else if (o.kind === 'serce') { const b = Math.sin(clock / 12) * 2; for (const [k, col] of [[2, '#111'], [0, '#e02838']]) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x - 5, y - 14 + b, 6 + k, 0, 7); ctx.arc(x + 5, y - 14 + b, 6 + k, 0, 7); ctx.moveTo(x - 11 - k, y - 11 + b); ctx.lineTo(x, y + 2 + k + b); ctx.lineTo(x + 11 + k, y - 11 + b); ctx.fill(); } r(-7, -17 + b, 3, 3, '#ffb0b0'); }
   else if (o.kind === 'moc') { const b = Math.round(Math.sin(clock / 14) * 3), a = clock / 20; for (let i = 0; i < 8; i++) r(Math.cos(a + i * 0.785) * 22 - 1, -20 + b + Math.sin(a + i * 0.785) * 22, 3, 3, i % 2 ? '#ffd840' : '#fff'); r(-13, -33 + b, 26, 26, '#111'); r(-11, -31 + b, 22, 22, '#8c1428'); text(ctx, { foam: 'P', slide: 'S', laser: 'K', climb: 'L', pound: 'U', air: '2' }[o.moc], x, y - 33 + b, '#ffd840', 15, 'center'); }
   else if (o.kind === 'sklep') {
-    drawSmall({ ...fighter('hero', 0, 0), variant: 1, t: o.t }, x, y, g.player.x - g.cam < x ? -1 : 1, 0.5); r(-34, -22, 26, 22, '#111'); r(-32, -20, 22, 20, '#a87444'); r(-35, -25, 28, 5, '#f2c230');
-    text(ctx, 'WOLNY RYNEK', x, y - 96, '#ffd840', 9, 'center'); text(ctx, tr(PERK_TEXT[g.castle.bought % 3][0]) + ': ' + price(g) + ' $', x, y - 82, g.plat.coins >= price(g) ? '#80e070' : '#ff8070', 8, 'center'); text(ctx, '[W] - KUP', x, y - 70, '#fff', 8, 'center');
+    drawSmall({ ...fighter('hero', 0, 0), variant: 2, t: o.t }, x, y, g.player.x - g.cam < x ? -1 : 1, 0.5); r(-34, -22, 26, 22, '#111'); r(-32, -20, 22, 20, '#a87444'); r(-35, -25, 28, 5, '#f2c230');
+    text(ctx, 'MĘDRZEC MICHALKIEWICZ', x, y - 96, '#ffd840', 9, 'center'); text(ctx, tr(PERK_TEXT[g.castle.bought % 3][0]) + ': ' + price(g) + ' $', x, y - 82, g.plat.coins >= price(g) ? '#80e070' : '#ff8070', 8, 'center'); text(ctx, '[W] - KUP', x, y - 70, '#fff', 8, 'center');
   }
   else if (o.kind === 'sopel') { const k = o.fall && o.fall < 20 ? clock % 4 - 1 : 0; if (!o.fall || o.fall < 20) r(-12, -27, 24, 5, '#d8f4fc'); for (let i = 0; i < 6; i++) r(-6 + i + k, -24 + i * 4, 12 - i * 2, 4, i % 2 ? '#8cd0ec' : '#c8f0fc'); r(-3 + k, -22, 2, 12, '#fff'); }
   else if (o.kind === 'teza') { const b = Math.round(Math.sin(clock / 12) * 2); r(-10, -23 + b, 20, 20, '#3c2810'); r(-9, -22 + b, 18, 18, '#f4e4b0'); for (let i = 0; i < 3; i++) r(-6, -19 + b + i * 4, 12, 1, '#806030'); r(-2, -24 + b, 4, 4, '#8c8894'); }
@@ -146,11 +148,19 @@ function drawCritter(o, x, y) {
   if (o.foamed && !WALKERS.includes(o.kind) && o.kind !== 'ksef') for (const [a, b, s] of [[-12, -4, 9], [-3, -9, 11], [6, -3, 8]]) { r(a, b - o.h / 2, s, s, '#c4d4e0'); r(a + 1, b - o.h / 2, s - 2, s - 2, '#fff'); }
 }
 
+// Podpowiedź w zamku: czego wymaga blokada, kto to umie i gdzie tego szukać. sage: rada mędrca.
+function drawTip({ k, sage }) {
+  const owner = OWNER[k], lacks = k in MOCE && !g.castle.can[k], boss = lacks && CASTLE.find(r => r.moc === k);
+  const a = k === 'final' ? 'MASZ WSZYSTKIE MOCE. WRACAJ NA SCHODY I DO GÓRY!' : k === '/' ? 'TAŚMĘ TNIE SZABLA KORWINA [J]' : k === '&' ? 'ŚCIANĘ ROZBIJA GAŚNICA BRAUNA [J]' : MOCE[k];
+  const b = lacks ? tr(sage ? 'MĘDRZEC RADZI. CEL: ' : 'BRAK TEJ MOCY. SZUKAJ: ') + tr(boss.name) : owner !== undefined && owner !== g.player.variant ? tr('ZMIEŃ BOHATERA [E]: ') + ['BRAUN', 'KORWIN'][owner] : '';
+  ctx.fillStyle = '#08060ce0'; ctx.fillRect(60, 226, W - 120, b ? 34 : 20); ctx.fillStyle = '#ffd840'; ctx.fillRect(60, 226, W - 120, 1);
+  text(ctx, a, W / 2, 230, '#fff', 9, 'center'); if (b) text(ctx, b, W / 2, 244, '#ffd840', 9, 'center');
+}
 // Mapa zamku: odwiedzone komnaty, a obok nich zarysy tych, do których widać przejście.
 function drawCastleMap(x0, y0, cw, ch, full) {
-  const { seen, can } = g.castle, r = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+  const { seen, can } = g.castle, next = CASTLE.find(r => r.moc === nextPower(g)), r = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
   for (const o of CASTLE) {
-    if (!seen[o.id]) continue;
+    if (!seen[o.id]) { if (o === next && clock % 40 < 26) text(ctx, '!', x0 + (o.x + o.w / 2) * cw, y0 + o.y * ch, '#ff6050', full ? 14 : 7, 'center'); continue; } // cel na mapie
     const x = x0 + o.x * cw, y = y0 + o.y * ch, w = o.w * cw, here = o.id === g.castle.room, boss = o.put.find(([, , s]) => CRITTERS[s]?.boss), won = boss && g.castle.taken[o.id + ',' + boss[0] + ',' + boss[1]];
     r(x, y, w - 1, ch - 1, '#111'); r(x + 1, y + 1, w - 3, ch - 3, here ? (clock % 40 < 26 ? '#ffd840' : '#a87c10') : boss ? (won ? '#4c6c4c' : '#8c2030') : '#4c5c7c');
     if (o.out.includes('L')) r(x - 1, y + ch / 2 - 1, 2, 2, '#fff'); if (o.out.includes('P')) r(x + w - 2, y + ch / 2 - 1, 2, 2, '#fff');
@@ -277,6 +287,7 @@ function drawBricks() {
   }
   for (const o of m.jets) { r(o.x - 3, o.y - 5, 6, 10, '#c4d4e0'); r(o.x - 2, o.y - 6, 4, 9, '#fff'); }
   const coin = (x, y) => { ctx.fillStyle = '#201408'; ctx.beginPath(); ctx.arc(x, y, BALL_R + 1, 0, 7); ctx.fill(); ctx.fillStyle = '#f2c230'; ctx.beginPath(); ctx.arc(x, y, BALL_R, 0, 7); ctx.fill(); r(x - 1, y - 3, 2, 6, '#8c6410'); r(x - 3, y - 3, 2, 2, '#fff0a0'); };
+  for (const o of m.balls) if (o.fire) for (let i = 4; i > 0; i--) { const s = 3 / Math.hypot(o.vx, o.vy); ctx.fillStyle = ['#ffe080', '#ffb030', '#f06020', '#a02010'][i - 1]; ctx.beginPath(); ctx.arc(o.x - o.vx * s * i * 1.6, o.y - o.vy * s * i * 1.6, BALL_R + 2 - i, 0, 7); ctx.fill(); }
   for (const o of m.balls) coin(Math.round(o.x), Math.round(o.y));
   if (!m.balls.length) coin(x, PADDLE_Y - BALL_R - 1);
 }
@@ -356,7 +367,7 @@ function wrapText(s, max) {
 function drawSaid() {
   const lines = wrapText('„' + tr(said) + '”', 50), h = lines.length * 12 + 14, y = hintT > 0 ? 116 : 60; // pod podpowiedzią etapu albo pod paskami
   ctx.fillStyle = '#08060cd0'; ctx.fillRect(40, y, W - 80, h); ctx.fillStyle = '#ffd840'; ctx.fillRect(40, y, W - 80, 1);
-  lines.forEach((s, i) => text(ctx, s, W / 2, y + 2 + i * 12, '#fff', 9, 'center')); text(ctx, 'GRZEGORZ BRAUN, SEJM 2024', W / 2, y - 11 + h, '#c8c0d0', 7, 'center');
+  lines.forEach((s, i) => text(ctx, s, W / 2, y + 2 + i * 12, '#fff', 9, 'center')); text(ctx, saidT > 0 ? 'JANUSZ KORWIN-MIKKE' : 'GRZEGORZ BRAUN, SEJM 2024', W / 2, y - 11 + h, '#c8c0d0', 7, 'center');
 }
 function drawNote() {
   ctx.fillStyle = '#17131c'; ctx.fillRect(0, 0, W, H); ctx.drawImage(near, 500, 0, W, H, 0, 0, W, H); shade(0.86);
@@ -396,7 +407,7 @@ function drawTitle() {
 
 // --- Kontra ---
 const KONTRA_LOOK = [['', '#1c4430', '#5c6c3c', '#40502c'], ['skarbiec', '#24384c', '#64707c', '#48525c'], ['', '#6c3424', '#7c6c64', '#5c504c'], ['kuznica', '#3c1820', '#6c4c50', '#4c3438']];
-const ARM_COL = { zwykla: '#e8f4fc', seria: '#ffd840', rozprysk: '#ff8040', laser: '#ff3030', fala: '#a8e0ff' }, ARM_SIGN = { rozprysk: 'R', seria: 'S', laser: 'L', fala: 'F' };
+const ARM_SIGN = { rozprysk: 'R', seria: 'S', laser: 'L', fala: 'F' };
 function drawKontra() {
   const k = g.kontra, cam = Math.round(g.cam), [scene, sky, soil, dark] = KONTRA_LOOK[g.level];
   const r = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
@@ -419,16 +430,34 @@ function drawKontra() {
   for (const o of k.foes) { const x = Math.round(o.x - cam), y = Math.round(o.y); if (x > -80 && x < W + 80) drawKontraFoe(o, x, y, r, disc); }
   for (const h of [...k.duo].sort(a => a === g.player ? 1 : -1)) if (!h.out && !(h.safe > 0 && h.safe % 6 < 3)) {
     const x = h.x - cam, [mx, my] = muzzle(h);
-    if (h.h < 30) { ctx.save(); ctx.translate(Math.round(x), Math.round(h.y) - 9); ctx.rotate(h.face * 1.4); drawSmall({ ...h, state: 'idle' }, 0, 14, h.face, 0.44); ctx.restore(); }
-    else drawSmall(h, x, h.y, h.face, 0.5);
-    ctx.lineCap = 'butt'; for (const [w, col] of [[7, '#111'], [4, h.variant ? '#c8d4e0' : '#d02828'], [1, '#ffffff90']]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x + (h.h < 30 ? h.face * 8 : 0), h.y - (h.h < 30 ? 9 : 31)); ctx.lineTo(mx - cam, my); ctx.stroke(); }
+    if (h.h < 30) { ctx.save(); ctx.translate(Math.round(x), Math.round(h.y) - 9); ctx.rotate(h.face * 1.4); drawSmall({ ...h, state: 'idle', bare: true }, 0, 14, h.face, 0.44); ctx.restore(); }
+    else drawSmall({ ...h, bare: !h.variant }, x, h.y, h.face, 0.5);
+    drawGun(h, x);
     if (h === g.player) text(ctx, '▼', x, h.y - (h.h < 30 ? 36 : 72), '#ffd840', 8, 'center');
   }
   for (const s of k.shots) { const x = s.x - cam, y = s.y;
-    if (!s.own) { if (s.look) drawThing({ kind: s.look, x, y: y + 8 }); else { disc(x, y, 6, '#50101c'); disc(x, y, 4, '#ff4858'); disc(x - 1, y - 1, 1.5, '#fff'); } continue; }
+    if (!s.own) { if (s.look) drawThing({ kind: s.look, x, y: y + 8 }); else { disc(x, y, 6, '#2c0c48'); disc(x, y, 4, '#c060ff'); disc(x - 1, y - 1, 1.5, '#fff'); } continue; }
     if (s.arm === 'laser') { for (const [w, col] of [[6, '#ff282870'], [3, '#fff4e0']]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x - s.vx * 2.4, y - s.vy * 2.4); ctx.lineTo(x, y); ctx.stroke(); } continue; }
-    const rad = s.arm === 'fala' ? 9 : s.arm === 'seria' ? 3 : 4; disc(x, y, rad + 1.5, '#111'); disc(x, y, rad, s.variant && s.arm === 'zwykla' ? '#f06070' : ARM_COL[s.arm]); disc(x - 1, y - 1, rad * 0.4, '#fff');
+    if (s.variant && s.t < 14) disc(x - s.vx * 1.6, y - s.vy * 1.6, 5 - s.t / 4, '#c8c8c8a0'); // dym prochowy
+    const rad = s.arm === 'fala' ? 9 : s.arm === 'seria' ? 3 : 4; disc(x, y, rad + 1.5, '#111'); disc(x, y, rad, s.arm === 'fala' ? '#a8e0ff' : s.variant ? '#8c929c' : '#f02c30'); disc(x - 1, y - 1, rad * 0.4, '#fff');
   }
+}
+// Broń w Kontrze: gaśnica Brauna albo garłacz Korwina, obrócone w stronę celowania.
+function drawGun(h, x) {
+  const low = h.h < 30, [ax, ay] = low ? [h.face, 0] : h.aim, a = Math.atan2(ay, ax), kick = h.wait > ARMS[h.arm].rate - 4 ? -2 : 0;
+  const r = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+  const poly = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); for (const [x, y] of pts) ctx.lineTo(x, y); ctx.fill(); };
+  ctx.save(); ctx.translate(Math.round(x) + (low ? h.face * 8 : 0), Math.round(h.y) - (low ? 9 : 31)); ctx.rotate(a); ctx.scale(1, ax < 0 || (!ax && h.face < 0) ? -1 : 1); ctx.translate(kick, 0);
+  if (h.variant) { // garłacz: kolba, kurek ze skałką, mosiężna lufa z kielichem
+    poly([[-12, 1], [-2, -4], [12, -4], [12, 3], [0, 4], [-11, 9]], '#111'); poly([[-11, 2], [-1, -3], [11, -3], [11, 2], [0, 3], [-10, 7]], '#8c4c20'); r(-1, -2, 11, 1, '#c07838');
+    poly([[4, -5], [18, -5], [26, -9], [26, 6], [18, 2], [4, 2]], '#111'); poly([[5, -4], [18, -4], [25, -7], [25, 4], [18, 1], [5, 1]], '#d8a830'); r(6, -3, 13, 1, '#fff0a0'); r(23, -6, 2, 9, '#7c5410');
+    r(1, -9, 3, 6, '#111'); r(0, -10, 5, 3, '#a8b0bc'); r(2, 4, 4, 3, '#d8a830');
+  } else { // gaśnica: butla pod pachą, zawór, czarna dysza
+    r(-10, -6, 24, 13, '#111'); r(-9, -5, 22, 11, '#c8141c'); r(-9, -4, 22, 2, '#ff6058'); r(-4, -5, 8, 11, '#f0ece0'); r(-2, -1, 4, 3, '#c8141c');
+    r(13, -3, 4, 7, '#55555e'); r(10, -10, 9, 3, '#111'); r(13, -8, 2, 5, '#2b2b30'); poly([[16, -3], [25, -6], [25, 7], [16, 4]], '#111'); r(22, -4, 2, 9, '#55555e');
+  }
+  r(4, 2, 6, 5, '#111'); r(5, 3, 4, 3, h.variant ? '#e4ac84' : '#d89c78'); // dłoń
+  ctx.restore();
 }
 function drawKontraFoe(o, x, y, r, disc) {
   const hot = o.flash > 2;

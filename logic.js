@@ -33,7 +33,7 @@ const STAGES = [
   { name: 'OBRADY BEZ KOŃCA', hint: 'ILE FAL WYTRZYMASZ?', mode: 'walka', scene: 'sala', endless: true, bins: [[240, 192]], waves: [] },
   { name: 'SKOK NA BUDŻET', hint: 'SKOK [L], CIOS [J], PIANA [I], WŚLIZG [S], ODBIJAJ SIĘ OD ŚCIAN', mode: 'platforma' },
   { name: 'GABINETY 3D', hint: 'MYSZ: OBRÓT, WASD: RUCH, KLIK: CIOS, PRAWY: PIANA, SPACJA: LASER', mode: 'labirynt' },
-  { name: 'ZBIJANIE PODATKÓW', hint: 'MYSZ LUB STRZAŁKI: RUCH, KLIK: LASER, PRAWY: ZWOLNIENIE', mode: 'cegly' },
+  { name: 'ZBIJANIE PODATKÓW', hint: 'MYSZ LUB STRZAŁKI: RUCH, KLIK [J]: PODBICIE, [K]: LASER, PRAWY [I]: WOLNIEJ', mode: 'cegly' },
   { name: 'KOLEJKA DO OKIENKA', hint: 'ZBIERAJ NUMERKI, PROWADŹ KOLEJKĘ DO OKIENKA, LASER [K]', mode: 'kolejka' },
   { name: 'MUZEUM REWOLUCJI', hint: 'POMNIK LENINA KRUSZY PIANA [I]', mode: 'walka', scene: 'muzeum',
     bins: [[360, 200], [800, 206], [1260, 198], [1720, 204]], waves: [
@@ -114,8 +114,8 @@ const STAGES = [
       { at: 980, foes: ['czekista', 'donosiciel', 'czekista', 'czekista', 'donosiciel'] },
       { at: 1440, foes: ['dzierzynski', 'czekista'] },
     ] },
-  { name: 'ZAMEK EUROKOŁCHOZU', hint: 'SKOK [L], CIOS [J], DRZWI I SKLEP [W], MAPA W PAUZIE [P]', mode: 'zamek' },
-  { name: 'KONTRA', hint: 'STRZAŁ [J] TRZYMAJ, CELUJ STRZAŁKAMI, SKOK [L], PADNIJ [S]', mode: 'kontra' },
+  { name: 'ZAMEK EUROKOŁCHOZU', hint: 'ZMIANA BOHATERA [E], CIOS [J], DRZWI I RADA MĘDRCA [W], MAPA [P]', mode: 'zamek' },
+  { name: 'KONTRA', hint: 'STRZAŁ [J] TRZYMAJ, CELUJ STRZAŁKAMI, SKOK [L], PADNIJ [S], SALWA [K]', mode: 'kontra' },
   { name: 'MINISTERSTWO RÓWNOŚCI', hint: 'PARYTET CIOSÓW: BIJ RAZ Z LEWEJ, RAZ Z PRAWEJ', mode: 'walka', scene: 'rownosc',
     bins: [[330, 200], [780, 206], [1220, 198]], waves: [
       { at: 60, foes: ['parytet', 'nowomowa', 'parytet'] },
@@ -715,7 +715,7 @@ function finish(g) { g.state = 'win'; g.events.push({ type: 'win' }); }
 
 function stepBudget(g) {
   const burning = g.bins.filter(b => b.fire).length;
-  g.budget = Math.max(0, g.budget - burning * 0.022);
+  g.budget = Math.max(0, g.budget - burning * 0.018);
   if (g.budget === 0) { g.state = 'over'; g.events.push({ type: 'over' }); return; }
   if (g.time > 0) {
     g.time--;

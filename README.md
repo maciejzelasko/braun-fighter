@@ -12,17 +12,17 @@ Etapy: Ulica Urzędów (bijatyka), Pościg za Bismarckiem (bieg z przeszkodami),
 
 Gry do wyboru w menu, każda ma swój adres z numerem poziomu: `#/campaign/1`…`17`, `#/platformer/1`…`16`, `#/3d/1`…`7` (labirynt widziany z oczu), `#/breakout/1`…`11` (arkanoid z podatkami), `#/queue/1`…`7` (wąż: kolejka do okienka), `#/chase/1`…`6`, `#/flight/1`…`5`, `#/endless`, `#/castle` i `#/contra/1`…`4`. Poziom, którego jeszcze nie odblokowano, cofa do najdalszego dostępnego. Za poziom są do trzech gwiazdek: za ukończenie, za co najmniej połowę życia i za czas.
 
-Mysz: w 3D obraca widok (lewy przycisk bije, prawy pieni, środkowy lub spacja strzela laserem, WASD chodzi), w arkanoidzie prowadzi paletkę, w locie prowadzi bohatera. Esc puszcza mysz i włącza pauzę.
+Mysz: w 3D obraca widok (lewy przycisk bije, prawy pieni, środkowy lub spacja strzela laserem, WASD chodzi), w arkanoidzie prowadzi paletkę (klik w chwili odbicia podbija monetę, która przelatuje przez klocki), w locie prowadzi bohatera. Esc puszcza mysz i włącza pauzę.
 
 Superstrażak: po zjedzeniu grochówki albo ugaszeniu kilku pożarów w bijatyce Braun na 15 sekund dostaje hełm, strój i pelerynę. Strój przyjmuje ciosy zamiast życia (każdy skraca go o 5 sekund), piana się nie kończy, a resztę mocy ustala tryb: taranowanie, potrójny strzał, sikawka albo topór.
 
 W 3D strzałki w bok obracają, A i D to krok w bok. W platformówce co dwa poziomy zmienia się zasada gry (ciemność, lot, lód, bramy, ogień, barwy, rynek), a co drugi poziom kończy się szefem. Piana na ziemi oślepia tam wrogów, a w powietrzu unosi. `S` na ziemi to wślizg, a od ściany można się odbić. W pościgu góra i dół zmieniają pas, rampy wybijają w górę, a 12 monet daje turbo; piana zmiata teczki i wydłuża skok.
 
-Zamek Eurokołchozu (`#/castle`) to metroidvania: 28 połączonych komnat, sześciu szefów pilnuje sześciu mocy (piana, wślizg, laser, odbicie od ścian, uderzenie z góry, skok w powietrzu), a moce otwierają dalszą drogę do Wieży Babel. Hydrant zapisuje grę, Korwin sprzedaje ulepszenia za monety, mapa jest w pauzie.
+Zamek Eurokołchozu (`#/castle`) to metroidvania dla duetu: 28 połączonych komnat, a `E` w każdej chwili zmienia Brauna na Korwina. Każdy ma osobne życie, a ten, który czeka, odpoczywa. Gdy jeden padnie, wchodzi drugi. Braun ma pianę, laser i cios z góry, Korwin dłuższą szablę, muszkę, odbicie od ścian i skok w powietrzu; wślizg umieją obaj. Taśmy tnie tylko szabla, ściany rozbija tylko gaśnica. Sześciu szefów pilnuje sześciu mocy, a moce otwierają drogę do Wieży Babel. W komnatach z zasadzką wyjścia otwierają się po walce. Hydrant zapisuje grę. Mędrzec Michalkiewicz ulepsza bohaterów za monety i mówi, dokąd iść. Blokady same podpowiadają, czego wymagają, a `!` na mapie (w pauzie) to następny cel.
 
-Kontra (`#/contra`) to strzelanka w biegu. Wybierasz Brauna albo Korwina, drugi walczy u boku. `J` trzymany strzela, strzałki celują w ośmiu kierunkach, `S` kładzie na ziemię. Z latających paczek wypadają bronie. Gdy twój bohater padnie, przejmujesz partnera, a tamten wraca po 15 sekundach.
+Kontra (`#/contra`) to strzelanka w biegu. Wybierasz Brauna z gaśnicą albo Korwina z garłaczem, drugi walczy u boku. `J` trzymany strzela, strzałki celują w ośmiu kierunkach, `S` kładzie na ziemię. Z latających paczek wypadają bronie. Pokonani ładują pasek salwy (`K`), która kasuje wrogie pociski. Gdy twój bohater padnie, przejmujesz partnera, a tamten wraca po 15 sekundach.
 
-Korwin pomaga też w kampanii (raz na etap, gdy brakuje życia) i w pościgu. Jego kwestie to parodia stylu, a nie cytaty.
+Korwin pomaga też w kampanii (raz na etap, gdy brakuje życia) i w pościgu. Jego kwestie w dymkach to parodia stylu, a nie cytaty. Prawdziwe cytaty (za Wikicytatami) pokazują się w Kontrze, gdy to nim grasz.
 
 Język: angielski, a polski, gdy przeglądarka jest ustawiona na polski. Teksty w kodzie są po polsku, tłumaczenia są w `lang.js`.
 
@@ -33,6 +33,7 @@ Język: angielski, a polski, gdy przeglądarka jest ustawiona na polski. Teksty 
 | I, V (trzymaj) | piana: oślepia wrogów, gasi płonące śmietniki (leczy) |
 | K, X | laser z oka |
 | L, C, spacja | skok |
+| E, Q | zmiana bohatera w zamku |
 | P / M / Enter / Esc | pauza / dźwięk / start / menu |
 
 Test zasad gry i botów na każdym etapie: `node test.js`

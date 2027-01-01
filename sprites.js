@@ -54,7 +54,8 @@ function drawHelmet(c, x, y) {
 
 const STONE = { coat: '#84848c', coat2: '#a8a8b0', pants: '#74747c', pants2: '#94949c', shoe: '#5c5c64', skin: '#a0a0a8', tie: '#6c6c74', beardCol: '#6c6c74' };
 const VARIANTS = {
-  hero: [{}, { coat: '#4c5468', coat2: '#7c86a0', pants: '#3c4252', pants2: '#5c6478', skin: '#e4ac84', tie: '#eceaf2', wasy: '#ece8e0', muszka: '#c81c28', weapon: 'karabela' }], // 1: Korwin
+  hero: [{}, { coat: '#4c5468', coat2: '#7c86a0', pants: '#3c4252', pants2: '#5c6478', skin: '#e4ac84', tie: '#eceaf2', wasy: '#ece8e0', muszka: '#c81c28', weapon: 'karabela' }, // 1: Korwin
+    { coat: '#6c5838', coat2: '#a08c60', pants: '#4c4434', pants2: '#6c644c', skin: '#e0a880', tie: '#2c4c6c', hair: '#c8c8c8', wasy: '#c8c8c8', glasses: true, weapon: 'ksiega' }], // 2: mędrzec Michalkiewicz
   kollataj: [{ robe: true }, { coat: '#24408c', coat2: '#5878c8', weapon: 'mlotek' }], // zależy, kto przeżył
   lenin: [STONE, {}], // pomnik i człowiek
   // kluby posła obrotowego; barwy zmyślone, bez odniesienia do prawdziwych partii
@@ -207,7 +208,7 @@ function drawBody(c, L, p) {
     c.fillStyle = '#ff7068'; for (const [x, y] of [[-7, -2], [-5, 1], [5, -2], [7, 1]]) c.fillRect(mx + x - 1, my + y, 2, 2);
     c.fillStyle = '#701018'; c.fillRect(mx - 2, my - 3, 4, 6);
   }
-  if (L.weapon) {
+  if (L.weapon && !L.bare) {
     c.save(); c.translate(...hand); c.rotate(-p.wpn);
     const r = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
     if (L.weapon === 'gasnica') {
@@ -483,12 +484,12 @@ function drawMonster(c, f, name, pose) {
 const suitShown = () => g.hot > 120 || g.hot % 12 > 5; // pod koniec mruga
 const spriteCache = new Map();
 function sprite(f) {
-  const lull = f.state === 'foamed' && !!g?.player.variant, [name, full] = poseOf(f), pose = lull ? { ...full, blobs: false } : full, white = f.flash > 3 || (f.kind === 'granatnik' && f.state === 'attack' && f.t % 15 < 5), suit = f.kind === 'hero' && suitShown(), key = f.kind + f.variant + name + white + suit + lull;
+  const lull = f.state === 'foamed' && !!g?.player.variant, [name, full] = poseOf(f), pose = lull ? { ...full, blobs: false } : full, white = f.flash > 3 || (f.kind === 'granatnik' && f.state === 'attack' && f.t % 15 < 5), suit = f.kind === 'hero' && suitShown(), key = (f.bare ? 'bez' : '') + f.kind + f.variant + name + white + suit + lull;
   if (!spriteCache.has(key)) {
     const cv = canvas(SW, SH);
     const c = cv.getContext('2d', { willReadFrequently: true });
     if (MONSTERS[f.kind]) drawMonster(c, f, name, pose);
-    else drawBody(c, { ...LOOKS[f.kind], ...VARIANTS[f.kind]?.[f.variant], ...(suit && SUIT) }, pose);
+    else drawBody(c, { ...LOOKS[f.kind], ...VARIANTS[f.kind]?.[f.variant], ...(suit && SUIT), bare: f.bare }, pose);
     spriteCache.set(key, harden(cv, white));
   }
   return spriteCache.get(key);

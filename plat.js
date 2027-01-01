@@ -101,7 +101,7 @@ const CRITTERS = {
   b: { kind: 'bezpiecznik', w: 24, h: 30 },
   j: { kind: 'sopel', w: 12, h: 24, hp: 1, dmg: 10, score: 20, vx: 0 },
   K: { kind: 'teza', w: 20, h: 20 },
-  x: { kind: 'lenin', boss: true, w: 28, h: 78, hp: 120, dmg: 12, score: 3000, vx: 0, variant: 0, crack: 0, clock: 0 },
+  x: { kind: 'lenin', boss: true, w: 28, h: 78, hp: 100, dmg: 10, score: 3000, vx: 0, variant: 0, crack: 0, clock: 0 },
   u: { kind: 'luter', boss: true, w: 28, h: 78, hp: 150, dmg: 12, score: 3000, vx: 0 },
   C: { kind: 'katarzyna', boss: true, w: 30, h: 78, hp: 160, dmg: 12, score: 3000, vx: 0, cuts: 0, lost: 0 },
   D: { kind: 'dzierzynski', boss: true, w: 26, h: 78, hp: 130, dmg: 12, score: 3000, vx: 0, variant: 0, clock: 0 },
@@ -128,10 +128,10 @@ function initPlat(g) {
   if (room) for (const o of things) if (o.kind === 'trocki') { o.hp = o.maxHp = 80; o.dmg = 8; o.pace = 0.75; } // pierwszy szef zamku: bohater ma tylko gaśnicę
   g.plat = { rule, light: 0, slide: 0, gates, keys: 0, allKeys: things.filter(o => o.kind === 'teza').length, tiles, crumble: {}, things, width: tiles[0].length * TILE, coins: g.plat?.coins || 0, bumps: 0, fire: -380, age: 0, back: 0, salt: 0, swing: 0, beam: 0, hover: false, safeX: 40, arena: null, swap: false, slip: 0, cut: 0 };
   g.cam = 0; g.boss = null;
-  Object.assign(g.player, { variant: rule === 'rynek' ? 1 : 0, lift: null, x: 40, y: 9 * TILE, vx: 0, vy: 0, z: 0, ground: true, state: 'idle', face: 1 });
+  Object.assign(g.player, { variant: room ? g.castle.who : rule === 'rynek' ? 1 : 0, lift: null, x: 40, y: 9 * TILE, vx: 0, vy: 0, z: 0, ground: true, state: 'idle', face: 1 });
 }
 
-const isSolid = ch => '#B?Up><c%*|XRNO'.includes(ch) && ch !== '';
+const isSolid = ch => '#B?Up><c%*|XRNO/&'.includes(ch) && ch !== '';
 function tileAt(pl, cx, cy) {
   if (cx < 0 || cx >= pl.tiles[0].length) return '#';
   const ch = cy < 0 || cy >= ROWS ? ' ' : pl.tiles[cy][cx];
@@ -378,8 +378,8 @@ function pound(g, y) {
 // Ściana, od której da się odbić: bohater na nią napiera. Nie pod samym sufitem, bo przeskoczyłby bramę.
 const climbs = (pl, p) => p.wall && !p.ground && pl.rule !== 'lot' && p.y - p.h > 48 && tileAt(pl, Math.floor((p.x + p.face * 14) / TILE), Math.floor((p.y - 25) / TILE)) !== '|';
 function stepPlat(g, inp) {
-  const pl = g.plat, p = g.player, fly = pl.rule === 'lot', can = g.castle ? g.castle.can : { slide: true, climb: true, pound: true };
-  if (g.castle) { inp = castleInput(g, inp); if (g.plat !== pl) return; if (g.mix > 0) { g.mix--; inp.x = -inp.x; } }
+  const pl = g.plat, p = g.player, fly = pl.rule === 'lot', can = g.castle ? ables(g) : { slide: true, climb: true, pound: true };
+  if (g.castle) { inp = castleInput(g, inp); if (g.plat !== pl) return; Object.assign(can, ables(g)); if (g.mix > 0) { g.mix--; inp.x = -inp.x; } }
   if (++pl.age === 20 && pl.rule) g.events.push({ type: 'rule', text: RULE_TEXT[pl.rule] });
   if (pl.rule === 'ogien') inp = stepSodom(g, inp);
   if (pl.rule === 'klucze') stepGates(g);
@@ -461,18 +461,20 @@ function stepPlat(g, inp) {
 
   // ataki
   if (pl.spray) sprayPlat(g, p);
-  if (inp.hit && !pl.swing) { pl.swing = 20; pl.struck = []; g.events.push({ type: 'swing', x: p.x + p.face * 24, y: p.y + 20, dir: p.face }); }
+  if (inp.hit && !pl.swing) { pl.swing = g.castle && p.variant ? 15 : 20; pl.struck = []; g.events.push({ type: 'swing', x: p.x + p.face * 24, y: p.y + 20, dir: p.face }); }
   if (pl.swing > 6 && pl.swing < 16) {
     if (pl.rule === 'lod') for (const dx of [14, 36]) for (const dy of [6, 30, 54]) breakIce(g, Math.floor((p.x + p.face * dx) / TILE), Math.floor((p.y - dy) / TILE));
-    const reach = { x: p.x + p.face * 26, y: p.y + 2, w: 46, h: 62 };
-    for (const o of pl.things) if (o.hp > 0 && !pl.struck.includes(o) && o.h > 4 && overlap(reach, o)) { pl.struck.push(o); hitCritter(g, o, 20 * meleeMul(g)); }
+    const sabre = g.castle && p.variant, reach = { x: p.x + p.face * (sabre ? 34 : 26), y: p.y + 2, w: sabre ? 62 : 46, h: 62 }; // szabla sięga dalej i tnie szybciej, ale słabiej
+    if (g.castle) for (const dx of [14, 36]) cutGate(g, Math.floor((p.x + p.face * dx) / TILE));
+    for (const o of pl.things) if (o.hp > 0 && !pl.struck.includes(o) && o.h > 4 && overlap(reach, o)) { pl.struck.push(o); hitCritter(g, o, (sabre ? 15 : 20) * meleeMul(g)); }
   }
   if (inp.laser && !pl.beam) {
     if (g.energy < laserCost(g)) g.events.push({ type: 'empty' });
     else {
       g.energy -= laserCost(g); pl.beam = 18; g.events.push({ type: 'laser' }); pl.light = Math.max(pl.light, 70);
-      for (let d = 1; d < 12; d++) for (const dy of [6, 30, 50]) breakIce(g, Math.floor(p.x / TILE) + p.face * d, Math.floor((p.y - dy) / TILE));
-      for (const o of pl.things) if (o.hp > 0 && o.h > 4 && (o.x - p.x) * p.face > 0 && Math.abs(o.x - p.x) < W && o.y > p.y - 56 && o.y - o.h < p.y - 20) { if (o.kind === 'dzierzynski' && !o.variant) { o.variant = 1; o.clock = 0; g.events.push({ type: 'tax', text: 'MAMY GO!', x: o.x, y: o.y + 50 }); } hitCritter(g, o, 40); }
+      const bow = g.castle && p.variant; // muszka: bliżej i słabiej, lodu nie topi
+      if (!bow) for (let d = 1; d < 12; d++) for (const dy of [6, 30, 50]) breakIce(g, Math.floor(p.x / TILE) + p.face * d, Math.floor((p.y - dy) / TILE));
+      for (const o of pl.things) if (o.hp > 0 && o.h > 4 && (o.x - p.x) * p.face > 0 && Math.abs(o.x - p.x) < (bow ? 230 : W) && o.y > p.y - 56 && o.y - o.h < p.y - 20) { if (o.kind === 'dzierzynski' && !o.variant) { o.variant = 1; o.clock = 0; g.events.push({ type: 'tax', text: 'MAMY GO!', x: o.x, y: o.y + 50 }); } hitCritter(g, o, bow ? 25 : 40); }
     }
   }
 
@@ -502,6 +504,7 @@ function stepPlat(g, inp) {
   if (boss && !pl.arena && p.x > pl.width - 31 * TILE) { pl.arena = pl.width - 32 * TILE; g.boss = boss; g.events.push({ type: 'boss', kind: boss.kind }); pl.things.push({ kind: 'kielbasa', x: p.x + 90, y: 9 * TILE, w: 22, h: 20, t: 0 }); } // posiłek przed szefem
   g.cam = clamp(p.x - 200, pl.arena || 0, pl.width - W);
   p.state = pl.swing > 4 ? 'swing' : pl.spray ? 'foam' : !p.ground ? 'jump' : Math.abs(p.vx) > 0.1 ? 'walk' : 'idle';
+  if (g.castle && p.hp <= 0 && g.castle.hp[1 - p.variant] >= BACK) swapHero(g, true);
   if (p.hp <= 0 && g.state === 'play') { g.state = 'over'; g.events.push({ type: 'over' }); return; }
   if (g.castle && !g.cleared) stepCastle(g, inp);
 }
