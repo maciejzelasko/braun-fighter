@@ -38,7 +38,6 @@ const LOOKS = {
   grenadier: { leg: 25, torso: 36, arm: 17, wide: 21, limb: 10, coat: '#2c6448', coat2: '#58a07c', pants: '#e4dcc8', pants2: '#fff', shoe: '#14121a', skin: '#dca07c', tie: '#d02030', hat: '#1c1a20', weapon: 'pika' },
   targowiczanin: { leg: 24, torso: 36, arm: 16, wide: 24, limb: 9, coat: '#a83c30', coat2: '#e07858', pants: '#3c4c8c', pants2: '#5c70b8', shoe: '#c89c30', skin: '#dc9c74', tie: '#f2c230', hat: '#704020', robe: true, weapon: 'skarbonka' },
   czekista: { leg: 25, torso: 36, arm: 17, wide: 21, limb: 10, coat: '#1c1a1c', coat2: '#4c484c', pants: '#4c5038', pants2: '#6c7050', shoe: '#0c0a0c', skin: '#d89c78', tie: '#4c5038', cap: '#1c1a1c', star: true, weapon: 'szabla' },
-  fritz: { leg: 24, torso: 35, arm: 16, wide: 21, limb: 9, coat: '#3c4450', coat2: '#6c7888', pants: '#2c2c34', pants2: '#4c4c58', shoe: '#14121a', skin: '#e0a47c', tie: '#2c5ca0', hair: '#8c8880', weapon: '' }, // tylko w tle
   donosiciel: { leg: 24, torso: 33, arm: 16, wide: 18, limb: 9, coat: '#8c8474', coat2: '#b8b09c', pants: '#4c4840', pants2: '#6c6858', shoe: '#14121a', skin: '#e0a888', tie: '#4c4840', hat: '#5c5448', glasses: true, weapon: 'ulotki' },
 };
 
