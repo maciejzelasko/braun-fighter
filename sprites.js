@@ -44,6 +44,7 @@ function drawHelmet(c, x, y) {
 
 const STONE = { coat: '#84848c', coat2: '#a8a8b0', pants: '#74747c', pants2: '#94949c', shoe: '#5c5c64', skin: '#a0a0a8', tie: '#6c6c74', beardCol: '#6c6c74' };
 const VARIANTS = {
+  hero: [{}, { coat: '#4c5468', coat2: '#7c86a0', pants: '#3c4252', pants2: '#5c6478', skin: '#e4ac84', tie: '#eceaf2', hair: '#dcd8d0', beard: 'goatee', glasses: true, muszka: '#c81c28', weapon: 'laska' }], // 1: Korwin
   kollataj: [{ robe: true }, { coat: '#24408c', coat2: '#5878c8', weapon: 'mlotek' }], // zależy, kto przeżył
   lenin: [STONE, {}], // pomnik i człowiek
   // kluby posła obrotowego; barwy zmyślone, bez odniesienia do prawdziwych partii
@@ -138,6 +139,7 @@ function drawBody(c, L, p) {
   poly([at(0.05, 1), at(0.85, 1), at(0.95, 0.75), at(0.75, 0.3)], '#eceaf2');
   poly([at(0.4, 1), at(0.7, 1), at(0.85, 0.55), at(0.72, 0.3), at(0.55, 0.55)], L.tie);
   line([at(0, 0.98), at(0.65, 0.3), at(0.7, -0.2)], 1.4, L.coat2);
+  if (L.muszka) { const [mx, my] = at(0.55, 0.9); poly([[mx, my], [mx - 7, my - 5], [mx - 7, my + 5]], L.muszka); poly([[mx, my], [mx + 7, my - 5], [mx + 7, my + 5]], L.muszka); line([[mx, my - 1], [mx, my + 1]], 4, '#701018'); }
   if (L.helmet) { // kurtka zapięta pod szyję, pasy odblaskowe
     poly([at(-0.2, 1), at(0.85, 1), at(1.05, 0.5), at(1, -0.2), at(-0.2, -0.2)], L.coat);
     for (const v of [0.62, 0.12]) { line([at(-1, v), at(1, v)], 5, '#50503c'); line([at(-1, v), at(1, v)], 3, '#e8f060'); }
@@ -198,6 +200,8 @@ function drawBody(c, L, p) {
       for (const [x, y] of [[-1, 7], [4, 9], [4, 13], [-1, 15], [-6, 13], [-6, 9]]) r(x, y, 2, 2, '#ffd830');
     } else if (L.weapon === 'choragiewka') {
       line([[0, -5], [0, 32]], 3, '#c89c5c'); const [fa, fb] = L.flag || [L.coat, L.coat2]; r(0, 15, 17, 14, fb); r(0, 20, 17, 4, fa); r(13, 15, 4, 3, fa);
+    } else if (L.weapon === 'laska') {
+      line([[0, 0], [0, 40]], 4, '#3c2414'); line([[1, 2], [1, 36]], 1.3, '#8c5c34'); line([[0, 0], [0, -6], [-7, -6]], 4, '#d8b040'); r(-2, 38, 5, 4, '#d8b040');
     } else if (L.weapon === 'lupa') {
       line([[0, -5], [0, 14]], 4, '#4a2c18'); c.fillStyle = '#d8b040'; c.beginPath(); c.arc(0, 22, 10, 0, 7); c.fill();
       c.fillStyle = '#b8e4f4'; c.beginPath(); c.arc(0, 22, 7, 0, 7); c.fill(); r(-4, 18, 3, 4, '#fff');
@@ -240,7 +244,7 @@ function drawBody(c, L, p) {
     c.restore();
     line([hand, hand], L.limb - 1, L.skin);
   }
-  if (p.hose) {
+  if (p.hose && L.weapon === 'gasnica') {
     const [x, y] = nozzle;
     line([hand, [hand[0] + 12, hand[1] + 4], [x - 6, y + 9], [x, y]], 2.5, '#111');
     line([[x - 1, y], [x + 8, y]], 5, '#2b2b30'); line([nozzle, nozzle], L.limb - 1, L.skin);
@@ -454,7 +458,7 @@ function drawMonster(c, f, name, pose) {
 const suitShown = () => g.hot > 120 || g.hot % 12 > 5; // pod koniec mruga
 const spriteCache = new Map();
 function sprite(f) {
-  const [name, pose] = poseOf(f), white = f.flash > 3 || (f.kind === 'granatnik' && f.state === 'attack' && f.t % 15 < 5), suit = f.kind === 'hero' && suitShown(), key = f.kind + f.variant + name + white + suit;
+  const lull = f.state === 'foamed' && !!g?.player.variant, [name, full] = poseOf(f), pose = lull ? { ...full, blobs: false } : full, white = f.flash > 3 || (f.kind === 'granatnik' && f.state === 'attack' && f.t % 15 < 5), suit = f.kind === 'hero' && suitShown(), key = f.kind + f.variant + name + white + suit + lull;
   if (!spriteCache.has(key)) {
     const cv = canvas(SW, SH);
     const c = cv.getContext('2d', { willReadFrequently: true });

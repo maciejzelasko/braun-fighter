@@ -31,7 +31,7 @@ for (const type of ['keydown', 'mousedown', 'click']) addEventListener(type, e =
 
 // --- sterowanie ---
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', KeyJ: 'hit', KeyZ: 'hit', KeyL: 'jump', KeyC: 'jump', Space: 'jump', KeyI: 'foam', KeyV: 'foam', KeyK: 'laser', KeyX: 'laser' };
-const held = {}, pressed = {};
+const held = {}, pressed = {}; let typed = '';
 let mouse = null, look = 0, loose = false; // loose: przeglądarka odmówiła przechwycenia, mysz działa bez niego
 // mouse: wskaźnik na planszy (do pierwszego klawisza ruchu), look: obrót myszą w 3D
 const locked = () => document.pointerLockElement === view;
@@ -49,7 +49,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') { muted = !muted; if (muted) clip?.pause(); }
   if (e.code === 'KeyP' && mode !== 'title' && g.state === 'play') mode = mode === 'play' ? 'pause' : 'play';
   const dir = (k === 'right' || k === 'down' ? 1 : 0) - (k === 'left' || k === 'up' ? 1 : 0);
-  if (mode === 'title' && dir) gameSel = k === 'left' || k === 'right' ? gameSel ^ 1 : (gameSel + dir * 2 + GAMES.length) % GAMES.length; // siatka po dwa
+  if (mode === 'title' && dir) gameSel = k === 'left' || k === 'right' ? gameSel ^ 1 : (gameSel + dir * 2 + MENU.length) % MENU.length; // siatka po dwa
+  if (mode === 'title' && (typed = (typed + (e.key || '')).slice(-6).toUpperCase()) === 'KORWIN') { typed = ''; go('#/korwin'); return; } // tajna misja
   if (mode === 'title' && /^Digit\d$/.test(e.code)) levelSel[gameSel] = Math.min(unlockedOf(gameSel), (e.code[5] + 9) % 10);
   if (mode === 'perk' && dir) perkSel = (perkSel + dir + PERKS.length) % PERKS.length;
   if (mode === 'perk' && /^Digit[1-4]$/.test(e.code)) { perkSel = +e.code[5] - 1; takePerk(); return; }
@@ -115,7 +116,7 @@ function go(hash) { if (location.hash === hash || (!hash && !location.hash)) app
 function applyRoute() {
   const route = parseRoute(location.hash, GAMES.map((_, i) => unlockedOf(i)));
   stageScore = nextScore; nextScore = 0;
-  if (!route) { mode = 'title'; clip?.pause(); return; }
+  if (!route) { mode = 'title'; clip?.pause(); if (GAMES[gameSel].hidden) gameSel = 0; return; }
   gameSel = route.game; free = gameSel !== 0;
   levelSel[gameSel] = route.level; history.replaceState(null, '', routeOf(gameSel, route.level));
   start(route.stage, route.level);
@@ -166,7 +167,7 @@ const heard = new Set(), speaking = () => !!clip && !clip.paused && !clip.ended;
 const levelName = () => free && GAMES[gameSel].levels.length ? GAMES[gameSel].levels[g.level] : STAGES[g.stage].name;
 function voice(k) { // każda fraza raz na poziom, żeby powtórka po przegranej nie męczyła
   const id = k + levelName();
-  if (!k || !audio || muted || speaking() || heard.has(id)) return;
+  if (!k || g.player.variant || !audio || muted || speaking() || heard.has(id)) return;
   heard.add(id); said = VOICES[k]; clip = new Audio('glos/' + k + '.mp3'); clip.play().catch(() => {});
 }
 function intro() { bossSeen = false; voice(Object.keys(INTRO).find(k => INTRO[k].includes(levelName()))); }
@@ -275,6 +276,7 @@ const EVENTS = {
     if (e.knock) shake = 8;
   },
   foam(e) {
+    if (g.player.variant) { if (e.t % 8 === 1) { tone(180 + Math.random() * 120, 160, 0.07, 'square', 0.07); fx.push({ word: ['0%', 'PIT?', 'NIE!', 'WOLNOŚĆ'][(e.t >> 3) % 4], x: e.x + e.dir * (50 + Math.random() * 60), y: e.y - 60 - Math.random() * 40, t: 34, col: '#ffe8a0', size: 9 }); } return; }
     if (e.t % 4 === 0) noise(0.12, 6000, 0.1);
     for (let i = 0; i < 4; i++) fx.push({ x: e.x + e.dir * NOZZLE.x, y: e.y + NOZZLE.y, floor: e.floor ?? e.y + (Math.random() - 0.5) * 16, vx: e.dir * (2.5 + Math.random() * 2.5), vy: (Math.random() - 0.6) * 1.6, t: 24 + Math.random() * 40, col: i % 3 ? '#fff' : '#c4d4e0', size: 2 + i % 4 });
   },
@@ -295,6 +297,7 @@ const EVENTS = {
   },
   probe() { say('KOMISJA ŚLEDCZA', 130); tone(110, 70, 0.6, 'sawtooth', 0.2); },
   thud() { tone(90, 35, 0.2, 'sine', 0.4); shake = Math.max(shake, 5); },
+  mucha() { noise(0.3, 2500, 0.15); tone(500, 1100, 0.3, 'triangle', 0.15); },
   laser() { tone(1800, 120, 0.4, 'sawtooth', 0.14); tone(900, 90, 0.4, 'square', 0.08); shake = 8; },
   jump() { tone(220, 520, 0.14, 'square', 0.08); },
   empty() { tone(160, 110, 0.1); },
@@ -340,7 +343,7 @@ const EVENTS = {
   bosshit(e) { noise(0.08, 1800, 0.2); spray(4, e.x, e.y, e.y + 50, -1, ['#fff', '#ffd840'], 3); },
   win() {
     outro();
-    if (!free) rate();
+    if (!free || STAGES[g.stage].mode === 'walka') rate();
     if (!free && !lastStep()) { save.unlocked = Math.max(save.unlocked, campStep() + 1); store(); } [392, 523, 659, 784].forEach((f, i) => tone(f, f, 0.22, 'square', 0.12, i * 0.16)); },
   over() {
     if (g.stage === ENDLESS) { save.best = Math.max(save.best, g.wave); store(); }
@@ -367,6 +370,7 @@ function drawFighter(f) {
   ctx.drawImage(sprite(f), -FX, -FY);
   ctx.restore();
   if (LABELS[f.kind] && f.hp > 0 && f.state !== 'down' && f.state !== 'ghost') text(ctx, LABELS[f.kind][0], x, y - Math.round(f.z) - LABELS[f.kind][1], '#ffe8a0', LABELS[f.kind][2], 'center');
+  if (f.state === 'foamed' && g.player.variant) text(ctx, 'ZZZ', x + 14, y - 112 - f.t % 30 / 4, '#c8d8ff', 11, 'center');
   if (f.kind === 'fiskus' && f.state !== 'down') { text(ctx, 'CIT', x, y - Math.round(f.z) - 61, '#ffe8a0', 10, 'center'); text(ctx, 'VAT', x, y - Math.round(f.z) - 39, '#ffe8a0', 10, 'center'); }
 }
 function drawBin(b) {
@@ -381,7 +385,8 @@ function drawBin(b) {
   }
 }
 function drawLaser(p) {
-  if (p.state !== 'laser') return;
+  if (g.bow) { const s = Math.abs(Math.sin(clock / 3)) * 9 + 2, x = Math.round(g.bow.x - g.cam), y = Math.round(g.bow.y) - 62; for (const [k, col] of [[2, '#111'], [0, '#e02030']]) for (const d of [-1, 1]) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + d * (s + k), y - 7 - k); ctx.lineTo(x + d * (s + k), y + 7 + k); ctx.fill(); } }
+  if (p.state !== 'laser' || p.variant) return;
   const x = Math.round(p.x - g.cam) + p.face * EYE.x, y = Math.round(p.y) + EYE.y;
   const glow = (r, col) => { ctx.fillStyle = col; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
   if (p.t < LASER_ON) { glow(2 + (p.t >> 1), '#ff202060'); glow(2, '#ff3030'); return; }
@@ -396,12 +401,12 @@ function bar(x, y, w, v, col, back = '#3a1418') {
 }
 function drawHud() {
   const p = g.player, ready = g.energy >= laserCost(g), ride = !!g.ride;
-  ctx.fillStyle = '#080808'; ctx.fillRect(6, 6, 38, 46); ctx.fillStyle = '#5a5660'; ctx.fillRect(8, 8, 34, 42); ctx.drawImage(headImg, 10, 8);
+  ctx.fillStyle = '#080808'; ctx.fillRect(6, 6, 38, 46); ctx.fillStyle = '#5a5660'; ctx.fillRect(8, 8, 34, 42); if (p.variant) ctx.drawImage(sprite({ ...fighter('hero', 0, 0), variant: p.variant }), FX - 15, FY - 124, 34, 42, 8, 8, 34, 42); else ctx.drawImage(headImg, 10, 8);
   if (suitShown()) drawHelmet(ctx, 9, 9);
   if (g.hot) { ctx.fillStyle = '#080808'; ctx.fillRect(6, 52, 38, 5); ctx.fillStyle = '#ffd840'; ctx.fillRect(7, 53, Math.round(36 * g.hot / HOT_TIME), 3); }
   bar(50, 13, 120, p.hp / p.maxHp, p.hp > 30 ? '#e8b830' : '#e03030'); text(ctx, 'ŻYCIE', 174, 8, '#fff', 8);
-  bar(50, 27, 120, g.energy / 100, ready ? '#ff3030' : '#803038', '#201418'); text(ctx, 'LASER', 174, 22, ready ? '#ff8070' : '#a09090', 8);
-  if (!ride || !g.ride.fly) bar(50, 41, 120, g.foam / 100, g.foam >= FOAM.min ? '#e8f0f8' : '#707880', '#1c2430'); if (!ride || !g.ride.fly) text(ctx, 'PIANA', 174, 36, '#d8e8f8', 8);
+  bar(50, 27, 120, g.energy / 100, ready ? '#ff3030' : '#803038', '#201418'); text(ctx, p.variant ? 'MUSZKA' : 'LASER', 174, 22, ready ? '#ff8070' : '#a09090', 8);
+  if (!ride || !g.ride.fly) bar(50, 41, 120, g.foam / 100, g.foam >= FOAM.min ? '#e8f0f8' : '#707880', '#1c2430'); if (!ride || !g.ride.fly) text(ctx, p.variant ? 'WYKŁAD' : 'PIANA', 174, 36, '#d8e8f8', 8);
   text(ctx, String(g.score).padStart(6, '0'), W - 8, 6, '#ffd840', 13, 'right');
   if (STAGES[g.stage].endless) text(ctx, tr('FALA ') + (g.wave + 1) + '   ' + tr('REKORD ') + (save.best + 1), W - 8, 24, '#fff', 8, 'right');
   if (g.budget !== undefined) {
@@ -481,7 +486,7 @@ function draw() {
     text(ctx, last ? 'PAŃSTWO ODCHUDZONE!' : won && free ? 'TRYB UKOŃCZONY!' : won ? 'ETAP ZALICZONY!' : g.budget === 0 ? 'BUDŻET SPŁONĄŁ!' : 'KONIEC GRY', W / 2, won ? 88 : 72, won ? '#80e070' : '#e83038', last ? 26 : 30, 'center');
     text(ctx, tr('PUNKTY: ') + g.score + (g.stage === ENDLESS ? '   ' + tr('FALA ') + (g.wave + 1) : ''), W / 2, 124, '#fff', 14, 'center');
     if (won) drawRating(56);
-    if (last) text(ctx, 'TERAZ SPRÓBUJ OBRAD BEZ KOŃCA', W / 2, 150, '#fff', 8, 'center');
+    if (last) text(ctx, 'TAJNA MISJA: W MENU WPISZ KORWIN', W / 2, 150, '#fff', 8, 'center');
     if (g.endT > 40) { text(ctx, won ? 'ENTER - DALEJ' : 'ENTER - JESZCZE RAZ', W / 2, 170, '#ffd840', 12, 'center'); text(ctx, 'ESC - MENU', W / 2, 192, '#b0a8b8', 9, 'center'); }
   }
 }

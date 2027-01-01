@@ -85,6 +85,14 @@ const STAGES = [
       { at: 980, foes: ['sankiulota', 'sankiulota', 'pamflecista', 'pamflecista', 'sankiulota'] },
       { at: 1440, foes: ['geremek', 'zycinski'] },
     ] },
+  // Ukryta misja; hero: wygląd i broń bohatera (VARIANTS.hero), 1 to Korwin.
+  { name: 'WOLNY RYNEK', hint: 'LASKA [J], MUSZKA WRACA [K], WYKŁAD USYPIA [I]', mode: 'walka', scene: 'skarbiec', hero: 1, waves: [
+      { at: 60, foes: ['poborca', 'urzednik'] },
+      { at: 520, foes: ['ets', 'poborca', 'urzednik'] },
+      { at: 980, foes: ['zus'] },
+      { at: 1440, foes: ['poborca', 'ets', 'ksef'] },
+      { at: 1900, foes: ['fiskus'] },
+    ] },
 ];
 const ENDLESS = 6, CAMPAIGN = [0, 1, 2, 3, 4, 5, 11, 12, 13, 14, 15, 16, 17]; // etapy kampanii po kolei
 // Gry do wyboru w menu; path to adres po #/, levels to nazwy poziomów (w kampanii poziomem jest etap).
@@ -97,6 +105,7 @@ const GAMES = [
   { path: 'endless', name: 'BIJATYKA BEZ KOŃCA', stage: ENDLESS, levels: [] },
   { path: 'chase', name: 'POŚCIG', stage: 1, par: 75, levels: ['KARETA BISMARCKA', 'ZUS NA KÓŁKACH', 'WALEC MARSZAŁKA', 'POCIĄG PANCERNY'] },
   { path: 'flight', name: 'LOT', stage: 4, par: 75, levels: ['STO KONKRETÓW', 'ZIELONY ŁAD', 'FISKUS W CHMURACH', 'FEDERACJA', 'GWIAZDA ŚMIERCI'] },
+  { path: 'korwin', name: 'TAJNA MISJA', stage: 18, par: 110, hidden: true, levels: ['WOLNY RYNEK'] }, // ukryte zawsze na końcu
 ];
 // Adres -> { game, stage, level } albo null (menu); unlocked: najdalszy dostępny poziom każdej gry. Zablokowany albo brakujący numer cofa do niego.
 function parseRoute(hash, unlocked) {
@@ -260,7 +269,8 @@ function newGame(stage = 0, picks = [], score = 0, level = 0, levels = 1) {
   const s = STAGES[stage], perks = Object.fromEntries(PERKS.map((name, i) => [name, picks.filter(n => n === i).length]));
   const g = { stage, level, levels, cleared: 0, perks, t: 0, levelT: 0, combo: 0, comboT: 0, cam: 0, wave: 0, locked: false, rest: 0, score, energy: 100, foam: 100, state: 'play', endT: 0, margin: 0, hot: 0, doused: 0,
     player: fighter('hero', 70, 222), foes: [], items: [], shots: [], bins: (s.bins || []).map(([x, y]) => ({ x, y, fire: s.budget ? 0 : BIN_FIRE })), events: [] };
-  g.player.hp = g.player.maxHp = 100 + 25 * perks.pancerz;
+  g.player.variant = s.hero || 0;
+  g.player.hp = g.player.maxHp = 100 + 25 * perks.pancerz + (s.hero ? 50 : 0);
   if (s.budget) Object.assign(g, { budget: 100, time: s.time, nextFire: 60, nextFoe: 200, bossOut: false });
   MODE_INIT[s.mode]?.(g);
   return g;
@@ -360,7 +370,7 @@ function stepPlayer(g, inp) {
       const c = COMBO[p.combo];
       if (inp.hit && p.t > 4) p.queued = true;
       if (p.t === c.hit) {
-        g.events.push({ type: 'swing', x: p.x + p.face * 50, y: p.y, dir: p.face, foam: !!c.knock });
+        g.events.push({ type: 'swing', x: p.x + p.face * 50, y: p.y, dir: p.face, foam: !!c.knock && !p.variant });
         g.energy = Math.min(100, g.energy + 7 * strike(g, p, c.reach, 15, c.dmg * meleeMul(g), c.knock));
         if (!STAGES[g.stage].budget) for (const b of g.bins) if (!b.fire && (b.x - p.x) * p.face > -8 && (b.x - p.x) * p.face < c.reach && Math.abs(b.y - p.y) < 18) { b.vx = p.face * 5; b.hits = []; g.events.push({ type: 'roll' }); }
       }
@@ -370,7 +380,8 @@ function stepPlayer(g, inp) {
         if (inp.x) p.face = Math.sign(inp.x);
       }
     } else if (p.state === 'laser') {
-      if (p.t === LASER_ON) { g.events.push({ type: 'laser' }); strike(g, p, W, 17, 36 + 8 * g.perks.laser, true, true); }
+      if (p.t === LASER_ON && p.variant) { g.bow = { x: p.x + p.face * 20, y: p.y, vx: p.face * 11, back: -p.face * 0.25, hits: [] }; g.events.push({ type: 'mucha' }); }
+      else if (p.t === LASER_ON) { g.events.push({ type: 'laser' }); strike(g, p, W, 17, 36 + 8 * g.perks.laser, true, true); }
       if (p.t >= LASER_TIME) setState(p, 'idle');
     } else if (p.state === 'jump' || p.state === 'jumphit') {
       if (p.state === 'jump' && inp.hit) { setState(p, 'jumphit'); p.queued = false; }
@@ -517,6 +528,16 @@ function parries(g, f, k) {
   setState(f, 'idle'); f.cd = 80;
   damage(g, f, 20, p.face, true);
   return true;
+}
+// Muszka-bumerang: trafia w drodze tam i jeszcze raz z powrotem.
+function stepBow(g) {
+  const b = g.bow, p = g.player; if (!b) return;
+  const was = b.vx; b.vx += b.back; b.x += b.vx;
+  if (was * b.vx <= 0) b.hits = [];
+  const home = b.vx * b.back > 0;
+  if (home) b.y += clamp(p.y - b.y, -2, 2);
+  for (const f of g.foes) if (!b.hits.includes(f) && Math.abs(f.x - b.x) < 20 && Math.abs(f.y - b.y) < 17 && damage(g, f, 26, Math.sign(b.vx), home)) b.hits.push(f);
+  if (home && (b.x - p.x) * b.back > -12) g.bow = null;
 }
 // Ugaszony śmietnik po ciosie toczy się i przewraca wrogów.
 function rollBins(g) {
@@ -665,7 +686,7 @@ function stepLevel(g) {
     g.locked = false; g.wave++; g.next = null;
     if (!s.endless && g.wave === s.waves.length) return finish(g);
     // Prawa część ekranu: kamera zaraz ruszy i lewą zasłoni.
-    g.items.push({ x: clamp(last ? last.x : 0, g.cam + W * 0.6, g.cam + W - 40), y: last ? last.y : 222, soup: g.wave % 2 === 0 });
+    g.items.push({ x: clamp(last ? last.x : 0, g.cam + W * 0.6, g.cam + W - 40), y: last ? last.y : 222, soup: !s.hero && g.wave % 2 === 0 });
     if (s.endless) { g.rest = 90; g.bins.forEach(b => { b.fire = BIN_FIRE; }); g.events.push({ type: 'wave', n: g.wave + 1 }); if (g.wave % 5 === 0) boost(g); }
     else g.events.push({ type: 'go' });
   }
@@ -688,6 +709,7 @@ function update(g, inp) {
   }
   stepPlayer(g, inp);
   rollBins(g);
+  stepBow(g);
   stepCombo(g);
   g.foes.forEach((f, i) => stepFoe(g, f, i));
   stepLevel(g);

@@ -273,7 +273,8 @@ function drawQueue() {
 }
 
 // --- menu: kafelki z kadrem z każdej gry ---
-const TILES = GAMES.map((_, i) => ({ x: 158 + (i % 2) * 160, y: 40 + (i >> 1) * 46, w: 156, h: 43 }));
+const MENU = GAMES.filter(o => !o.hidden);
+const TILES = MENU.map((_, i) => ({ x: 158 + (i % 2) * 160, y: 40 + (i >> 1) * 46, w: 156, h: 43 }));
 const levelText = () => g.levels > 1 || g.level ? tr('POZIOM ') + (g.level + 1) + '/' + GAMES[gameSel].levels.length + '   ' : '';
 const STAGE_BOX = i => { const gap = Math.min(24, 214 / GAMES[gameSel].levels.length); return { x: Math.round(262 + i * gap), y: 227, w: Math.round(gap) - 3, h: 16 }; };
 function drawStar(x, y, rad, on) {
@@ -346,7 +347,7 @@ function drawTitle() {
     const time = save.times[GAMES[gameSel].path]?.[levelSel[gameSel]];
     text(ctx, tr(levels[levelSel[gameSel]]) + (time == null ? '' : '   ' + clockText(time)), 316, 243, '#d8d4e0', 8, 'center');
   } else text(ctx, STAGES[stage].hint, 316, 232, '#fff', 8, 'center');
-  const all = GAMES.reduce((n, o) => n + o.levels.length * 3, 0), got = Object.values(save.stars).flat().reduce((n, s) => n + (s || 0), 0);
+  const all = MENU.reduce((n, o) => n + o.levels.length * 3, 0), got = MENU.flatMap(o => save.stars[o.path] || []).reduce((n, s) => n + (s || 0), 0);
   drawStar(50, 258, 6, true); text(ctx, got + '/' + all, 62, 252, '#ffd840', 10);
   text(ctx, 'ENTER LUB KLIK - GRAJ   P - PAUZA   M - DŹWIĘK', 316, 256, clock % 60 < 40 ? '#ffd840' : '#a89858', 8, 'center');
 }

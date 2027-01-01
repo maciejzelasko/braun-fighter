@@ -14,7 +14,7 @@ const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes
   const lang = language => new Function('navigator', `${read('lang.js')}; return { LANG, EN, tr };`)({ language });
   for (const [l, want] of [['pl', 'pl'], ['pl-PL', 'pl'], ['en-US', 'en'], ['de', 'en'], [undefined, 'en']]) assert.equal(lang(l).LANG, want);
   assert.equal(lang('pl').tr('PAUZA'), 'PAUZA');
-  const { EN } = lang('en'), same = ['BRAUN', 'FIGHTER', 'LASER', 'ESC - MENU', 'ETS', 'ZUS', 'PIT', 'CIT', 'VAT', 'PCC', 'NFZ', 'CO2', 'ESG', 'SUP', 'JPK', 'BDO', 'WHT', 'WAS?', 'QUOI?', 'CHE?', ...LEVELS];
+  const { EN } = lang('en'), same = ['BRAUN', 'KORWIN', 'ZZZ', 'FIGHTER', 'LASER', 'ESC - MENU', 'ETS', 'ZUS', 'PIT', 'CIT', 'VAT', 'PCC', 'NFZ', 'CO2', 'ESG', 'SUP', 'JPK', 'BDO', 'WHT', 'WAS?', 'QUOI?', 'CHE?', ...LEVELS];
   const used = ['logic.js', 'ride.js', 'plat.js', 'maze.js', 'arcade.js', 'views.js', 'sprites.js', 'scenes.js', 'game.js'].flatMap(f => read(f).match(/'[^'\n]*'/g) || []).map(s => s.slice(1, -1)).filter(s => /\p{Lu}{2,}/u.test(s) && !/\p{Ll}{3}/u.test(s));
   assert.deepEqual([...new Set(used)].filter(s => !(s in EN) && !same.includes(s)), []);
   assert.deepEqual(Object.keys(EN).filter(s => !used.includes(s)), [], 'zbędne tłumaczenia');
@@ -168,6 +168,8 @@ for (const jump of [false, true]) {
   for (const [k, list] of Object.entries(part('INTRO'))) { assert(k in part('VOICES')); for (const n of list) assert(names.has(n), 'nie ma etapu: ' + n); } }
 // Kontra odbija cios tylko w oknie tuż przed trafieniem.
 for (const late of [false, true]) { const f = Object.assign(fighter('eurokrata', 110, 222), { face: -1, state: 'attack', t: KINDS.eurokrata.windup - (late ? 1 : 5) }), g = arena(f); const hp = f.hp; update(g, { ...NONE, hit: !late }); run(g, 5); assert.equal(f.hp < hp, !late); assert.equal(g.player.hp < 100, late); }
+// Muszka Korwina trafia dwa razy (tam i z powrotem), nie karmi ETS i wraca; zwykły etap dalej ma laser.
+{ const f = Object.assign(fighter('ets', 200, 222), { cd: 9999 }), g = newGame(18); assert.equal(g.player.variant, 1); g.locked = true; g.foes = [f]; g.player.x = 100; g.player.safe = 9999; let hits = 0; update(g, { ...NONE, laser: true }); for (let i = 0; i < 110; i++) { const hp = f.hp; update(g, NONE); if (f.hp < hp) hits++; assert(f.hp <= hp); f.x = 200; } assert.equal(hits, 2); assert(!g.bow); assert.equal(newGame(0).player.variant, 0); }
 // Toczący się śmietnik przewraca wroga, płonący stoi.
 for (const fire of [0, 3]) { const f = Object.assign(fighter('eurokrata', 300, 222), { cd: 9999, face: -1 }), g = arena(f); g.player.x = 100; g.player.safe = 9999; g.bins = [{ x: 140, y: 222, fire }]; update(g, { ...NONE, hit: true }); run(g, 60); assert.equal(f.hp < f.maxHp, !fire); }
 // Uderzenie z góry powala wroga obok, a nie tylko pod nogami.
