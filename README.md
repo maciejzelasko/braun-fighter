@@ -22,6 +22,8 @@ Zamek Eurokołchozu (`#/castle`) to metroidvania dla duetu: 28 połączonych kom
 
 Kontra (`#/contra`) to strzelanka w biegu. Wybierasz Brauna z gaśnicą albo Korwina z garłaczem, drugi walczy u boku. `J` trzymany strzela, strzałki celują w ośmiu kierunkach, `S` kładzie na ziemię. Z latających paczek wypadają bronie. Pokonani ładują pasek salwy (`K`), która kasuje wrogie pociski. Gdy twój bohater padnie, przejmujesz partnera, a tamten wraca po 15 sekundach.
 
+W tle pojawiają się dwaj pomocnicy, raz na poziom i bez walki: Włodzimierz Skalik przelatuje awionetką w locie i zrzuca baterię, a Roman Fritz mija pościg ciężarówką z paczkami i rzuca kiełbasę. Nie da się nimi grać.
+
 Korwin pomaga też w kampanii (raz na etap, gdy brakuje życia) i w pościgu. Jego kwestie w dymkach to parodia stylu, a nie cytaty. Prawdziwe cytaty (za Wikicytatami) pokazują się w Kontrze, gdy to nim grasz.
 
 Język: angielski, a polski, gdy przeglądarka jest ustawiona na polski. Teksty w kodzie są po polsku, tłumaczenia są w `lang.js`.

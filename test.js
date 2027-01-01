@@ -14,7 +14,7 @@ const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes
   const lang = language => new Function('navigator', `${read('lang.js')}; return { LANG, EN, tr };`)({ language });
   for (const [l, want] of [['pl', 'pl'], ['pl-PL', 'pl'], ['en-US', 'en'], ['de', 'en'], [undefined, 'en']]) assert.equal(lang(l).LANG, want);
   assert.equal(lang('pl').tr('PAUZA'), 'PAUZA');
-  const { EN } = lang('en'), same = ['BRAUN', 'KORWIN', 'JANUSZ KORWIN-MIKKE', 'ZZZ', 'FIGHTER', 'LASER', 'ESC - MENU', 'ETS', 'ZUS', 'PIT', 'CIT', 'VAT', 'PCC', 'NFZ', 'CO2', 'ESG', 'SUP', 'JPK', 'BDO', 'WHT', 'WAS?', 'QUOI?', 'CHE?', 'LP', ...LEVELS];
+  const { EN } = lang('en'), same = ['BRAUN', 'KORWIN', 'JANUSZ KORWIN-MIKKE', 'SKALIK', 'FRITZ', 'ZZZ', 'FIGHTER', 'LASER', 'ESC - MENU', 'ETS', 'ZUS', 'PIT', 'CIT', 'VAT', 'PCC', 'NFZ', 'CO2', 'ESG', 'SUP', 'JPK', 'BDO', 'WHT', 'WAS?', 'QUOI?', 'CHE?', 'LP', ...LEVELS];
   const used = ['logic.js', 'ride.js', 'plat.js', 'zamek.js', 'kontra.js', 'maze.js', 'arcade.js', 'views.js', 'sprites.js', 'scenes.js', 'game.js'].flatMap(f => read(f).match(/'[^'\n]*'/g) || []).map(s => s.slice(1, -1)).filter(s => /\p{Lu}{2,}/u.test(s) && !/\p{Ll}{3}/u.test(s) && !/#|^[RNX ]+$/.test(s)); // bez kafli
   assert.deepEqual([...new Set(used)].filter(s => !(s in EN) && !same.includes(s)), []);
   assert.deepEqual(Object.keys(EN).filter(s => !used.includes(s)), [], 'zbędne tłumaczenia');
@@ -391,6 +391,13 @@ for (const lane of [0, 1]) { const g = newGame(1); g.ride.next = 1e9; addThing(g
 { const g = newGame(1); g.ride.next = 1e9; run(g, 30, { ...NONE, y: -1 }); assert.equal(g.player.lane, 0); run(g, 1); run(g, 5, { ...NONE, y: 1 }); assert.equal(g.player.lane, 1); }
 { const g = newGame(1); g.ride.next = 1e9; addThing(g, 'rampa', 120, 232, -4, 0, { lane: 1 }); let top = 0; for (let i = 0; i < 90; i++) { run(g, 1); top = Math.max(top, g.player.z); } assert(top > 90 && g.player.hp === 100); g.ride.coins = 11; addThing(g, 'moneta', g.player.x, 232, 0, 0, { lane: 1 }); run(g, 1); assert(g.ride.turbo > 0); }
 
+// Skalik w Locie i Fritz w Pościgu: raz na poziom, jeden zrzut, bez walki.
+for (const [stage, kind] of [[4, 'bateria'], [1, 'kielbasa']]) {
+  const g = newGame(stage), r = g.ride; let drops = 0; r.next = 1e9; r.t = 790; g.player.safe = 1e9;
+  for (let i = 0; i < 1000; i++) { r.ally = { x: -1e9, lane: 0, y: 0, t: 1000 }; const was = r.objs.length; run(g, 1); drops += r.objs.length > was && r.objs.at(-1).kind === kind; r.objs = []; }
+  assert.equal(drops, 1); assert(r.cameo.x > W && !r.boss);
+}
+
 // Platformówka: na każdą platformę da się wejść samym skokiem (bez piany), startując z ziemi.
 LEVELS.forEach((_, l) => {
   const g = newGame(7, [], 0, l), pl = g.plat, p = g.player, springs = pl.things.filter(o => o.kind === 'sprezyna'), tiles = pl.tiles.map(r => [...r]);
@@ -440,7 +447,7 @@ function brawlMoves(g, i) {
   const fire = STAGES[g.stage].budget && g.foam > 40 && g.bins.filter(b => b.fire).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
   if (p.state === 'foam' && g.foam > 0 && g.bins.some(b => b.fire && (b.x - p.x) * p.face > 0 && Math.abs(b.x - p.x) < 150 && Math.abs(b.y - p.y) < 18)) return { ...NONE, foam: true };
   const f = g.foes.filter(f => f.hp > 0).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
-  const goal = fire || f || g.items[0];
+  const goal = fire || f || g.items.find(o => o.x > g.cam + 30); // jedzenia za kamerą już się nie sięgnie
   if (g.shots.some(s => Math.abs(s.x - p.x) < 50 && (p.x - s.x) * s.vx > 0)) inp.jump = true;
   if (g.foes.some(f => f.kind === 'wolter' && f.hp > 0)) { // odbija pamflety
     const s = g.shots.find(s => s.paper && !s.mine && Math.abs(s.x - p.x) < 105 && (p.x - s.x) * s.vx > 0);

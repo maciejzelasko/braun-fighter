@@ -46,7 +46,7 @@ const EYE_FLY = { x: 34, y: -26 };
 function initRide(g) {
   const fly = STAGES[g.stage].mode === 'lot', p = g.player;
   Object.assign(p, { x: 90, y: fly ? 150 : GROUND, state: fly ? 'fly' : 'ride', lane: 1 });
-  g.ride = { fly, t: 0, dist: 0, objs: [], shots: [], boss: null, next: 90, beam: 0, swing: 0, gun: 0, turbo: 0, coins: 0, tap: 0, warns: [], closed: [], ally: null, power: 0, kills: 0, stomps: 0 };
+  g.ride = { fly, t: 0, dist: 0, objs: [], shots: [], boss: null, next: 90, beam: 0, swing: 0, gun: 0, turbo: 0, coins: 0, tap: 0, warns: [], closed: [], ally: null, cameo: null, power: 0, kills: 0, stomps: 0 };
 }
 
 function addThing(g, kind, x, y, vx, vy = 0, more = {}) {
@@ -229,6 +229,16 @@ function stepRoad(g) {
   if (a.x > W + 90) r.ally = null;
 }
 
+// Postacie z tła: raz na poziom Skalik przelatuje samolotem, a Fritz mija drogę ciężarówką; zrzucają jedną rzecz i nie walczą.
+const CAMEO = { from: 800, speed: 1.5, drop: 200 };
+function stepCameo(g) {
+  const r = g.ride;
+  if (!r.cameo && !r.boss && r.t > CAMEO.from && r.t < rideLen(g) - 600) r.cameo = { x: -90, t: 0 };
+  const c = r.cameo; if (!c || c.x > W + 150) return;
+  c.t++; c.x += CAMEO.speed;
+  if (c.t === CAMEO.drop) r.fly ? addThing(g, 'bateria', c.x, 104, -0.5, 0.6) : onLane(g, 'kielbasa', g.player.lane, c.x, -1.5);
+}
+
 function stepRide(g, inp) {
   const p = g.player, r = g.ride, k = Math.min(1, r.t / rideLen(g));
   r.t++; p.t++;
@@ -284,6 +294,7 @@ function stepRide(g, inp) {
   r.shots = r.shots.filter(s => !s.dead && s.x < W + 10);
 
   // świat
+  stepCameo(g);
   if (b) {
     b.t++; b.flash = Math.max(0, b.flash - 1);
     (RIDE_STEP[b.kind] || stepLimo)(g, b);

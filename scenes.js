@@ -288,6 +288,24 @@ function drawRideBoss(b) {
   r(-40, -104, 8, 7, '#fff'); r(-40, -102, 4, 4, '#111'); r(-54, -60, 8, 20, '#c02838');
 }
 
+// Skalik i Fritz w tle: mali, za drogą i za przeszkodami.
+function drawCameo(c) {
+  const fly = g.ride.fly, x = Math.round(c.x), y = fly ? Math.round(84 + Math.sin(c.t / 25) * 4) : 196;
+  const r = (dx, dy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x + dx, y + dy, w, h); };
+  if (fly) { // awionetka z banerem
+    r(-46, 2, 22, 1, '#d8d8e0'); r(-104, -6, 58, 15, '#111'); r(-103, -5, 56, 13, '#f4f0e0'); text(ctx, 'SKALIK', x - 75, y - 3, '#c02030', 8, 'center');
+    r(-26, -10, 8, 13, '#111'); r(-25, -9, 6, 11, '#c02030'); r(-25, -2, 50, 11, '#111'); r(-24, -1, 48, 9, '#f0f0f0'); r(-24, 4, 48, 3, '#c02030');
+    r(-3, -10, 9, 9, '#e0a47c'); r(-4, -12, 10, 5, '#6c4428'); r(2, -8, 5, 3, '#a8d0f0'); // pilotka i gogle
+    r(-12, 5, 26, 4, '#111'); r(-11, 6, 24, 2, '#d8d8e0'); r(-6, 9, 5, 5, '#111'); r(10, 9, 5, 5, '#111'); r(25, clock % 4 < 2 ? -8 : -2, 2, clock % 4 < 2 ? 22 : 10, '#ffffffa0');
+    return;
+  }
+  drawSmall({ ...fighter('eurokrata', 0, 0), kind: 'fritz' }, x - 6, y - 16, 1, 0.5);
+  for (const [dx, dy] of [[-40, -30], [-26, -30], [-34, -42]]) { r(dx, dy, 14, 13, '#111'); r(dx + 1, dy + 1, 12, 11, '#b08850'); r(dx + 6, dy + 1, 2, 11, '#e0c890'); }
+  r(-44, -24, 58, 17, '#111'); r(-43, -23, 56, 15, '#3c6c9c'); text(ctx, 'FRITZ', x - 15, y - 21, '#fff', 8, 'center');
+  r(14, -36, 24, 29, '#111'); r(15, -35, 22, 27, '#4c80b4'); r(24, -32, 12, 11, '#a8d0f0');
+  for (const w of [-30, 24]) { ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x + w, y - 5, 6, 0, 7); ctx.fill(); r(w - 2, -7, 4, 4, '#999'); }
+}
+
 function drawRide() {
   const r = g.ride, p = g.player;
   if (r.fly) {
@@ -295,8 +313,10 @@ function drawRide() {
     if (g.level === 4) for (let i = 0; i < 60; i++) { ctx.fillStyle = i % 4 ? '#8890b0' : '#fff'; ctx.fillRect(((i * 83 - r.dist * (0.05 + i % 3 * 0.05)) % W + W) % W, (i * 47) % 180, 1 + (i % 7 === 0), 1 + (i % 7 === 0)); } // gwiazdy
     for (let i = 0; i < 7; i++) { const cx = ((i * 97 - r.dist * (0.3 + i % 3 * 0.15)) % 600 + 600) % 600 - 60, cy = 50 + (i * 41) % 110; ctx.fillStyle = '#ffffff22'; for (const [dx, dy, w, h] of [[0, 0, 70, 9], [12, -7, 42, 8], [-10, 6, 84, 6]]) ctx.fillRect(Math.round(cx + dx), cy + dy, w, h); }
     ctx.save(); ctx.beginPath(); ctx.rect(-8, 176, W + 16, H); ctx.clip(); loopImage(far, r.dist * 0.5, 126); ctx.restore();
+    if (r.cameo) drawCameo(r.cameo);
   } else {
     ctx.fillStyle = '#322c46'; ctx.fillRect(-8, -8, W + 16, 40); loopImage(far, r.dist * 0.3, 22); loopImage(near, r.dist, 0);
+    if (r.cameo) drawCameo(r.cameo); // przed przyciemnieniem, żeby zostać w tle
     if (g.level) { ctx.fillStyle = ['', '#10186060', '#50200c60', '#70101860', '#c0d8f050', '#08081890'][g.level]; ctx.fillRect(-8, -8, W + 16, H + 16); }
     if (g.level === 1) { ctx.fillStyle = '#a0b8e060'; for (let i = 0; i < 50; i++) ctx.fillRect((i * 67 + 480 - clock * 3 % 480) % 480, (i * 41 + clock * 9) % 270, 1, 9); } // deszcz
     if (g.level === 4) for (let i = 0; i < 40; i++) { ctx.fillStyle = '#fff'; ctx.fillRect(((i * 67 - clock * 2 - r.dist) % W + W) % W, (i * 41 + clock * (1 + i % 3 * 0.5)) % H, 2, 2); }
