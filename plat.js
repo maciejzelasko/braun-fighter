@@ -1,0 +1,210 @@
+// Platformówka. Poziom skleja się z klocków po 11 wierszy. Bez DOM.
+// # grunt, B cegła, ? blok z nagrodą, U zużyty, = półka (wejście od dołu), p rura, ^ pinezki
+// e eurokrata, v poseł, k KSeF (strzela), g roślina w rurze, f koperta, o moneta, s sprężyna, F meta, Z szef
+const TILE = 24, ROWS = 11, PLAT_G = 0.36, JUMP_V = 7.8;
+const FLAT = ['################', '################'];
+const CHUNKS = {
+  A: ['', '', '', '', '', '', '     ooo        ', '', '', ...FLAT],
+  B: ['', '', '', '', '', '   B?B  ?       ', '', '', '          e     ', ...FLAT],
+  C: ['', '', '', '', '', '      ooo       ', '     o   o      ', '', '            e   ', '######   #######', '######   #######'],
+  D: ['', '', '', '', '        oo      ', '', '        ##      ', '       ####     ', '      ######  v ', ...FLAT],
+  E: ['', '', '', '', '         o      ', '     o  ===     ', '', '    ===     o   ', '', '###         ####', '###         ####'],
+  F: ['', '', '', '', '          f     ', '     ?          ', '             f  ', '', '        e       ', ...FLAT],
+  K: ['', '', '', '', '', '   ?            ', '          k     ', '         ###    ', '         ###    ', ...FLAT],
+  P: ['', '', '', '', '', '        oo      ', '    g       g   ', '    pp      pp  ', '    pp      pp  ', ...FLAT],
+  S: ['', '', '', '', '', '     oo   oo    ', '', '', '     ^^   ^^    ', ...FLAT],
+  T: ['', '      ooo       ', '', '         ##     ', '         ##     ', '         ##     ', '         ##     ', '         ##     ', '        s##   e ', ...FLAT],
+  M: ['', '', '', '', '', '        F       ', '', '', '', ...FLAT],
+  X: ['', '', '', '', '', '', '     ====            ====       ', '', '                    Z           ', '#'.repeat(32), '#'.repeat(32)],
+};
+const LEVELS = ['ABCBPCSDEFBM', 'APEKSTCBFEDPKM', 'AFTESKPECTDSKAX'];
+const CRITTERS = {
+  e: { kind: 'eurokrata', w: 20, h: 46, hp: 20, dmg: 12, score: 100, vx: -0.8 },
+  v: { kind: 'posel', w: 20, h: 46, hp: 40, dmg: 12, score: 200, vx: -1.2 },
+  k: { kind: 'ksef', w: 26, h: 40, hp: 30, dmg: 10, score: 250, vx: 0 },
+  g: { kind: 'roslina', w: 26, h: 0, hp: 20, dmg: 14, score: 150, vx: 0 },
+  f: { kind: 'koperta', w: 20, h: 14, hp: 6, dmg: 8, score: 50, vx: -1.3 },
+  o: { kind: 'moneta', w: 14, h: 16 },
+  s: { kind: 'sprezyna', w: 22, h: 14 },
+  F: { kind: 'meta', w: 10, h: 96 },
+  Z: { kind: 'fiskus', w: 56, h: 92, hp: 220, dmg: 16, score: 3000, vx: 0 },
+};
+
+function initPlat(g, level = 0) {
+  const rows = Array.from({ length: ROWS }, () => ''), things = [];
+  for (const id of LEVELS[level]) {
+    const c = CHUNKS[id], width = c[ROWS - 1].length;
+    c.forEach((row, y) => { rows[y] += row.padEnd(width); });
+  }
+  const tiles = rows.map((row, cy) => [...row].map((ch, cx) => {
+    const c = CRITTERS[ch];
+    if (!c) return ch;
+    things.push({ ...c, maxHp: c.hp, x: (cx + 0.5) * TILE + (ch === 'g' ? TILE / 2 : 0), y: (cy + 1) * TILE, vy: 0, t: 0, baseY: (cy + 1) * TILE });
+    return ' ';
+  }));
+  g.plat = { level, tiles, things, width: tiles[0].length * TILE, coins: g.plat?.coins || 0, bumps: 0, swing: 0, beam: 0, hover: false, safeX: 40, arena: null };
+  g.cam = 0; g.boss = null;
+  Object.assign(g.player, { x: 40, y: 9 * TILE, vx: 0, vy: 0, z: 0, ground: true, state: 'idle', face: 1 });
+}
+
+const isSolid = ch => '#B?Up'.includes(ch) && ch !== '';
+function tileAt(pl, cx, cy) {
+  if (cx < 0 || cx >= pl.tiles[0].length) return '#';
+  return cy < 0 || cy >= ROWS ? ' ' : pl.tiles[cy][cx];
+}
+function blocked(pl, b) {
+  for (let cy = Math.floor((b.y - b.h + 1) / TILE); cy <= Math.floor((b.y - 1) / TILE); cy++)
+    for (let cx = Math.floor((b.x - b.w / 2) / TILE); cx <= Math.floor((b.x + b.w / 2 - 0.01) / TILE); cx++) if (isSolid(tileAt(pl, cx, cy))) return true;
+  return false;
+}
+
+// Ruch z kolizjami osobno w poziomie i pionie. b.wall i b.bump mówią, w co uderzył.
+function moveBody(pl, b) {
+  b.wall = false; b.bump = null; b.ground = false;
+  b.x += b.vx;
+  if (blocked(pl, b)) { b.x -= b.vx; b.wall = true; }
+  const old = b.y;
+  b.vy = Math.min(9, b.vy + PLAT_G); b.y += b.vy;
+  const l = Math.floor((b.x - b.w / 2) / TILE), r = Math.floor((b.x + b.w / 2 - 0.01) / TILE);
+  const row = Math.floor((b.vy >= 0 ? b.y - 0.01 : b.y - b.h) / TILE);
+  let hit = null;
+  for (let cx = l; cx <= r; cx++) {
+    const ch = tileAt(pl, cx, row), solid = isSolid(ch) || (ch === '=' && b.vy >= 0 && old <= row * TILE + 0.01);
+    if (solid && (hit === null || Math.abs((cx + 0.5) * TILE - b.x) < Math.abs((hit + 0.5) * TILE - b.x))) hit = cx;
+  }
+  if (hit === null) return;
+  if (b.vy >= 0) { b.y = row * TILE; b.ground = true; } else { b.y = (row + 1) * TILE + b.h; b.bump = [hit, row]; }
+  b.vy = 0;
+}
+
+function hurtPlat(g, dmg, dir) {
+  const p = g.player;
+  if (p.safe > 0 || p.hp <= 0) return;
+  p.hp = Math.max(0, p.hp - dmg); p.safe = 75; p.flash = 6; p.vy = -4; p.push = dir * 3;
+  g.events.push({ type: 'hit', x: p.x, y: p.y + 45, dir, knock: true, hero: true });
+}
+function hitCritter(g, o, dmg) {
+  if (o.kind === 'fiskus' && o.flash) return; // szef: chwila odporności po ciosie
+  o.hp -= dmg; o.flash = o.kind === 'fiskus' ? 30 : 6;
+  g.events.push({ type: 'bosshit', x: o.x, y: o.y - o.h / 2 });
+  if (o.hp > 0) return;
+  o.dead = true; g.score += o.score;
+  g.events.push({ type: 'pop', x: o.x, y: o.y - o.h / 2 });
+  if (QUIP_KINDS.includes(o.kind)) g.events.push({ type: 'quip', kind: o.kind, x: o.x, y: o.y + 50 });
+  if (o.kind === 'fiskus') { g.events.push({ type: 'boom', x: o.x, y: o.y }); finish(g); }
+}
+const QUIP_KINDS = ['eurokrata', 'posel', 'ksef', 'fiskus'];
+const overlap = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && a.y > b.y - b.h && a.y - a.h < b.y;
+
+function bumpTile(g, [cx, cy]) {
+  const pl = g.plat, ch = pl.tiles[cy][cx], x = (cx + 0.5) * TILE, y = cy * TILE;
+  if (ch === 'B') { pl.tiles[cy][cx] = ' '; g.score += 10; g.events.push({ type: 'pop', x, y: y + 12 }); }
+  if (ch === '?') {
+    pl.tiles[cy][cx] = 'U';
+    const kind = ['kielbasa', 'moneta', 'bateria'][pl.bumps++ % 3];
+    pl.things.push({ kind, x, y, w: 22, h: 20, vx: 0, vy: 0, t: 0 }); g.events.push({ type: 'coin' });
+  }
+  for (const o of pl.things) if (o.hp && Math.abs(o.x - x) < 24 && Math.abs(o.y - y) < 3) hitCritter(g, o, 20); // zrzucony od spodu
+}
+
+function stepCritter(g, o) {
+  const pl = g.plat, p = g.player;
+  o.t++; o.flash = Math.max(0, (o.flash || 0) - 1);
+  if (o.kind === 'eurokrata' || o.kind === 'posel') {
+    moveBody(pl, o);
+    const ahead = Math.floor((o.x + Math.sign(o.vx) * o.w / 2) / TILE), under = tileAt(pl, ahead, Math.floor((o.y + 2) / TILE));
+    if (o.wall || (o.ground && !isSolid(under) && under !== '=') || tileAt(pl, ahead, Math.floor((o.y - 2) / TILE)) === '^') o.vx = -o.vx;
+  } else if (o.kind === 'ksef') {
+    o.face = p.x < o.x ? -1 : 1;
+    if (o.t % 130 === 90) pl.things.push({ kind: 'kula', x: o.x + o.face * 18, y: o.y - 16, w: 10, h: 10, hp: 1, dmg: 10, score: 0, vx: o.face * 2.5, vy: 0, t: 0 });
+  } else if (o.kind === 'roslina') {
+    const c = o.t % 210; // chowa się; nie wychodzi, gdy gracz stoi tuż obok
+    const want = c > 100 && (o.h > 4 || Math.abs(p.x - o.x) > 44) ? 40 : 0;
+    o.h = clamp(want, o.h - 1.6, o.h + 1.6);
+  } else if (o.kind === 'koperta') { o.x += o.vx; o.y = o.baseY + Math.sin(o.t / 22) * 26; if (o.x < g.cam - 40) o.dead = true; }
+  else if (o.kind === 'kula' || o.kind === 'fala') { o.x += o.vx; if (o.t > 170 || (o.kind === 'kula' && blocked(pl, o))) o.dead = true; }
+  else if (o.kind === 'fiskus') stepPlatBoss(g, o);
+}
+
+function stepPlatBoss(g, o) {
+  const pl = g.plat, p = g.player, air = !o.ground && o.t > 1;
+  if (!pl.arena) return;
+  o.face = p.x < o.x ? -1 : 1;
+  if (o.ground && o.t % (o.hp < 110 ? 110 : 160) === 0) { o.vy = -8.5; o.vx = o.face * 2; }
+  else if (o.ground) o.vx = o.face * 0.7;
+  moveBody(pl, o);
+  if (air && o.ground) {
+    g.events.push({ type: 'quake' });
+    for (const d of [-1, 1]) pl.things.push({ kind: 'fala', x: o.x + d * 30, y: o.y, w: 14, h: 16, dmg: 12, vx: d * 3, vy: 0, t: 0 });
+  }
+}
+
+function stepPlat(g, inp) {
+  const pl = g.plat, p = g.player;
+  Object.assign(p, { w: 18, h: 50 });
+  p.t++; p.safe = Math.max(0, p.safe - 1); p.flash = Math.max(0, p.flash - 1);
+  pl.swing = Math.max(0, pl.swing - 1); pl.beam = Math.max(0, pl.beam - 1);
+  g.energy = Math.min(100, g.energy + 0.09);
+
+  // bohater
+  p.push = (p.push || 0) * 0.85;
+  p.vx = inp.x * 2.6 + (Math.abs(p.push) > 0.2 ? p.push : 0);
+  if (inp.x) p.face = Math.sign(inp.x);
+  if (p.ground) { p.coyote = 6; g.foam = Math.min(100, g.foam + 0.9); } else p.coyote = Math.max(0, (p.coyote || 0) - 1);
+  const jump = inp.jump || inp.upTap;
+  if (jump) p.buffer = 7; else p.buffer = Math.max(0, (p.buffer || 0) - 1);
+  if (p.buffer && p.coyote) { p.vy = -JUMP_V; p.coyote = p.buffer = 0; p.held = true; g.events.push({ type: 'jump' }); }
+  if (p.held && p.vy < -3 && !inp.jumpHeld) p.vy = -3; // krótkie wciśnięcie = niski skok
+  if (p.vy >= 0) p.held = false;
+  pl.hover = !!inp.foam && !p.ground && g.foam > 0;
+  if (pl.hover) { g.foam = Math.max(0, g.foam - 1.3); p.vy = Math.max(-1.8, p.vy - 0.75); g.events.push({ type: 'puff', x: p.x - p.face * 6, y: p.y }); }
+  moveBody(pl, p);
+  if (Math.abs(p.vx) > 0.1 && p.ground) p.walk += 2.6;
+  if (p.bump) bumpTile(g, p.bump);
+  if (pl.arena) p.x = Math.max(p.x, pl.arena + 14);
+  const cx = Math.floor(p.x / TILE), feet = Math.floor((p.y + 2) / TILE);
+  if (p.ground && [-1, 0, 1].every(d => tileAt(pl, cx + d, feet) === '#' && tileAt(pl, cx + d, feet - 1) !== '^')) { pl.safeX = p.x; pl.safeY = p.y; }
+  if (tileAt(pl, cx, Math.floor((p.y - 4) / TILE)) === '^') hurtPlat(g, 15, -p.face);
+  if (p.y > H + 50) {
+    p.safe = 0; hurtPlat(g, 20, 0);
+    Object.assign(p, { x: pl.safeX, y: pl.safeY ?? 9 * TILE, vx: 0, vy: 0, push: 0, safe: 90 });
+  }
+
+  // ataki
+  if (inp.hit && !pl.swing) { pl.swing = 20; pl.struck = []; g.events.push({ type: 'swing', x: p.x + p.face * 24, y: p.y + 20, dir: p.face }); }
+  if (pl.swing > 6 && pl.swing < 16) {
+    const reach = { x: p.x + p.face * 26, y: p.y + 2, w: 46, h: 62 };
+    for (const o of pl.things) if (o.hp > 0 && !pl.struck.includes(o) && o.h > 4 && overlap(reach, o)) { pl.struck.push(o); hitCritter(g, o, 20); }
+  }
+  if (inp.laser && !pl.beam) {
+    if (g.energy < laserCost(g)) g.events.push({ type: 'empty' });
+    else {
+      g.energy -= laserCost(g); pl.beam = 18; g.events.push({ type: 'laser' });
+      for (const o of pl.things) if (o.hp > 0 && o.h > 4 && (o.x - p.x) * p.face > 0 && Math.abs(o.x - p.x) < W && o.y > p.y - 56 && o.y - o.h < p.y - 20) hitCritter(g, o, 40);
+    }
+  }
+
+  // świat
+  for (const o of pl.things) {
+    if (o.x > g.cam + W + 60) continue;
+    stepCritter(g, o);
+    if (o.dead || p.hp <= 0 || o.h < 5 || !overlap(p, o)) continue;
+    const stomp = p.vy > 0 && p.y - p.vy <= o.y - o.h + 14;
+    if (o.kind === 'moneta') { o.dead = true; g.score += 10; if (++pl.coins % 15 === 0) p.hp = Math.min(p.maxHp, p.hp + 15); g.events.push({ type: 'coin' }); }
+    else if (o.kind === 'kielbasa') { o.dead = true; p.hp = Math.min(p.maxHp, p.hp + 30); g.events.push({ type: 'eat', x: p.x, y: p.y + 45 }); }
+    else if (o.kind === 'bateria') { o.dead = true; g.energy = Math.min(100, g.energy + 50); g.events.push({ type: 'coin' }); }
+    else if (o.kind === 'sprezyna') { if (p.vy >= 0) { p.vy = -11.5; p.held = false; o.squash = 10; g.events.push({ type: 'jump' }); } }
+    else if (o.kind === 'meta') {
+      p.hp = Math.min(p.maxHp, p.hp + 40); g.score += 500;
+      g.events.push({ type: 'go' }); initPlat(g, pl.level + 1); return;
+    } else if (stomp && o.hp && o.kind !== 'roslina' && o.kind !== 'kula') {
+      hitCritter(g, o, 25); p.vy = inp.jumpHeld ? -JUMP_V : -5.5; p.held = false; p.safe = Math.max(p.safe, 14);
+    } else if (o.dmg) hurtPlat(g, o.dmg, p.x < o.x ? -1 : 1);
+  }
+  pl.things = pl.things.filter(o => !o.dead);
+  const boss = pl.things.find(o => o.kind === 'fiskus');
+  if (boss && !pl.arena && p.x > pl.width - 31 * TILE) { pl.arena = pl.width - 32 * TILE; g.boss = boss; g.events.push({ type: 'boss', kind: 'fiskus' }); }
+  g.cam = clamp(p.x - 200, pl.arena || 0, pl.width - W);
+  p.state = pl.swing > 4 ? 'swing' : !p.ground ? 'jump' : Math.abs(p.vx) > 0.1 ? 'walk' : 'idle';
+  if (p.hp <= 0 && g.state === 'play') { g.state = 'over'; g.events.push({ type: 'over' }); }
+}

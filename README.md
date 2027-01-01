@@ -4,6 +4,10 @@ Satyryczna bijatyka przeglądarkowa w stylu Franko. Bez zależności: otwórz `i
 
 Etapy: Ulica Urzędów (bijatyka), Pościg za Kolumną (bieg z przeszkodami), Centrala ZUS, Płonący Budżet (gaszenie na czas), Lot nad Przepisami (strzelanka), Skarbiec Fiskusa oraz Obrady bez Końca (fale na rekord). Po każdym etapie wybierasz ulepszenie. Postęp zapisuje się w przeglądarce.
 
+Gry do wyboru w menu, każda ma swój adres: `#/campaign/1`…`6`, `#/platformer` (3 poziomy), `#/3d` (labirynt widziany z oczu), `#/endless`, `#/chase`, `#/flight`. Etap kampanii, którego jeszcze nie odblokowano, cofa do najdalszego dostępnego.
+
+W 3D strzałki w bok obracają, A i D to krok w bok. W platformówce piana w powietrzu unosi.
+
 Język: angielski, a polski, gdy przeglądarka jest ustawiona na polski. Teksty w kodzie są po polsku, tłumaczenia są w `lang.js`.
 
 | Klawisz | Akcja |

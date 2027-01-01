@@ -31,8 +31,27 @@ const STAGES = [
       { at: 1900, foes: ['fiskus', 'ksef'] },
     ] },
   { name: 'OBRADY BEZ KOŃCA', hint: 'ILE FAL WYTRZYMASZ?', mode: 'walka', scene: 'sala', endless: true, bins: [[240, 192]], waves: [] },
+  { name: 'SKOK NA BUDŻET', hint: 'SKACZ PO GŁOWACH [L], BIJ [J], PIANA [I] UNOSI', mode: 'platforma' },
+  { name: 'GABINETY 3D', hint: 'STRZAŁKI: OBRÓT, WASD: RUCH. ZNAJDŹ 3 PIECZĄTKI', mode: 'labirynt' },
 ];
 const LAST_STAGE = 5, ENDLESS = 6;
+// Gry do wyboru w menu; path to adres po #/ (kampania ma jeszcze numer etapu).
+const GAMES = [
+  { path: 'campaign', name: 'KAMPANIA' },
+  { path: 'platformer', name: 'PLATFORMÓWKA', stage: 7 },
+  { path: '3d', name: 'GABINETY 3D', stage: 8 },
+  { path: 'endless', name: 'BIJATYKA BEZ KOŃCA', stage: ENDLESS },
+  { path: 'chase', name: 'POŚCIG', stage: 1 },
+  { path: 'flight', name: 'LOT', stage: 4 },
+];
+// Adres -> { game, stage } albo null (menu). Zablokowany etap kampanii cofa do najdalszego dostępnego.
+function parseRoute(hash, unlocked) {
+  const [path, n] = hash.replace(/^#?\/?/, '').split('/'), game = GAMES.findIndex(o => o.path === path);
+  if (game < 0) return null;
+  const want = /^\d+$/.test(n || '') ? n - 1 : unlocked;
+  return { game, stage: GAMES[game].stage ?? clamp(want, 0, Math.min(unlocked, LAST_STAGE)) };
+}
+const routeOf = (game, stage) => '#/' + GAMES[game].path + (GAMES[game].stage === undefined ? '/' + (stage + 1) : '');
 const levelLength = s => (s.waves.length ? s.waves[s.waves.length - 1].at : 0) + W;
 // Ulepszenia wybierane po etapie; każde można brać wielokrotnie.
 const PERKS = ['gasnica', 'laser', 'pancerz', 'piana'];
@@ -88,7 +107,9 @@ function newGame(stage = 0, picks = [], score = 0) {
     player: fighter('hero', 70, 222), foes: [], items: [], shots: [], bins: (s.bins || []).map(([x, y]) => ({ x, y, fire: s.budget ? 0 : BIN_FIRE })), events: [] };
   g.player.hp = g.player.maxHp = 100 + 25 * perks.pancerz;
   if (s.budget) Object.assign(g, { budget: 100, time: s.time, nextFire: 60, nextFoe: 200, bossOut: false });
-  if (s.mode !== 'walka') initRide(g);
+  if (s.mode === 'platforma') initPlat(g);
+  else if (s.mode === 'labirynt') initMaze(g);
+  else if (s.mode !== 'walka') initRide(g);
   return g;
 }
 
@@ -395,7 +416,9 @@ function stepLevel(g) {
 function update(g, inp) {
   g.t++;
   if (g.state !== 'play') { g.endT++; return; }
-  if (STAGES[g.stage].mode !== 'walka') return stepRide(g, inp);
+  if (g.plat) return stepPlat(g, inp);
+  if (g.maze) return stepMaze(g, inp);
+  if (g.ride) return stepRide(g, inp);
   stepPlayer(g, inp);
   g.foes.forEach((f, i) => stepFoe(g, f, i));
   stepLevel(g);

@@ -1,9 +1,9 @@
-// node test.js
+// node test.js [numery etapów od 0]: bez numerów boty grają we wszystkie; etapy można puszczać równolegle
 const assert = require('node:assert');
 const fs = require('node:fs');
 // Pliki gry to zwykłe skrypty przeglądarki ze wspólnym zakresem, więc sklejam je tak samo.
-const src = ['logic.js', 'ride.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
-const { newGame, update, fighter, LASER_COST, STAGES, ENDLESS } = new Function(`${src}; return { newGame, update, fighter, LASER_COST, STAGES, ENDLESS };`)();
+const src = ['logic.js', 'ride.js', 'plat.js', 'maze.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, parseRoute, routeOf, initPlat, MAZE, LEVELS } = new Function(`${src}; return { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, parseRoute, routeOf, initPlat, MAZE, LEVELS };`)();
 const NONE = { x: 0, y: 0, hit: false, laser: false, jump: false, foam: false };
 const run = (g, n, inp = NONE) => { while (n--) update(g, inp); };
 const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes; return g; };
@@ -14,11 +14,18 @@ const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes
   const lang = language => new Function('navigator', `${read('lang.js')}; return { LANG, EN, tr };`)({ language });
   for (const [l, want] of [['pl', 'pl'], ['pl-PL', 'pl'], ['en-US', 'en'], ['de', 'en'], [undefined, 'en']]) assert.equal(lang(l).LANG, want);
   assert.equal(lang('pl').tr('PAUZA'), 'PAUZA');
-  const { EN } = lang('en'), same = ['BRAUN', 'FIGHTER', 'LASER', 'ESC - MENU', 'ETS', 'ZUS', 'PIT', 'CIT', 'VAT'];
-  const used = ['logic.js', 'ride.js', 'sprites.js', 'scenes.js', 'game.js'].flatMap(f => read(f).match(/'[^'\n]*'/g)).map(s => s.slice(1, -1)).filter(s => /\p{Lu}{2,}/u.test(s) && !/\p{Ll}{3}/u.test(s));
+  const { EN } = lang('en'), same = ['BRAUN', 'FIGHTER', 'LASER', 'ESC - MENU', 'ETS', 'ZUS', 'PIT', 'CIT', 'VAT', ...LEVELS];
+  const used = ['logic.js', 'ride.js', 'plat.js', 'maze.js', 'views.js', 'sprites.js', 'scenes.js', 'game.js'].flatMap(f => read(f).match(/'[^'\n]*'/g) || []).map(s => s.slice(1, -1)).filter(s => /\p{Lu}{2,}/u.test(s) && !/\p{Ll}{3}/u.test(s));
   assert.deepEqual([...new Set(used)].filter(s => !(s in EN) && !same.includes(s)), []);
   assert.deepEqual(Object.keys(EN).filter(s => !used.includes(s)), [], 'zbędne tłumaczenia');
 }
+// Router: adres wybiera grę, śmieci prowadzą do menu, zablokowany etap cofa do dostępnego.
+assert.equal(parseRoute('', 0), null);
+assert.equal(parseRoute('#/nie-ma', 5), null);
+assert.deepEqual(parseRoute('#/platformer', 0), { game: 1, stage: 7 });
+assert.deepEqual(parseRoute('#/campaign/3', 5), { game: 0, stage: 2 });
+for (const [n, want] of [['6', 1], ['0', 0], ['-4', 1], ['abc', 1]]) assert.equal(parseRoute('#/campaign/' + n, 1).stage, want, n);
+assert.equal(routeOf(0, 2), '#/campaign/3'); assert.equal(routeOf(2, 8), '#/3d');
 // Laser przebija cały rząd z przodu, kosztuje energię, nie rusza tych z tyłu ani z innego rzędu.
 {
   const a = fighter('marszalek', 200, 222), b = fighter('marszalek', 400, 222), back = fighter('marszalek', 20, 222), off = fighter('marszalek', 300, 260);
@@ -201,13 +208,54 @@ function flightBot(g) {
   inp.laser = !!r.boss && g.energy > 50;
   return inp;
 }
-const BOTS = { walka: brawlBot, poscig: chaseBot, lot: flightBot };
+// Platformówka: bot sprawdza na kopii stanu kilka ruchów naprzód i wybiera najlepszy.
+const MOVES = [{ x: 1 }, { x: 1, jump: true }, { x: 1, jump: true, foam: true }, { jump: true }, { x: -1, jump: true }, { x: -1 }, { x: 1, hit: true }, {}];
+let plan = null;
+function platBot(g, i) {
+  if (i % 10 === 0) {
+    let best = -Infinity;
+    for (const m of MOVES) for (const then of [{ x: 1 }, { x: 1, foam: true }, {}]) {
+      const c = structuredClone(g), lvl = c.plat.level;
+      for (let t = 0; t < 46 && c.state === 'play'; t++) update(c, t < 22 ? { ...NONE, ...m, jump: !!m.jump && t === 0, jumpHeld: !!m.jump, hit: !!m.hit && t % 8 === 0, foam: !!m.foam && t > 14 } : { ...NONE, ...then });
+      const boss = c.plat.things.find(o => o.kind === 'fiskus');
+      const score = (c.state === 'win' ? 1e6 : 0) + (c.plat.level - lvl) * 1e5 + (c.plat.arena ? 5e4 - (boss?.hp || 0) * 20 - Math.abs((boss?.x || 0) - c.player.x) * 0.2 : c.plat.level === lvl ? c.player.x : 0) + c.player.hp * 12 + Math.random() * 6 - (c.player.ground ? 0 : 15);
+      if (score > best) { best = score; plan = { m, at: i }; }
+    }
+  }
+  const t = i - plan.at;
+  return { ...NONE, ...plan.m, jump: !!plan.m.jump && t === 0, jumpHeld: !!plan.m.jump, hit: !!plan.m.hit && t === 0, foam: !!plan.m.foam && t > 4, laser: !!g.plat.arena && g.energy > 50 };
+}
+// 3D: najkrótsza droga do celu po siatce, walka z tym, kogo widać.
+function mazeBot(g, i) {
+  const m = g.maze, inp = { ...NONE, turn: 0, side: 0 };
+  const open = (x, y) => m.map[y]?.[x] === '.';
+  const goal = m.picks.filter(o => o.kind === 's')[0] || m.foes.find(f => f.kind === 'zus');
+  const foe = m.foes.filter(f => f.hp > 0 && f.awake && Math.hypot(f.mx - m.x, f.my - m.y) < 5).sort((a, b) => Math.hypot(a.mx - m.x, a.my - m.y) - Math.hypot(b.mx - m.x, b.my - m.y))[0];
+  const food = g.player.hp < 55 && m.picks.find(o => o.kind === 'h');
+  const to = foe || food || goal, from = new Map(), q = [[Math.floor(m.x), Math.floor(m.y)]];
+  from.set(q[0].join(), null);
+  for (const [x, y] of q) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (open(x + a, y + b) && !from.has([x + a, y + b].join())) { from.set([x + a, y + b].join(), [x, y]); q.push([x + a, y + b]); }
+  let cell = [Math.floor(to.mx), Math.floor(to.my)], next = null;
+  assert(from.has(cell.join()), 'cel nieosiągalny');
+  while (from.get(cell.join())) { next = cell; cell = from.get(cell.join()); }
+  const d = Math.hypot(to.mx - m.x, to.my - m.y), [tx, ty] = next && d > 1.4 ? [next[0] + 0.5, next[1] + 0.5] : [to.mx, to.my];
+  let da = Math.atan2(ty - m.y, tx - m.x) - m.a; da = Math.atan2(Math.sin(da), Math.cos(da));
+  inp.turn = Math.abs(da) > 0.05 ? Math.sign(da) : 0;
+  if (Math.abs(da) < 0.5 && !(foe && d < 1.2)) inp.y = -1;
+  if (foe && Math.abs(da) < 0.3) { inp.hit = d < 1.6; inp.laser = d > 1.6 && foe.kind !== 'ets' && g.energy > 40; }
+  return inp;
+}
+const BOTS = { walka: brawlBot, poscig: chaseBot, lot: flightBot, platforma: platBot, labirynt: mazeBot };
+assert(MAZE.every(row => row.length === 22));
 const picks = [2, 0, 2, 0, 2];
+const only = process.argv.slice(2).map(Number);
 STAGES.forEach((s, stage) => {
+  if (only.length && !only.includes(stage)) return;
   let wins = 0, ticks = 0, waves = 0;
-  for (let n = 0; n < 40; n++) {
-    const g = newGame(stage, picks.slice(0, stage));
-    for (let i = 0; i < 60000 && g.state === 'play'; i++) {
+  const games = s.mode === 'platforma' ? 4 : 40; // bot platformówki symuluje przyszłość, więc jest wolny
+  for (let n = 0; n < games; n++) {
+    const g = newGame(stage, stage <= ENDLESS ? picks.slice(0, stage) : []);
+    for (let i = 0; i < (s.mode === 'platforma' ? 15000 : 60000) && g.state === 'play'; i++) {
       update(g, BOTS[s.mode](g, i));
       for (const it of g.items) assert(it.x > g.cam || g.locked, 'jedzenie uciekło za kamerę');
     }
@@ -216,5 +264,5 @@ STAGES.forEach((s, stage) => {
   }
   if (stage === ENDLESS) assert(wins === 0 && waves > 40);
   else assert(wins > 0, `${s.name}: nie da się przejść`);
-  console.log(`${s.name}: bot wygrał ${wins}/40, średnio ${Math.round(ticks / 40 / 60)} s, fal ${(waves / 40).toFixed(1)}`);
+  console.log(`${s.name}: bot wygrał ${wins}/${games}, średnio ${Math.round(ticks / games / 60)} s, fal ${(waves / games).toFixed(1)}`);
 });
