@@ -32,8 +32,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') muted = !muted;
   if (e.code === 'KeyP' && mode !== 'title' && g.state === 'play') mode = mode === 'play' ? 'pause' : 'play';
   const dir = (k === 'right' || k === 'down' ? 1 : 0) - (k === 'left' || k === 'up' ? 1 : 0);
-  if (mode === 'title' && (k === 'up' || k === 'down')) gameSel = (gameSel + dir + GAMES.length) % GAMES.length;
-  if (mode === 'title' && gameSel === 0 && (k === 'left' || k === 'right')) stageSel = (stageSel + dir + save.unlocked + 1) % (save.unlocked + 1);
+  if (mode === 'title' && dir) gameSel = k === 'left' || k === 'right' ? gameSel ^ 1 : (gameSel + dir * 2 + GAMES.length) % GAMES.length; // siatka po dwa
+  if (mode === 'title' && gameSel === 0 && /^Digit[1-6]$/.test(e.code)) stageSel = Math.min(save.unlocked, e.code[5] - 1);
   if (mode === 'perk' && dir) perkSel = (perkSel + dir + PERKS.length) % PERKS.length;
   if (mode === 'perk' && /^Digit[1-4]$/.test(e.code)) { perkSel = +e.code[5] - 1; takePerk(); return; }
   if (e.code === 'Escape' && (mode === 'pause' || (mode === 'play' && g.state !== 'play'))) go('');
@@ -51,6 +51,17 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => {
   held[e.code] = false;
   if (KEYS[e.code]) held[KEYS[e.code]] = false; });
+// mysz w menu: najechanie zaznacza, klik uruchamia
+for (const type of ['mousemove', 'click']) view.addEventListener(type, e => {
+  const x = e.offsetX * W / view.clientWidth, y = e.offsetY * H / view.clientHeight, hit = mode === 'title' ? TILES.findIndex(b => inBox(b, x, y)) : -1;
+  const box = mode === 'title' && gameSel === 0 ? STAGES.findIndex((_, i) => i <= save.unlocked && i <= LAST_STAGE && inBox(STAGE_BOX(i), x, y)) : -1;
+  view.style.cursor = hit >= 0 || box >= 0 ? 'pointer' : '';
+  if (hit >= 0) gameSel = hit;
+  if (type === 'mousemove') return;
+  audio ??= new AudioContext();
+  if (box >= 0) stageSel = box;
+  if (hit >= 0) go(routeOf(gameSel, stageSel));
+});
 addEventListener('blur', () => { for (const k in held) held[k] = false; if (mode === 'play' && g.state === 'play') mode = 'pause'; });
 
 function start(stage) {
@@ -187,6 +198,8 @@ const EVENTS = {
   thump() { noise(0.15, 1400, 0.4); tone(420, 60, 0.18, 'square', 0.15); shake = 5; },
   ouch() { tone(150, 60, 0.2, 'square', 0.18); shake = 8; },
   stamp(e) { tone(520, 1040, 0.25, 'square', 0.12); say(e.n === STAMPS ? 'DRZWI OTWARTE!' : tr('PIECZĄTKI ') + e.n + '/' + STAMPS, 100); },
+  desk(e) { tone(e.open ? 400 : 300, e.open ? 800 : 120, 0.25, 'square', 0.12); say(e.open ? 'OKIENKO OTWARTE!' : 'PRZERWA!', 60); },
+  served(e) { [523, 659, 784].forEach((f, i) => tone(f, f, 0.12, 'square', 0.12, i * 0.08)); say(tr('OBSŁUŻONO: ') + e.n, 70); },
   pew() { noise(0.06, 4000, 0.06); },
   pop(e) { noise(0.15, 2000, 0.25); tone(500, 120, 0.12, 'square', 0.1); spray(12, e.x, e.y, e.y + 60, 1, ['#fff', '#e8e0c8', '#c8d4e8'], 3); },
   bosshit(e) { noise(0.08, 1800, 0.2); spray(4, e.x, e.y, e.y + 50, -1, ['#fff', '#ffd840'], 3); },
@@ -257,6 +270,8 @@ function drawHud() {
     if (g.time > 0) text(ctx, tr('DO KOŃCA ROKU: ') + Math.ceil(g.time / 60), W - 8, 24, '#fff', 8, 'right');
   }
   if (g.maze) drawMazeMap();
+  if (g.bricks) text(ctx, tr('POZIOM ') + (g.bricks.level + 1) + '/' + WALLS.length, W - 8, 24, '#fff', 8, 'right');
+  if (g.queue) text(ctx, tr('OBSŁUŻONO: ') + g.queue.served + '/' + TO_SERVE, W - 8, 24, '#fff', 8, 'right');
   if (g.plat) text(ctx, tr('POZIOM ') + (g.plat.level + 1) + '/' + LEVELS.length + '   ' + tr('MONETY ') + g.plat.coins, W - 8, 24, '#fff', 8, 'right');
   const boss = (g.boss && g.boss.hp > 0 && g.boss) || g.ride?.boss || g.foes.find(f => KINDS[f.kind].boss && f.hp > 0);
   if (boss) { text(ctx, BOSSES[boss.kind], W / 2, 243, '#fff', 8, 'center'); bar(140, 258, 200, boss.hp / boss.maxHp, '#d02838'); }
@@ -267,26 +282,6 @@ function drawHud() {
   }
 }
 function shade(a) { ctx.fillStyle = `rgba(8,6,12,${a})`; ctx.fillRect(0, 0, W, H); }
-
-function drawTitle() {
-  ctx.fillStyle = '#17131c'; ctx.fillRect(0, 0, W, H);
-  ctx.drawImage(near, 500, 0, W, H, 0, 0, W, H); shade(0.72);
-  ctx.save(); ctx.scale(-1, 1); ctx.drawImage(portrait, -216, 0); ctx.restore();
-  if (clock % 200 > 130) { // laser spod opaski przecina ekran
-    const k = clock % 4 < 2 ? 2 : 0;
-    ctx.fillStyle = '#ff101050'; ctx.fillRect(81, 76 - k, W, 14 + k * 2); ctx.fillStyle = '#ff2828'; ctx.fillRect(81, 80, W, 6); ctx.fillRect(75, 77, 12, 12); ctx.fillStyle = '#fff4e0'; ctx.fillRect(81, 82, W, 2); ctx.fillRect(78, 80, 6, 6);
-  }
-  text(ctx, 'BRAUN', 348, 14, '#ffd840', 42, 'center'); text(ctx, 'FIGHTER', 348, 92, '#e83038', 34, 'center');
-  GAMES.forEach((o, i) => {
-    const on = i === gameSel, y = 142 + i * 14, name = o.stage === undefined ? `${tr(o.name)}  < ${stageSel + 1}. ${tr(STAGES[stageSel].name)} >` : tr(o.name);
-    if (on) { ctx.fillStyle = '#c0182c'; ctx.fillRect(222, y + 1, 252, 14); }
-    text(ctx, on || i ? name : tr(o.name), 348, y, on ? '#ffd840' : '#d8d4e0', on ? 9 : 9, 'center');
-  });
-  const hint = tr(STAGES[GAMES[gameSel].stage ?? stageSel].hint).split(' '), lines = [''];
-  for (const w of hint) { if ((lines.at(-1) + w).length > 36) lines.push(''); lines[lines.length - 1] += (lines.at(-1) ? ' ' : '') + w; }
-  lines.forEach((l, i) => text(ctx, l, 348, 228 + i * 11, '#fff', 8, 'center'));
-  text(ctx, 'ENTER - GRAJ   P - PAUZA   M - DŹWIĘK', 348, 254, clock % 60 < 40 ? '#ffd840' : '#a89858', 8, 'center');
-}
 
 function drawPerks() {
   ctx.fillStyle = '#17131c'; ctx.fillRect(0, 0, W, H); ctx.drawImage(near, 1760, 0, W, H, 0, 0, W, H); shade(0.78);
@@ -309,6 +304,8 @@ function draw() {
   if (g.ride) drawRide();
   else if (g.plat) drawPlat();
   else if (g.maze) drawMaze();
+  else if (g.bricks) drawBricks();
+  else if (g.queue) drawQueue();
   else {
     ctx.fillStyle = '#322c46'; ctx.fillRect(-8, -8, W + 16, 40);
     ctx.drawImage(far, -Math.round(cam * 0.4), 22); ctx.drawImage(sceneOf(STAGES[g.stage]), -cam, 0);
@@ -372,4 +369,4 @@ function frame(now) {
   draw();
   requestAnimationFrame(frame);
 }
-Promise.all([headImg.decode(), portrait.decode()]).then(() => { applyRoute(); requestAnimationFrame(frame); });
+Promise.all([headImg.decode(), portrait.decode()]).then(() => { makeThumbs(); applyRoute(); requestAnimationFrame(frame); });

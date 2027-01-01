@@ -143,3 +143,109 @@ function drawMazeMap() {
   ctx.fillStyle = '#50ff70'; ctx.fillRect(ox + m.x * k - 1, oy + m.y * k - 1, 3, 3); ctx.fillRect(ox + (m.x + Math.cos(m.a) * 1.4) * k, oy + (m.y + Math.sin(m.a) * 1.4) * k, 1, 1);
   text(ctx, tr('PIECZĄTKI ') + m.stamps + '/' + STAMPS, W - 8, 24, m.stamps === STAMPS ? '#80e070' : '#fff', 8, 'right');
 }
+
+// --- zbijanie podatków i kolejka ---
+const BRICK_COL = { p: ['#c83040', '#f07880'], c: ['#d07820', '#f8b860'], v: ['#3468b8', '#78a8f0'], z: ['#388048', '#78c888'], e: ['#686474', '#a8a4b8'] };
+function drawBricks() {
+  const m = g.bricks, p = g.player, half = paddleWidth(m) / 2, x = Math.round(p.x), r = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  ctx.drawImage(sceneOf(STAGES[LAST_STAGE]), 0, 0); shade(0.55);
+  for (const b of m.bricks) {
+    if (b.boss) { drawSmall({ ...fighter('fiskus', 0, 0), flash: b.flash > 8 ? 2 : 0 }, b.x, b.y + b.h / 2, p.x < b.x ? -1 : 1, 0.5); continue; }
+    const [base, light] = BRICK_COL[b.kind], l = b.x - b.w / 2, t = b.y - b.h / 2;
+    r(l, t, b.w, b.h, '#100c14'); r(l + 1, t + 1, b.w - 2, b.h - 2, b.flash ? '#fff' : base); r(l + 1, t + 1, b.w - 2, 1, light);
+    if (b.hp > 1) { r(l + 3, t + 3, 3, 7, light); r(l + b.w - 6, t + 3, 3, 7, light); }
+    text(ctx, TAXES[b.kind][0], b.x, t, '#fff', 8, 'center');
+  }
+  if (m.beam > 2) for (const [w, col] of [[12, '#ff101050'], [6, '#ff2828'], [2, '#fff4e0']]) r(m.beamX - w / 2, 56, w, PADDLE_Y - 56, col);
+  if (!(p.flash % 4 > 1)) drawSmall({ ...p, flash: 0 }, x, H - 2, p.face, 0.5);
+  r(x - half, PADDLE_Y, half * 2, 10, '#111'); r(x - half + 1, PADDLE_Y + 1, half * 2 - 14, 8, '#c8141c'); r(x - half + 1, PADDLE_Y + 2, half * 2 - 14, 2, '#ff5a50');
+  r(x - 12, PADDLE_Y + 1, 22, 8, '#f0ece0'); r(x - 9, PADDLE_Y + 4, 16, 2, '#c8141c'); r(x + half - 12, PADDLE_Y + 2, 11, 6, '#55555e');
+  for (const d of m.drops) {
+    if (d.kind === 'kielbasa') { r(d.x - 11, d.y - 5, 22, 10, '#111'); r(d.x - 10, d.y - 4, 20, 8, '#b04428'); r(d.x - 8, d.y - 3, 16, 2, '#e88858'); }
+    else if (d.kind === 'wezwanie') { r(d.x - 8, d.y - 10, 16, 20, '#111'); r(d.x - 7, d.y - 9, 14, 18, '#f0ece0'); r(d.x - 5, d.y - 7, 10, 4, '#d02838'); r(d.x - 5, d.y, 10, 1, '#888'); r(d.x - 5, d.y + 3, 7, 1, '#888'); }
+    else { r(d.x - 11, d.y - 7, 22, 14, '#111'); r(d.x - 10, d.y - 6, 20, 12, d.kind === 'szeroka' ? '#c8141c' : '#e8a820'); text(ctx, d.kind === 'szeroka' ? '<>' : '+1', d.x, d.y - 7, '#fff', 8, 'center'); }
+  }
+  const coin = (x, y) => { ctx.fillStyle = '#201408'; ctx.beginPath(); ctx.arc(x, y, BALL_R + 1, 0, 7); ctx.fill(); ctx.fillStyle = '#f2c230'; ctx.beginPath(); ctx.arc(x, y, BALL_R, 0, 7); ctx.fill(); r(x - 1, y - 3, 2, 6, '#8c6410'); r(x - 3, y - 3, 2, 2, '#fff0a0'); };
+  for (const o of m.balls) coin(Math.round(o.x), Math.round(o.y));
+  if (!m.balls.length) coin(x, PADDLE_Y - BALL_R - 1);
+}
+
+function drawQueue() {
+  const q = g.queue, C = 20, Y = 62, r = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  r(-8, -8, W + 16, H + 16, '#3c4c44');
+  for (let y = 0; y < QH; y++) for (let x = 0; x < QW; x++) r(x * C, Y + y * C, C, C, (x + y) % 2 ? '#a8a48c' : '#98947c');
+  r(0, Y - 4, W, 4, '#5c3c20'); r(0, Y + QH * C, W, 8, '#5c3c20');
+  for (const b of q.boxes) { const x = b.x * C, y = Y + b.y * C; r(x + 1, y + 1, 18, 18, '#201408'); ['#a83838', '#3c6ca8', '#c8a040', '#4c8850'].forEach((col, i) => { r(x + 2 + i * 4, y + 2, 4, 16, col); r(x + 3 + i * 4, y + 5, 2, 3, '#f0ece0'); }); }
+  if (q.desk) {
+    const x = q.desk.x * C, y = Y + q.desk.y * C, soon = q.deskT < 180 && clock % 20 < 10;
+    r(x - 3, y - 3, 26, 26, '#fff' + (clock % 40 < 20 ? '80' : '30')); r(x, y, 20, 20, '#102814'); r(x + 1, y + 1, 18, 18, soon ? '#c02838' : '#38984a'); r(x + 4, y + 4, 12, 7, '#f8e8b0'); r(x + 2, y + 13, 16, 3, '#a87848');
+  }
+  { const x = q.ticket.x * C, y = Y + q.ticket.y * C + (clock % 40 < 20 ? 0 : 1); r(x + 3, y + 2, 14, 16, '#111'); r(x + 4, y + 3, 12, 14, '#fff'); r(x + 6, y + 5, 8, 3, '#d02838'); r(x + 6, y + 11, 8, 2, '#333'); }
+  for (let i = q.body.length - 1; i > 0; i--) {
+    const x = q.body[i].x * C, y = Y + q.body[i].y * C - 3 - (Math.floor(clock / 8) + i) % 2;
+    r(x + 3, y + 1, 14, 20, '#111'); r(x + 4, y + 12, 12, 8, ['#3c6ca8', '#8c4870', '#4c8850', '#b07030'][i % 4]); r(x + 5, y + 4, 10, 8, '#e0a078'); r(x + 4, y + 2, 12, 4, ['#3c2414', '#b0a8a0', '#c89040'][i % 3]); r(x + 7, y + 7, 2, 2, '#111'); r(x + 11, y + 7, 2, 2, '#111');
+  }
+  const h = q.body[0], hx = h.x * C + 10, hy = Y + h.y * C + 10;
+  if (q.beam > 2) { // laser do pierwszego stosu segregatorów albo do ściany
+    const ex = q.beamTo.x * C + 10, ey = Y + q.beamTo.y * C + 10;
+    for (const [w, col] of [[10, '#ff101050'], [5, '#ff2828'], [2, '#fff4e0']]) r(Math.min(hx, ex) - w / 2, Math.min(hy, ey) - w / 2, Math.abs(ex - hx) + w, Math.abs(ey - hy) + w, col);
+  }
+  if (!(g.player.flash % 4 > 1)) { r(hx - 11, hy - 15, 22, 27, '#111'); ctx.drawImage(headImg, hx - 10, hy - 14, 20, 25); }
+}
+
+// --- menu: kafelki z kadrem z każdej gry ---
+const TILES = GAMES.map((_, i) => ({ x: 158 + (i % 2) * 160, y: 40 + (i >> 1) * 46, w: 156, h: 43 }));
+const STAGE_BOX = i => ({ x: 262 + i * 24, y: 227, w: 20, h: 16 });
+const inBox = (b, x, y) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;
+let thumbs = [];
+// Kadr to prawdziwa klatka gry: stan po chwili rozgrywki, wycinek zmniejszony trzykrotnie.
+function makeThumbs() {
+  const was = [g, mode, hintT], idle = { x: 0, y: 0 };
+  const shots = [
+    [0, 30, 90, 110, g => { g.player.x = 190; g.foes = [Object.assign(fighter('eurokrata', 250, 222), { face: -1 })]; }],
+    [7, 1, 60, 130, g => { g.player.x = 130; }],
+    [8, 1, 130, 75, g => { Object.assign(g.maze, { x: 11.5, y: 23.5, a: -Math.PI / 2 }); }],
+    [9, 90, 130, 60], [10, 1, 20, 90, g => { g.queue.body = [9, 8, 7, 6, 5, 4].map(x => ({ x, y: 5 })); g.queue.ticket = { x: 11, y: 5 }; g.queue.desk = { x: 8, y: 3 }; g.queue.deskT = 500; }],
+    [6, 1, 120, 120, g => { g.player.x = 230; g.foes = ['posel', 'lad'].map((k, i) => Object.assign(fighter(k, [170, 300][i], 222), { face: i ? -1 : 1 })); }],
+    [1, 200, 30, 130], [4, 260, 30, 90],
+  ];
+  thumbs = shots.map(([stage, ticks, x, y, setup], i) => {
+    g = newGame(stage); mode = 'play'; hintT = 0;
+    setup?.(g);
+    while (ticks-- > 0) update(g, idle);
+    g.player.safe = g.player.flash = 0; // bez mrugania po trafieniu
+    draw();
+    const cv = canvas(69, 39), c = cv.getContext('2d'); c.imageSmoothingQuality = 'high';
+    c.drawImage(view, x, y, 207, 117, 0, 0, 69, 39);
+    return cv;
+  });
+  [g, mode, hintT] = was;
+}
+function wrapText(s, max) {
+  const lines = [''];
+  for (const w of s.split(' ')) { if ((lines.at(-1) + w).length > max && lines.at(-1)) lines.push(''); lines[lines.length - 1] += (lines.at(-1) ? ' ' : '') + w; }
+  return lines;
+}
+function drawTitle() {
+  ctx.fillStyle = '#17131c'; ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(near, 500, 0, W, H, 0, 0, W, H); shade(0.8);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 152, H); ctx.clip(); ctx.scale(-1, 1); ctx.drawImage(portrait, -184, 0); ctx.restore();
+  text(ctx, 'BRAUN', 226, 4, '#ffd840', 26, 'center'); text(ctx, 'FIGHTER', 384, 4, '#e83038', 26, 'center');
+  TILES.forEach((b, i) => {
+    const on = i === gameSel;
+    ctx.fillStyle = on ? '#ffd840' : '#3c3844'; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = on ? '#8c1428' : '#1c1a22'; ctx.fillRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4);
+    ctx.drawImage(thumbs[i], b.x + 2, b.y + 2);
+    const lines = wrapText(tr(GAMES[i].name), 11);
+    lines.forEach((l, n) => text(ctx, l, b.x + 113, b.y + 14 - (lines.length - 1) * 6 + n * 12, on ? '#ffd840' : '#e8e4f0', 8, 'center'));
+  });
+  if (gameSel === 0) {
+    text(ctx, 'ETAP [1-6]', 254, 228, '#fff', 9, 'right');
+    for (let i = 0; i <= LAST_STAGE; i++) {
+      const b = STAGE_BOX(i), open = i <= save.unlocked, on = i === stageSel;
+      ctx.fillStyle = on ? '#ffd840' : open ? '#8c8894' : '#3c3844'; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = on ? '#8c1428' : '#1c1a22'; ctx.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
+      text(ctx, String(i + 1), b.x + 10, b.y + 1, on ? '#ffd840' : open ? '#fff' : '#5c5864', 9, 'center');
+    }
+    text(ctx, STAGES[stageSel].name, 316, 243, '#d8d4e0', 8, 'center');
+  } else wrapText(tr(STAGES[GAMES[gameSel].stage].hint), 46).forEach((l, i) => text(ctx, l, 316, 228 + i * 11, '#fff', 8, 'center'));
+  text(ctx, 'ENTER LUB KLIK - GRAJ   P - PAUZA   M - DŹWIĘK', 316, 256, clock % 60 < 40 ? '#ffd840' : '#a89858', 8, 'center');
+}

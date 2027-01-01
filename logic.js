@@ -33,6 +33,8 @@ const STAGES = [
   { name: 'OBRADY BEZ KOŃCA', hint: 'ILE FAL WYTRZYMASZ?', mode: 'walka', scene: 'sala', endless: true, bins: [[240, 192]], waves: [] },
   { name: 'SKOK NA BUDŻET', hint: 'SKACZ PO GŁOWACH [L], BIJ [J], PIANA [I] UNOSI', mode: 'platforma' },
   { name: 'GABINETY 3D', hint: 'STRZAŁKI: OBRÓT, WASD: RUCH. ZNAJDŹ 3 PIECZĄTKI', mode: 'labirynt' },
+  { name: 'ZBIJANIE PODATKÓW', hint: 'RUCH STRZAŁKAMI, LASER [K] W GÓRĘ, PIANA [I] ZWALNIA', mode: 'cegly' },
+  { name: 'KOLEJKA DO OKIENKA', hint: 'ZBIERAJ NUMERKI, PROWADŹ KOLEJKĘ DO OKIENKA, LASER [K]', mode: 'kolejka' },
 ];
 const LAST_STAGE = 5, ENDLESS = 6;
 // Gry do wyboru w menu; path to adres po #/ (kampania ma jeszcze numer etapu).
@@ -40,6 +42,8 @@ const GAMES = [
   { path: 'campaign', name: 'KAMPANIA' },
   { path: 'platformer', name: 'PLATFORMÓWKA', stage: 7 },
   { path: '3d', name: 'GABINETY 3D', stage: 8 },
+  { path: 'breakout', name: 'ZBIJANIE PODATKÓW', stage: 9 },
+  { path: 'queue', name: 'KOLEJKA DO OKIENKA', stage: 10 },
   { path: 'endless', name: 'BIJATYKA BEZ KOŃCA', stage: ENDLESS },
   { path: 'chase', name: 'POŚCIG', stage: 1 },
   { path: 'flight', name: 'LOT', stage: 4 },
@@ -109,6 +113,8 @@ function newGame(stage = 0, picks = [], score = 0) {
   if (s.budget) Object.assign(g, { budget: 100, time: s.time, nextFire: 60, nextFoe: 200, bossOut: false });
   if (s.mode === 'platforma') initPlat(g);
   else if (s.mode === 'labirynt') initMaze(g);
+  else if (s.mode === 'cegly') initBricks(g);
+  else if (s.mode === 'kolejka') initQueue(g);
   else if (s.mode !== 'walka') initRide(g);
   return g;
 }
@@ -418,6 +424,8 @@ function update(g, inp) {
   if (g.state !== 'play') { g.endT++; return; }
   if (g.plat) return stepPlat(g, inp);
   if (g.maze) return stepMaze(g, inp);
+  if (g.bricks) return stepBricks(g, inp);
+  if (g.queue) return stepQueue(g, inp);
   if (g.ride) return stepRide(g, inp);
   stepPlayer(g, inp);
   g.foes.forEach((f, i) => stepFoe(g, f, i));

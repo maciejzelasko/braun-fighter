@@ -2,8 +2,8 @@
 const assert = require('node:assert');
 const fs = require('node:fs');
 // Pliki gry to zwykłe skrypty przeglądarki ze wspólnym zakresem, więc sklejam je tak samo.
-const src = ['logic.js', 'ride.js', 'plat.js', 'maze.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
-const { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, parseRoute, routeOf, initPlat, MAZE, LEVELS } = new Function(`${src}; return { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, parseRoute, routeOf, initPlat, MAZE, LEVELS };`)();
+const src = ['logic.js', 'ride.js', 'plat.js', 'maze.js', 'arcade.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, parseRoute, routeOf, initPlat, MAZE, LEVELS, GAMES, queueBlocked } = new Function(`${src}; return { newGame, update, fighter, LASER_COST, STAGES, ENDLESS, parseRoute, routeOf, initPlat, MAZE, LEVELS, GAMES, queueBlocked };`)();
 const NONE = { x: 0, y: 0, hit: false, laser: false, jump: false, foam: false };
 const run = (g, n, inp = NONE) => { while (n--) update(g, inp); };
 const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes; return g; };
@@ -15,7 +15,7 @@ const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes
   for (const [l, want] of [['pl', 'pl'], ['pl-PL', 'pl'], ['en-US', 'en'], ['de', 'en'], [undefined, 'en']]) assert.equal(lang(l).LANG, want);
   assert.equal(lang('pl').tr('PAUZA'), 'PAUZA');
   const { EN } = lang('en'), same = ['BRAUN', 'FIGHTER', 'LASER', 'ESC - MENU', 'ETS', 'ZUS', 'PIT', 'CIT', 'VAT', ...LEVELS];
-  const used = ['logic.js', 'ride.js', 'plat.js', 'maze.js', 'views.js', 'sprites.js', 'scenes.js', 'game.js'].flatMap(f => read(f).match(/'[^'\n]*'/g) || []).map(s => s.slice(1, -1)).filter(s => /\p{Lu}{2,}/u.test(s) && !/\p{Ll}{3}/u.test(s));
+  const used = ['logic.js', 'ride.js', 'plat.js', 'maze.js', 'arcade.js', 'views.js', 'sprites.js', 'scenes.js', 'game.js'].flatMap(f => read(f).match(/'[^'\n]*'/g) || []).map(s => s.slice(1, -1)).filter(s => /\p{Lu}{2,}/u.test(s) && !/\p{Ll}{3}/u.test(s));
   assert.deepEqual([...new Set(used)].filter(s => !(s in EN) && !same.includes(s)), []);
   assert.deepEqual(Object.keys(EN).filter(s => !used.includes(s)), [], 'zbędne tłumaczenia');
 }
@@ -26,6 +26,7 @@ assert.deepEqual(parseRoute('#/platformer', 0), { game: 1, stage: 7 });
 assert.deepEqual(parseRoute('#/campaign/3', 5), { game: 0, stage: 2 });
 for (const [n, want] of [['6', 1], ['0', 0], ['-4', 1], ['abc', 1]]) assert.equal(parseRoute('#/campaign/' + n, 1).stage, want, n);
 assert.equal(routeOf(0, 2), '#/campaign/3'); assert.equal(routeOf(2, 8), '#/3d');
+for (const [i, o] of GAMES.entries()) if (i) assert.equal(STAGES[o.stage].mode !== undefined && parseRoute(routeOf(i, o.stage), 0).stage, o.stage, o.path);
 // Laser przebija cały rząd z przodu, kosztuje energię, nie rusza tych z tyłu ani z innego rzędu.
 {
   const a = fighter('marszalek', 200, 222), b = fighter('marszalek', 400, 222), back = fighter('marszalek', 20, 222), off = fighter('marszalek', 300, 260);
@@ -245,7 +246,25 @@ function mazeBot(g, i) {
   if (foe && Math.abs(da) < 0.3) { inp.hit = d < 1.6; inp.laser = d > 1.6 && foe.kind !== 'ets' && g.energy > 40; }
   return inp;
 }
-const BOTS = { walka: brawlBot, poscig: chaseBot, lot: flightBot, platforma: platBot, labirynt: mazeBot };
+// Arkanoid: bot biegnie pod najniższą opadającą monetę, z małym rozrzutem.
+function brickBot(g) {
+  const m = g.bricks, o = m.balls.filter(b => b.vy > 0).sort((a, b) => b.y - a.y)[0], bomb = m.drops.find(d => d.kind === 'wezwanie' && d.y > 150 && Math.abs(d.x - g.player.x) < 24);
+  const to = o && o.y > 110 ? o.x + Math.sin(g.t / 50) * 10 : bomb ? g.player.x + (bomb.x < g.player.x ? 40 : -40) : g.player.x;
+  return { ...NONE, x: Math.abs(to - g.player.x) < 5 ? 0 : Math.sign(to - g.player.x), laser: g.energy > 90 && m.bricks.some(b => Math.abs(b.x - g.player.x) < 20) };
+}
+// Kolejka: BFS do numerka albo do okienka; bez drogi idzie w dowolne wolne pole.
+function queueBot(g) {
+  const q = g.queue, h = q.body[0], to = q.desk || q.ticket, from = new Map([[h.x + ',' + h.y, null]]), list = [h], D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  if (q.wait > 1.5 || q.turns.length) return NONE;
+  let first = null;
+  for (const c of list) {
+    if (c.x === to.x && c.y === to.y) { let s = c; while (s.from && s.from !== h) s = s.from; first = s; break; }
+    for (const [x, y] of D) { const n = { x: c.x + x, y: c.y + y, from: c }, k = n.x + ',' + n.y; if (!from.has(k) && !queueBlocked(q, n) && !(c === h && x === -q.dir.x && y === -q.dir.y)) { from.set(k, 1); list.push(n); } }
+  }
+  first ??= list[1];
+  return first ? { ...NONE, x: first.x - h.x, y: first.y - h.y } : NONE;
+}
+const BOTS = { cegly: brickBot, kolejka: queueBot, walka: brawlBot, poscig: chaseBot, lot: flightBot, platforma: platBot, labirynt: mazeBot };
 assert(MAZE.every(row => row.length === 22));
 const picks = [2, 0, 2, 0, 2];
 const only = process.argv.slice(2).map(Number);
