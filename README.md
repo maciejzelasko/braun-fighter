@@ -10,7 +10,7 @@ Sztuczki: cios tuż przed trafieniem wroga to kontra; ugaszony śmietnik uderzon
 
 Etapy: Ulica Urzędów (bijatyka), Pościg za Bismarckiem (bieg z przeszkodami), Centrala ZUS, Płonący Budżet (gaszenie na czas), Lot nad Przepisami (strzelanka), Skarbiec Fiskusa oraz Obrady bez Końca (fale na rekord). Po każdym etapie wybierasz ulepszenie. Postęp zapisuje się w przeglądarce.
 
-Gry do wyboru w menu, każda ma swój adres z numerem poziomu: `#/campaign/1`…`16`, `#/platformer/1`…`16`, `#/3d/1`…`7` (labirynt widziany z oczu), `#/breakout/1`…`11` (arkanoid z podatkami), `#/queue/1`…`7` (wąż: kolejka do okienka), `#/chase/1`…`6`, `#/flight/1`…`5`, `#/endless`, `#/castle` i `#/contra/1`…`4`. Poziom, którego jeszcze nie odblokowano, cofa do najdalszego dostępnego. Za poziom są do trzech gwiazdek: za ukończenie, za co najmniej połowę życia i za czas.
+Gry do wyboru w menu, każda ma swój adres z numerem poziomu: `#/campaign/1`…`17`, `#/platformer/1`…`16`, `#/3d/1`…`7` (labirynt widziany z oczu), `#/breakout/1`…`11` (arkanoid z podatkami), `#/queue/1`…`7` (wąż: kolejka do okienka), `#/chase/1`…`6`, `#/flight/1`…`5`, `#/endless`, `#/castle` i `#/contra/1`…`4`. Poziom, którego jeszcze nie odblokowano, cofa do najdalszego dostępnego. Za poziom są do trzech gwiazdek: za ukończenie, za co najmniej połowę życia i za czas.
 
 Mysz: w 3D obraca widok (lewy przycisk bije, prawy pieni, środkowy lub spacja strzela laserem, WASD chodzi), w arkanoidzie prowadzi paletkę, w locie prowadzi bohatera. Esc puszcza mysz i włącza pauzę.
 

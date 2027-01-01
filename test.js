@@ -187,6 +187,12 @@ for (const when of ['zapowiedź', 'złamany', 'dotrzymany']) {
   const f = Object.assign(fighter('wolter', 300, 222), { cd: 9999 }), g = arena(f), p = g.player; p.x = 100; damage(g, f, 20, 1); assert.equal(f.hp, f.maxHp - 3);
   g.shots.push({ x: 160, y: 222, vx: -2.9, paper: true }); update(g, { ...NONE, hit: true }); run(g, 45); assert.equal(p.hp, 100); assert(f.open > 0 && f.hp === f.maxHp - 27);
 }
+// Kołłontaj: po QUOTA obrażeń z jednej strony liczą się tylko ciosy z drugiej; pełnomocnik wyrównuje paski w dół.
+{
+  const f = Object.assign(fighter('kollontaj', 300, 222), { cd: 9999 }), g = arena(f); damage(g, f, 40, 1); const hp = f.hp; assert.equal(hp, f.maxHp - 40);
+  damage(g, f, 20, 1); assert.equal(f.hp, hp - 3); damage(g, f, 20, -1); assert.equal(f.hp, hp - 23); damage(g, f, 20, 1); assert.equal(f.hp, hp - 43);
+  const u = Object.assign(fighter('parytet', 110, 222), { face: -1, state: 'attack', t: KINDS.parytet.windup - 1 }), h = arena(u); h.energy = 90; h.foam = 30; run(h, 2); assert(h.energy < 32 && h.player.hp < 100);
+}
 // Dzierżyński: w mroku odporny, laser odsłania, po czasie znika.
 {
   const f = Object.assign(fighter('dzierzynski', 300, 222), { cd: 9999 }), g = arena(f); g.player.safe = 1e9; damage(g, f, 20, 1); assert.equal(f.hp, f.maxHp - 3);
@@ -429,6 +435,8 @@ function brawlMoves(g, i) {
     const s = g.shots.find(s => s.paper && !s.mine && Math.abs(s.x - p.x) < 105 && (p.x - s.x) * s.vx > 0);
     if (s) return { ...NONE, x: Math.sign(s.x - p.x) === p.face ? 0 : Math.sign(s.x - p.x), y: Math.abs(s.y - p.y) > 6 ? Math.sign(s.y - p.y) : 0, hit: Math.abs(s.x - p.x) < 85 };
   }
+  const quota = f?.kind === 'kollontaj' && Math.abs(f.bias) >= 40 && Math.sign(f.bias);
+  if (quota && (f.x - p.x) * quota > -40) return { ...inp, x: quota, y: Math.abs(f.y - p.y) < 20 ? (p.y > 208 ? -1 : 1) : 0 }; // obchodzi na drugą stronę
   if (!goal) { inp.x = g.locked ? 0 : 1; return inp; }
   const dx = goal.x - p.x, dy = goal.y - p.y;
   if (Math.abs(dy) > 5) inp.y = Math.sign(dy);
@@ -442,7 +450,7 @@ function brawlMoves(g, i) {
   if (f?.kind === 'lenin' && !f.variant && g.foam > 15 && Math.abs(dy) < 14 && Math.abs(dx) < 130 && Math.sign(dx) === p.face) return { ...NONE, foam: true };
   if (!f || Math.abs(dx) > 52 || Math.sign(dx) !== p.face) inp.x = Math.sign(dx);
   else if (Math.abs(dy) < 14) inp.hit = i % 8 === 0;
-  if (f && Math.abs(dy) < 8 && Math.sign(dx) === p.face) inp.laser = f.kind === 'dzierzynski' ? !f.variant && g.energy >= 35 : g.energy > 60 && !g.foes.some(f => f.kind === 'dzierzynski' && f.hp > 0);
+  if (f && Math.abs(dy) < 8 && Math.sign(dx) === p.face) inp.laser = f.kind === 'dzierzynski' ? !f.variant && g.energy >= 35 : g.energy > 60 && !g.foes.some(f => (f.kind === 'dzierzynski' || f.kind === 'ets') && f.hp > 0); // ETS na laserze zarabia
   return inp;
 }
 function chaseBot(g, i) {

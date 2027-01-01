@@ -421,7 +421,7 @@ function drawKontra() {
     const x = h.x - cam, [mx, my] = muzzle(h);
     if (h.h < 30) { ctx.save(); ctx.translate(Math.round(x), Math.round(h.y) - 9); ctx.rotate(h.face * 1.4); drawSmall({ ...h, state: 'idle' }, 0, 14, h.face, 0.44); ctx.restore(); }
     else drawSmall(h, x, h.y, h.face, 0.5);
-    ctx.lineCap = 'butt'; for (const [w, col] of [[7, '#111'], [4, h.variant ? '#a87444' : '#d02828'], [1, '#ffffff90']]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x + (h.h < 30 ? h.face * 8 : 0), h.y - (h.h < 30 ? 9 : 31)); ctx.lineTo(mx - cam, my); ctx.stroke(); }
+    ctx.lineCap = 'butt'; for (const [w, col] of [[7, '#111'], [4, h.variant ? '#c8d4e0' : '#d02828'], [1, '#ffffff90']]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x + (h.h < 30 ? h.face * 8 : 0), h.y - (h.h < 30 ? 9 : 31)); ctx.lineTo(mx - cam, my); ctx.stroke(); }
     if (h === g.player) text(ctx, '▼', x, h.y - (h.h < 30 ? 36 : 72), '#ffd840', 8, 'center');
   }
   for (const s of k.shots) { const x = s.x - cam, y = s.y;

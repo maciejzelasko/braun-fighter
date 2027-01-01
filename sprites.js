@@ -32,6 +32,9 @@ const LOOKS = {
   wolter: { leg: 25, torso: 38, arm: 18, wide: 22, limb: 10, coat: '#7c3c5c', coat2: '#bc7c98', pants: '#c8b890', pants2: '#e4d8b4', shoe: '#14121a', skin: '#e4b494', tie: '#fff', wig: true, boss: true, sash: false, weapon: 'ulotki' },
   katarzyna: { leg: 26, torso: 40, arm: 18, wide: 30, limb: 11, coat: '#a87c28', coat2: '#f0cc60', pants: '#7c5818', pants2: '#a07828', shoe: '#14121a', skin: '#ecb898', tie: '#3c78c8', hair: '#dcd4cc', tall: true, robe: true, crown: true, boss: true, weapon: 'berlo' },
   dzierzynski: { leg: 26, torso: 40, arm: 18, wide: 24, limb: 11, coat: '#2c2824', coat2: '#5c544c', pants: '#1c1a18', pants2: '#3c3834', shoe: '#0c0a0c', skin: '#d8a888', tie: '#4c5038', beard: 'goatee', beardCol: '#4c3420', cap: '#4c5038', star: true, robe: true, boss: true, sash: false, weapon: 'lupa' },
+  parytet: { leg: 24, torso: 35, arm: 16, wide: 20, limb: 9, coat: '#6c3c8c', coat2: '#a474c8', pants: '#34303c', pants2: '#54505c', shoe: '#14121a', skin: '#dca07c', tie: '#f2c230', hair: '#5c4030', glasses: true, weapon: 'waga' },
+  nowomowa: { leg: 23, torso: 34, arm: 16, wide: 19, limb: 9, coat: '#a83c6c', coat2: '#e078a4', pants: '#4c2c44', pants2: '#6c4864', shoe: '#14121a', skin: '#e8b08c', tie: '#fff', hair: '#8c2c50', tall: true, weapon: 'slownik' },
+  kollontaj: { leg: 25, torso: 38, arm: 17, wide: 25, limb: 10, coat: '#3c2c38', coat2: '#74546c', pants: '#3c2c38', pants2: '#54404c', shoe: '#14121a', skin: '#e8b494', tie: '#d02030', hair: '#4c3024', tall: true, robe: true, star: true, boss: true, sash: false, weapon: 'megafon' },
   grenadier: { leg: 25, torso: 36, arm: 17, wide: 21, limb: 10, coat: '#2c6448', coat2: '#58a07c', pants: '#e4dcc8', pants2: '#fff', shoe: '#14121a', skin: '#dca07c', tie: '#d02030', hat: '#1c1a20', weapon: 'pika' },
   targowiczanin: { leg: 24, torso: 36, arm: 16, wide: 24, limb: 9, coat: '#a83c30', coat2: '#e07858', pants: '#3c4c8c', pants2: '#5c70b8', shoe: '#c89c30', skin: '#dc9c74', tie: '#f2c230', hat: '#704020', robe: true, weapon: 'skarbonka' },
   czekista: { leg: 25, torso: 36, arm: 17, wide: 21, limb: 10, coat: '#1c1a1c', coat2: '#4c484c', pants: '#4c5038', pants2: '#6c7050', shoe: '#0c0a0c', skin: '#d89c78', tie: '#4c5038', cap: '#1c1a1c', star: true, weapon: 'szabla' },
@@ -51,7 +54,7 @@ function drawHelmet(c, x, y) {
 
 const STONE = { coat: '#84848c', coat2: '#a8a8b0', pants: '#74747c', pants2: '#94949c', shoe: '#5c5c64', skin: '#a0a0a8', tie: '#6c6c74', beardCol: '#6c6c74' };
 const VARIANTS = {
-  hero: [{}, { coat: '#4c5468', coat2: '#7c86a0', pants: '#3c4252', pants2: '#5c6478', skin: '#e4ac84', tie: '#eceaf2', hair: '#dcd8d0', beard: 'goatee', glasses: true, muszka: '#c81c28', weapon: 'laska' }], // 1: Korwin
+  hero: [{}, { coat: '#4c5468', coat2: '#7c86a0', pants: '#3c4252', pants2: '#5c6478', skin: '#e4ac84', tie: '#eceaf2', hair: '#dcd8d0', beard: 'goatee', glasses: true, muszka: '#c81c28', weapon: 'karabela' }], // 1: Korwin
   kollataj: [{ robe: true }, { coat: '#24408c', coat2: '#5878c8', weapon: 'mlotek' }], // zależy, kto przeżył
   lenin: [STONE, {}], // pomnik i człowiek
   // kluby posła obrotowego; barwy zmyślone, bez odniesienia do prawdziwych partii
@@ -208,8 +211,9 @@ function drawBody(c, L, p) {
       for (const [x, y] of [[-1, 7], [4, 9], [4, 13], [-1, 15], [-6, 13], [-6, 9]]) r(x, y, 2, 2, '#ffd830');
     } else if (L.weapon === 'choragiewka') {
       line([[0, -5], [0, 32]], 3, '#c89c5c'); const [fa, fb] = L.flag || [L.coat, L.coat2]; r(0, 15, 17, 14, fb); r(0, 20, 17, 4, fa); r(13, 15, 4, 3, fa);
-    } else if (L.weapon === 'laska') {
-      line([[0, 0], [0, 40]], 4, '#3c2414'); line([[1, 2], [1, 36]], 1.3, '#8c5c34'); line([[0, 0], [0, -6], [-7, -6]], 4, '#d8b040'); r(-2, 38, 5, 4, '#d8b040');
+    } else if (L.weapon === 'karabela') { // szabla Korwina: zakrzywiona klinga, złota garda
+      line([[0, 3], [1, 18], [5, 33], [13, 47]], 5.5, '#8c98a8'); line([[1, 4], [2, 18], [6, 32], [13, 45]], 2.2, '#f4f8fc');
+      r(-7, 1, 15, 3, '#f2c230'); line([[7, 2], [8, -6], [2, -9]], 2, '#d8a830'); r(-2, -9, 5, 10, '#3c2014'); r(-3, -11, 7, 3, '#f2c230');
     } else if (L.weapon === 'lupa') {
       line([[0, -5], [0, 14]], 4, '#4a2c18'); c.fillStyle = '#d8b040'; c.beginPath(); c.arc(0, 22, 10, 0, 7); c.fill();
       c.fillStyle = '#b8e4f4'; c.beginPath(); c.arc(0, 22, 7, 0, 7); c.fill(); r(-4, 18, 3, 4, '#fff');
@@ -237,6 +241,10 @@ function drawBody(c, L, p) {
       line([[0, -14], [0, 24]], 4, '#a8743c'); r(-9, 22, 19, 3, '#888c94'); for (const x of [-9, -1, 7]) r(x, 22, 3, 15, '#b8bcc4');
     } else if (L.weapon === 'czapka') {
       r(-9, 2, 19, 8, L.coat); r(-9, 2, 19, 2, L.coat2); r(8, 7, 7, 3, L.shoe);
+    } else if (L.weapon === 'waga') {
+      c.rotate(p.wpn); line([[0, 4], [0, -24]], 3, '#d8a830'); line([[-13, -22], [13, -22]], 3, '#f2c230'); for (const d of [-13, 13]) { line([[d, -22], [d, -12]], 1.5, '#a87c20'); r(d - 7, -13, 14, 4, '#f2c230'); }
+    } else if (L.weapon === 'slownik') {
+      r(-10, -1, 21, 25, '#e078a4'); r(-10, -1, 4, 25, '#8c2c50'); r(9, 1, 3, 21, '#f0ece0'); r(-4, 5, 11, 7, '#fff'); r(-2, 8, 7, 1, '#8c2c50');
     } else if (L.weapon === 'megafon') {
       r(-3, 0, 6, 10, '#888890'); c.fillStyle = '#c8c8d0'; c.beginPath(); c.moveTo(-4, 8); c.lineTo(4, 8); c.lineTo(11, 25); c.lineTo(-11, 25); c.fill(); r(-12, 24, 24, 4, '#c81c24');
     } else if (L.weapon === 'zwoj') {

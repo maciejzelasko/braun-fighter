@@ -227,7 +227,7 @@ function music() {
 function spray(n, x, y, floor, dir, cols, power) {
   for (let i = 0; i < n; i++) fx.push({ x, y, floor, vx: dir * Math.random() * power + (Math.random() - 0.5) * 2, vy: -Math.random() * 3, t: 30 + Math.random() * 40, col: cols[i % cols.length], size: 1 + (i % 3) });
 }
-const BOSSES = { mur: 'MUR REGULACJI', hydra: 'HYDRA PODATKOWA', helikopter: 'HELIKOPTER PIENIĘDZY', serce: 'SERCE BIUROKRACJI', robespierre: 'NIEPRZEKUPNY ROBESPIERRE', wolter: 'PAN WOLTER', katarzyna: 'KATARZYNA II', dzierzynski: 'ŻELAZNY FELIKS', bismarck: 'ŻELAZNY KANCLERZ', zus: 'MOLOCH ZUS', zielony: 'ZIELONY ŁAD', konkrety: 'STO KONKRETÓW', fiskus: 'FISKUS', marks: 'WIDMO MARKSA', lenin: 'POMNIK LENINA', trocki: 'TROCKI PERMANENTNY', spinelli: 'ALTIERO SPINELLI', luter: 'MARCIN LUTER', babel: 'WIEŻA BABEL', sanitaryzm: 'SANITARYZM', reset: 'WIELKI RESET', geremek: 'POGLĄDY GEREMKA', zycinski: 'POGLĄDY ŻYCIŃSKIEGO', kollataj: 'HUGO KOŁŁĄTAJ', czerska: 'GWIAZDA ŚMIERCI Z CZERSKIEJ' };
+const BOSSES = { kollontaj: 'ALEKSANDRA KOŁŁONTAJ', mur: 'MUR REGULACJI', hydra: 'HYDRA PODATKOWA', helikopter: 'HELIKOPTER PIENIĘDZY', serce: 'SERCE BIUROKRACJI', robespierre: 'NIEPRZEKUPNY ROBESPIERRE', wolter: 'PAN WOLTER', katarzyna: 'KATARZYNA II', dzierzynski: 'ŻELAZNY FELIKS', bismarck: 'ŻELAZNY KANCLERZ', zus: 'MOLOCH ZUS', zielony: 'ZIELONY ŁAD', konkrety: 'STO KONKRETÓW', fiskus: 'FISKUS', marks: 'WIDMO MARKSA', lenin: 'POMNIK LENINA', trocki: 'TROCKI PERMANENTNY', spinelli: 'ALTIERO SPINELLI', luter: 'MARCIN LUTER', babel: 'WIEŻA BABEL', sanitaryzm: 'SANITARYZM', reset: 'WIELKI RESET', geremek: 'POGLĄDY GEREMKA', zycinski: 'POGLĄDY ŻYCIŃSKIEGO', kollataj: 'HUGO KOŁŁĄTAJ', czerska: 'GWIAZDA ŚMIERCI Z CZERSKIEJ' };
 const QUIPS = {
   eurokrata: ['ZŁOŻĘ REZOLUCJĘ!', 'BEZ DYREKTYWY?!', 'WYRAŻAM ZANIEPOKOJENIE!', 'TO NIE PO PROCEDURZE!'],
   komisarz: ['MÓJ ŚLAD WĘGLOWY!', 'TO NIEEKOLOGICZNE!', 'A GDZIE KAUCJA?!'],
@@ -247,6 +247,9 @@ const QUIPS = {
   grenadier: ['ODWRÓT!', 'NIE MÓJ ZABÓR!'],
   targowiczanin: ['JA TYLKO PODPISAŁEM!', 'GDZIE MOJA PENSJA?!'],
   czekista: ['TO POMYŁKA!', 'PRZYZNAJĘ SIĘ!'],
+  kollontaj: ['REWOLUCJA OBYCZAJOWA ODWOŁANA!'],
+  parytet: ['ZABRAKŁO DRUGIEJ POŁOWY!', 'PROSZĘ O RÓWNE TRAKTOWANIE!', 'KWOTA NIEWYPEŁNIONA!'],
+  nowomowa: ['TO SIĘ INACZEJ ODMIENIA!', 'JĘZYK MNIE WYKLUCZYŁ!'],
   donosiciel: ['DONIOSĘ NA CIEBIE!', 'JA NIC NIE WIDZIAŁEM!'],
   agitator: ['TO WSZYSTKO WSPÓLNE!', 'PRECZ Z GAŚNICAMI!', 'PROTESTUJĘ, TOWARZYSZU!'],
   rys: ['BEEE... TO ZNACZY MIAU!', 'JESTEM TYLKO OWIECZKĄ!', 'KTO MNIE OSTRZYGŁ?!'],
@@ -385,8 +388,12 @@ function drawFighter(f) {
   }
   if (f.kind === 'zielony') { const k = 0.65 + 0.5 * f.hp / f.maxHp; ctx.scale(k, k); }
   ctx.drawImage(sprite(f), -FX, -FY);
+  if (f.kind === 'hero' && f.variant && f.state === 'attack' && f.t >= COMBO[f.combo].hit - 3 && f.t < COMBO[f.combo].hit + 6) { // smuga szabli
+    const a = (f.t - COMBO[f.combo].hit + 3) / 9; for (const [rad, w, col] of [[58, 9, '#c8e4ff60'], [60, 3, '#ffffffd0']]) { ctx.strokeStyle = col; ctx.lineWidth = w * (1 - a * 0.6); ctx.beginPath(); ctx.arc(6, -62, rad, -1.3 + a * 0.9, 0.2 + a * 0.5); ctx.stroke(); }
+  }
   ctx.restore();
   if (LABELS[f.kind] && f.hp > 0 && f.state !== 'down' && f.state !== 'ghost') text(ctx, LABELS[f.kind][0], x, y - Math.round(f.z) - LABELS[f.kind][1], '#ffe8a0', LABELS[f.kind][2], 'center');
+  if (Math.abs(f.bias) >= QUOTA && f.hp > 0 && clock % 30 < 22) { const d = Math.sign(f.bias); text(ctx, d > 0 ? '◀' : '▶', x + d * 48, y - 64, '#ffd840', 18, 'center'); } // wolna strona
   if (f.state === 'foamed' && g.player.variant) text(ctx, 'ZZZ', x + 14, y - 112 - f.t % 30 / 4, '#c8d8ff', 11, 'center');
   if (f.kind === 'fiskus' && f.state !== 'down') { text(ctx, 'CIT', x, y - Math.round(f.z) - 61, '#ffe8a0', 10, 'center'); text(ctx, 'VAT', x, y - Math.round(f.z) - 39, '#ffe8a0', 10, 'center'); }
 }

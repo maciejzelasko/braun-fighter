@@ -17,6 +17,7 @@ function buildHall(scene, len) {
     salon: { wall: '#6c9ca0', dark: '#4c7478', floor: ['#b89468', '#a48058'] },
     palac: { wall: '#a8c8d8', dark: '#c89c38', floor: ['#d8d0c0', '#b8a890'] },
     lubianka: { wall: '#5c5c48', dark: '#34342c', floor: ['#54504c', '#48443f'] },
+    rownosc: { wall: '#8c7ca4', dark: '#5c4c74', floor: ['#a89ca8', '#988c98'] },
     sala: { wall: '#6c3c30', dark: '#4c2820', floor: ['#7c3038', '#6c2830'] },
   }[scene];
   r(0, 0, len, G, T.wall); r(0, 0, len, 12, T.dark); r(0, G - 14, len, 14, T.dark);
@@ -156,6 +157,14 @@ function buildHall(scene, len) {
       r(x + 130, 12, 2, 22, '#111'); disc(x + 131, 38, 16, '#f8e89030'); disc(x + 131, 38, 5, '#f8e890');
       r(x + 170, 98, 50, 60, '#4c3c28'); for (let k = 0; k < 3; k++) { r(x + 173, 102 + k * 18, 44, 15, '#6c5438'); r(x + 190, 108 + k * 18, 10, 3, '#c8a040'); }
       sign(c, lines[i % 4], x + 135, 62, '#8c1018', '#fff', 8);
+    }
+  } else if (scene === 'rownosc') { // ministerstwo: równe drzwi, równe krzesła, wykres 50/50
+    const lines = ['GENDER: POKÓJ 50/50', 'KRZESŁA WEDŁUG PARYTETU', 'PATRIARCHAT: NIECZYNNE', 'KURS FEMINATYWÓW'];
+    for (let x = 20, i = 0; x < len; x += 300, i++) {
+      for (const d of [0, 62]) { r(x + d, 72, 50, G - 72, '#40345c'); r(x + d + 4, 76, 42, G - 76, d ? '#c87ca0' : '#7c9cc8'); r(x + d + 37, 122, 5, 5, '#f2c230'); text(c, '50%', x + d + 25, 88, '#fff', 10, 'center'); }
+      r(x + 142, 58, 62, 62, '#40345c'); disc(x + 173, 89, 27, '#c87ca0'); c.fillStyle = '#7c9cc8'; c.beginPath(); c.arc(x + 173, 89, 27, Math.PI / 2, Math.PI * 1.5); c.fill(); r(x + 172, 62, 2, 54, '#fff');
+      for (let k = 0; k < 4; k++) { const q = x + 144 + k * 28, col = k % 2 ? '#a84c78' : '#4c70a8'; r(q, 134, 4, 36, '#2c2438'); r(q, 134, 18, 5, col); r(q, 150, 20, 6, col); r(q + 16, 154, 4, 16, '#2c2438'); }
+      sign(c, lines[i % 4], x + 92, 34, '#6c2450', '#fff', 8);
     }
   } else { // sala obrad
     for (let row = 0; row < 5; row++) for (let x = (row % 2) * 12 - 10; x < len; x += 26) { const y = 54 + row * 22; r(x, y, 20, 16, '#3c5c8c'); r(x + 2, y + 2, 16, 5, '#5c84bc'); r(x - 3, y + 13, 26, 7, '#8c5c34'); if ((x * 7 + row * 5) % 4 === 0) { r(x + 5, y - 7, 9, 9, '#d8a078'); r(x + 2, y + 2, 15, 9, ['#444', '#70343c', '#345470'][(x + row) % 3] || '#444'); } }
@@ -336,12 +345,14 @@ function drawGates() {
 function drawCucumber(x, y) { // przepisowo zakrzywiony
   ctx.save(); ctx.translate(x, y); ctx.rotate(clock / 7); for (const [w, col] of [[9, '#111'], [7, '#3c8c38'], [2, '#88d068']]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 8, 11, 3.9, 5.5); ctx.stroke(); } ctx.restore();
 }
+const FEMINATYWY = ['GOŚCINI!', 'MINISTRA!', 'CHIRURŻKA!', 'KIEROWCZYNI!', 'PEŁNOMOCNICZKA!', 'NAUKOWCZYNI!'];
 function drawShots() {
   for (const f of g.foes) if (f.pulse && f.hp > 0) { ctx.strokeStyle = clock % 8 < 4 ? '#ff4040' : '#fff'; ctx.lineWidth = 3; for (const k of [1, f.pulse / 60]) { ctx.beginPath(); ctx.ellipse(f.x - g.cam, f.y, DISTANCE * k, 34 * k, 0, 0, 7); ctx.stroke(); } }
   for (const f of g.foes) if (f.count > 0 && f.hp > 0) text(ctx, String(Math.ceil(f.count / 50)), f.x - g.cam, f.y - 176, '#ff5040', 24, 'center');
   for (const o of g.shots) {
     const x = Math.round(o.x - g.cam), y = Math.round(o.y);
     if (o.ogorek) { ctx.fillStyle = '#00000060'; ctx.fillRect(x - 8, y, 16, 3); drawCucumber(x, y - 20); continue; }
+    if (o.slowo) { ctx.fillStyle = '#00000060'; ctx.fillRect(x - 24, y, 48, 3); text(ctx, FEMINATYWY[o.n ??= Math.floor(Math.random() * FEMINATYWY.length)], x, y - 30, clock % 16 < 8 ? '#ff98c8' : '#fff', 11, 'center'); continue; }
     if (o.stempel) { ctx.fillStyle = '#00000060'; ctx.fillRect(x - 7, y, 14, 3); ctx.save(); ctx.translate(x, y - 18); ctx.rotate(clock / 6); for (const [a, b, w, h, col] of [[-6, -10, 12, 20, '#111'], [-3, -9, 6, 10, '#8c5c34'], [-5, 1, 10, 7, '#c02030']]) { ctx.fillStyle = col; ctx.fillRect(a, b, w, h); } ctx.restore(); continue; }
     if (o.snow) { ctx.fillStyle = '#00000060'; ctx.fillRect(x - 9, y, 18, 3); for (const [rad, col] of [[11, '#6c8cac'], [9, '#fff']]) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y - 16, rad, 0, 7); ctx.fill(); } continue; }
     if (o.word !== undefined) { text(ctx, ['Was?', 'Quoi?', 'Qué?', 'Che?', 'Co?', 'What?'][o.word % 6], x, y - 34, '#fff', 13, 'center'); ctx.fillStyle = '#00000060'; ctx.fillRect(x - 14, y, 28, 3); continue; }
