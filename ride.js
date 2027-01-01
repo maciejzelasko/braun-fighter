@@ -25,7 +25,7 @@ const THINGS = {
 };
 // Szefowie kolejnych poziomów.
 const RIDE_BOSS = {
-  poscig: [{ kind: 'limuzyna', w: 120, h: 46, hp: 240 }, { kind: 'zus', w: 84, h: 112, hp: 200 }, { kind: 'marszalek', w: 90, h: 120, hp: 300 }, { kind: 'trocki', w: 130, h: 118, hp: 240 }],
+  poscig: [{ kind: 'bismarck', w: 124, h: 118, hp: 240 }, { kind: 'zus', w: 84, h: 112, hp: 200 }, { kind: 'marszalek', w: 90, h: 120, hp: 300 }, { kind: 'trocki', w: 130, h: 118, hp: 240 }],
   lot: [{ kind: 'konkrety', w: 92, h: 116, hp: 100 }, { kind: 'zielony', w: 78, h: 110, hp: 110 }, { kind: 'fiskus', w: 76, h: 120, hp: 130 }, { kind: 'spinelli', w: 50, h: 100, hp: 110 }, { kind: 'czerska', w: 116, h: 124, hp: 120 }],
 };
 const rideLen = g => g.level ? 2400 : RIDE_LEN;
@@ -102,7 +102,7 @@ function aimed(g, x, y, speed, spread = 0) {
   addThing(g, 'kula', x, y, Math.cos(a) * speed, Math.sin(a) * speed);
 }
 
-// Kolumna rządowa: rzuca teczkami (odbij!) i pachołkami, co jakiś czas cofa na gracza.
+// Szefowie pościgu, pierwszy to Bismarck w żelaznej karecie: rzucają teczkami (odbij!) i pachołkami, co jakiś czas cofa na gracza.
 function stepLimo(g, b) {
   const c = b.t % 480, every = 68 - g.level * 8;
   if (b.kind === 'zus') { const open = b.t % 300 < 190 ? 1 : 0; if (open !== b.variant) { b.variant = open; g.events.push({ type: 'lock', open, x: b.x, y: b.y }); } }

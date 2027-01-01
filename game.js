@@ -151,7 +151,7 @@ const VOICES = {
   polska: 'TU JEST POLSKA I NIECH TAK ZOSTANIE',
 };
 const INTRO = {
-  ratuj: ['ULICA URZĘDÓW', 'NOCNA ZMIANA', 'POŚCIG ZA KOLUMNĄ', 'KOLUMNA RZĄDOWA', 'LOT NAD PRZEPISAMI', 'STO KONKRETÓW', 'OBRADY BEZ KOŃCA'],
+  ratuj: ['ULICA URZĘDÓW', 'NOCNA ZMIANA', 'POŚCIG ZA BISMARCKIEM', 'KARETA BISMARCKA', 'LOT NAD PRZEPISAMI', 'STO KONKRETÓW', 'OBRADY BEZ KOŃCA'],
   domiar: ['CENTRALA ZUS', 'ZUS NA KÓŁKACH', 'SKŁADKA ZUS', 'PIERWSZY PIT', 'URZĄD SKARBOWY'],
   podlosc: ['SKARBIEC FISKUSA', 'PŁONĄCY BUDŻET', 'ARCHIWUM PODATKOWE', 'FISKUS W CHMURACH', 'MUR Z FAKTUR'],
   zielony: ['SZKLARNIA DYREKTYW', 'DACHY STOLICY', 'ZIELONY ŁAD', 'MINISTERSTWO KLIMATU', 'HANDEL EMISJAMI'],
@@ -223,7 +223,7 @@ function music() {
 function spray(n, x, y, floor, dir, cols, power) {
   for (let i = 0; i < n; i++) fx.push({ x, y, floor, vx: dir * Math.random() * power + (Math.random() - 0.5) * 2, vy: -Math.random() * 3, t: 30 + Math.random() * 40, col: cols[i % cols.length], size: 1 + (i % 3) });
 }
-const BOSSES = { marszalek: 'WIELKI MARSZAŁEK', limuzyna: 'KOLUMNA RZĄDOWA', zus: 'MOLOCH ZUS', zielony: 'ZIELONY ŁAD', konkrety: 'STO KONKRETÓW', fiskus: 'FISKUS', marks: 'WIDMO MARKSA', lenin: 'POMNIK LENINA', trocki: 'TROCKI PERMANENTNY', spinelli: 'ALTIERO SPINELLI', luter: 'MARCIN LUTER', babel: 'WIEŻA BABEL', sanitaryzm: 'SANITARYZM', reset: 'WIELKI RESET', geremek: 'POGLĄDY GEREMKA', zycinski: 'POGLĄDY ŻYCIŃSKIEGO', kollataj: 'HUGO KOŁŁĄTAJ', czerska: 'GWIAZDA ŚMIERCI Z CZERSKIEJ' };
+const BOSSES = { marszalek: 'WIELKI MARSZAŁEK', bismarck: 'ŻELAZNY KANCLERZ', zus: 'MOLOCH ZUS', zielony: 'ZIELONY ŁAD', konkrety: 'STO KONKRETÓW', fiskus: 'FISKUS', marks: 'WIDMO MARKSA', lenin: 'POMNIK LENINA', trocki: 'TROCKI PERMANENTNY', spinelli: 'ALTIERO SPINELLI', luter: 'MARCIN LUTER', babel: 'WIEŻA BABEL', sanitaryzm: 'SANITARYZM', reset: 'WIELKI RESET', geremek: 'POGLĄDY GEREMKA', zycinski: 'POGLĄDY ŻYCIŃSKIEGO', kollataj: 'HUGO KOŁŁĄTAJ', czerska: 'GWIAZDA ŚMIERCI Z CZERSKIEJ' };
 const QUIPS = {
   eurokrata: ['ZŁOŻĘ REZOLUCJĘ!', 'BEZ DYREKTYWY?!', 'WYRAŻAM ZANIEPOKOJENIE!', 'TO NIE PO PROCEDURZE!'],
   komisarz: ['MÓJ ŚLAD WĘGLOWY!', 'TO NIEEKOLOGICZNE!', 'A GDZIE KAUCJA?!'],
@@ -262,6 +262,7 @@ const QUIPS = {
   geremek: ['TEZA ODWOŁANA!'],
   zycinski: ['FELIETON ZDJĘTY!'],
   kollataj: ['SKRZYŻOWANIE GEREMKA Z ŻYCIŃSKIM!', 'KUŹNICA WYGASZONA!'],
+  bismarck: ['KULTURKAMPF PRZEGRANY!'],
   drzwi: ['DRZWI ZREFORMOWANE!', 'TEZA OBALONA!'],
 };
 const shout = (word, x, y, t, col = '#fff') => fx.push({ word, x: clamp(x, g.cam + 90, g.cam + W - 90), y, t, col, size: 10 });

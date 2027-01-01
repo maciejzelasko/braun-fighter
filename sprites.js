@@ -13,6 +13,7 @@ const LOOKS = {
   marks: { leg: 25, torso: 38, arm: 18, wide: 27, limb: 11, coat: '#34343c', coat2: '#5c5c68', pants: '#2c2c32', pants2: '#48484e', shoe: '#14121a', skin: '#d89c78', tie: '#c81c24', hair: '#b4b0a8', beard: 'full', boss: true, sash: false, weapon: 'ksiega' },
   lenin: { leg: 25, torso: 38, arm: 18, wide: 25, limb: 11, coat: '#3c342c', coat2: '#6c5c4c', pants: '#2c2824', pants2: '#4c443c', shoe: '#14121a', skin: '#dca07c', tie: '#4c5c8c', beard: 'goatee', beardCol: '#8c5028', boss: true, sash: false, weapon: 'czapka' },
   trocki: { leg: 25, torso: 37, arm: 18, wide: 24, limb: 10, coat: '#50301c', coat2: '#8c5c38', pants: '#3c4030', pants2: '#5c6048', shoe: '#14121a', skin: '#dca07c', tie: '#34383c', hair: '#30261f', tall: true, beard: 'goatee', beardCol: '#30261f', glasses: true, boss: true, sash: false, weapon: 'megafon' },
+  bismarck: { leg: 25, torso: 39, arm: 18, wide: 29, limb: 11, coat: '#243050', coat2: '#4c6090', pants: '#1c2030', pants2: '#3c4460', shoe: '#14121a', skin: '#e0a07c', tie: '#d8a830', hair: '#c8c4bc', pikielhauba: true, boss: true, sash: false, weapon: 'zwoj' },
   spinelli: { leg: 26, torso: 39, arm: 18, wide: 25, limb: 11, coat: '#24489c', coat2: '#5c84dc', pants: '#1c2c5c', pants2: '#34488c', shoe: '#14121a', skin: '#e0a880', tie: '#f4c820', hair: '#d0ccc4', beard: 'full', boss: true, sash: false, weapon: 'zwoj' },
   luter: { leg: 25, torso: 39, arm: 18, wide: 28, limb: 11, coat: '#24222a', coat2: '#4c4854', pants: '#1c1a20', pants2: '#38343e', shoe: '#14121a', skin: '#e0a07c', tie: '#eceaf2', hair: '#4c3020', robe: true, beret: true, boss: true, sash: false, weapon: 'mlotek' },
   urzednik: { leg: 23, torso: 34, arm: 16, wide: 21, limb: 9, coat: '#b85c80', coat2: '#e890b0', pants: '#4c3444', pants2: '#6c4c60', shoe: '#14121a', skin: '#e8b08c', tie: '#fff', hair: '#c89c40', tall: true, glasses: true, weapon: 'stempel' },
@@ -169,6 +170,7 @@ function drawBody(c, L, p) {
     if (L.hat) { r(-10, -36, 19, 11, L.hat); r(-16, -27, 32, 4, L.hat); r(-10, -29, 19, 2, '#111'); r(9, -8, 6, 3, '#4a2a1c'); }
     if (L.beret) { r(-17, -37, 33, 9, '#1c1a20'); r(-13, -41, 24, 6, '#1c1a20'); r(-13, -40, 20, 2, '#4c4854'); r(-15, -28, 7, 16, L.hair); }
     if (L.cap) { r(-15, -36, 28, 9, L.cap); r(-12, -42, 20, 7, L.cap); r(-16, -41, 9, 9, L.cap); r(-15, -29, 28, 3, '#8c1018'); if (!L.star) { r(6, -36, 6, 6, '#f4f4f4'); r(8, -34, 2, 2, '#2840a0'); } }
+    if (L.pikielhauba) { r(-14, -37, 28, 11, '#1c1a20'); r(-10, -41, 20, 5, '#1c1a20'); r(-16, -28, 33, 3, '#d8a830'); r(-2, -50, 4, 10, '#d8a830'); r(-4, -42, 8, 3, '#d8a830'); r(3, -36, 8, 7, '#d8a830'); r(1, -11, 15, 4, '#c8c4bc'); r(13, -14, 4, 4, '#c8c4bc'); r(-1, -9, 5, 4, '#c8c4bc'); }
     if (L.star) { r(0, -35, 8, 3, '#e02028'); r(2, -37, 4, 7, '#e02028'); }
     if (L.phones) { r(-13, -38, 24, 3, '#26242b'); r(-9, -22, 9, 12, '#26242b'); r(-7, -20, 5, 8, '#e04040'); r(0, -8, 12, 2, '#26242b'); r(11, -9, 4, 4, '#e04040'); }
     if (L.mask) { r(-2, -11, 17, 11, '#78c8e0'); r(-2, -11, 17, 2, '#c8f0fc'); r(-11, -8, 10, 1, '#fff'); }

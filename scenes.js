@@ -188,15 +188,6 @@ function drawThing(o) {
 
 function drawRideBoss(b) {
   const x = Math.round(b.x), y = Math.round(b.y), r = (dx, dy, w, h, col) => { ctx.fillStyle = b.flash > 2 ? '#fff' : col; ctx.fillRect(x + dx, y + dy, w, h); };
-  if (b.kind === 'limuzyna') {
-    const on = clock % 12 < 6;
-    r(-62, 0, 128, 4, '#00000060'); r(-64, -30, 128, 24, '#08080a'); r(-62, -28, 124, 20, '#24242c'); r(-38, -48, 78, 20, '#08080a'); r(-35, -45, 34, 15, '#4c6484'); r(3, -45, 34, 15, '#4c6484');
-    r(-62, -18, 124, 2, '#c8c4bc'); r(-64, -26, 5, 7, b.warn && clock % 8 < 4 ? '#fff' : '#e02020'); r(60, -24, 4, 6, '#ffe8a0'); r(-10, -54, 9, 6, on ? '#40a0ff' : '#103060'); r(2, -54, 9, 6, on ? '#103060' : '#40a0ff');
-    r(50, -52, 2, 24, '#ccc'); r(36, -52, 14, 5, '#fff'); r(36, -47, 14, 5, '#d02838');
-    for (const w of [-40, 40]) { ctx.fillStyle = '#08080a'; ctx.beginPath(); ctx.arc(x + w, y - 8, 11, 0, 7); ctx.fill(); ctx.fillStyle = '#a8a8b0'; ctx.beginPath(); ctx.arc(x + w, y - 8, 5, 0, 7); ctx.fill(); }
-    if (b.warn) text(ctx, 'COFA!', x - 30, y - 82, '#ff5040', 14, 'center');
-    return;
-  }
   if (b.kind === 'czerska') { // kula z gazetowych szpalt
     const cy = y - STAR_MID, disc = (dx, dy, rad, col) => { ctx.fillStyle = b.flash > 2 ? '#fff' : col; ctx.beginPath(); ctx.arc(x + dx, cy + dy, rad, 0, 7); ctx.fill(); };
     if (b.warn) { ctx.fillStyle = clock % 8 < 4 ? '#50ff60' : '#50ff6050'; ctx.fillRect(0, cy - 1, x - 40, 2); }
@@ -217,10 +208,16 @@ function drawRideBoss(b) {
   if (b.kind !== 'konkrety') { // szefowie z bijatyki w pojeździe
     const fly = g.ride.fly, disc = (dx, dy, rad, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + dx, y + dy, rad, 0, 7); ctx.fill(); };
     if (fly) for (let i = 0; i < 5; i++) { const k = (clock * 3 + i * 13) % 50; disc(-20 + i * 10, 2 + k * 0.6, 7 - k / 10, k < 20 ? '#f8a020' : '#ffffff60'); }
-    drawSmall({ ...fighter(b.kind, 0, 0), variant: b.variant, flash: b.flash > 2 ? 6 : 0 }, x, y - (fly ? 0 : b.kind === 'zus' ? 10 : b.kind === 'trocki' ? 46 : 34), -1, 0.95);
+    drawSmall({ ...fighter(b.kind, 0, 0), variant: b.variant, flash: b.flash > 2 ? 6 : 0 }, x, y - (fly ? 0 : b.kind === 'zus' ? 10 : ['trocki', 'bismarck'].includes(b.kind) ? 46 : 34), -1, 0.95);
     if (b.kind === 'zus') { r(-44, -14, 88, 7, '#111'); r(-42, -13, 84, 4, '#888'); for (const w of [-32, 0, 32]) { disc(w, -5, 7, '#111'); disc(w, -5, 3, '#aaa'); } }
     if (b.kind === 'marszalek') { // walec drogowy
       r(-34, -44, 80, 12, '#111'); r(-32, -42, 76, 8, '#e8a820'); r(4, -34, 42, 22, '#111'); r(6, -32, 38, 18, '#c88818'); disc(-28, -18, 20, '#111'); disc(-28, -18, 17, '#888890'); disc(-28 + Math.cos(-clock / 9) * 10, -18 + Math.sin(-clock / 9) * 10, 3, '#444'); disc(30, -12, 13, '#111'); disc(30, -12, 6, '#aaa');
+    }
+    if (b.kind === 'bismarck') { // żelazna kareta
+      r(-60, -50, 120, 34, '#111'); r(-58, -48, 116, 30, '#34405c'); r(-58, -48, 116, 4, '#6c7c9c'); r(-58, -24, 116, 3, '#d8a830'); for (let i = -54; i < 58; i += 12) r(i, -41, 2, 2, '#1c2438');
+      r(-44, -42, 24, 14, '#111'); r(-42, -40, 20, 10, '#a8c8e0'); r(20, -42, 24, 14, '#111'); r(22, -40, 20, 10, '#a8c8e0'); r(-72, -34, 14, 6, '#111'); r(-70, -33, 12, 4, '#888');
+      r(-3, -43, 6, 18, '#f0f0f0'); r(-9, -37, 18, 6, '#f0f0f0'); r(-2, -42, 4, 16, '#111'); r(-8, -36, 16, 4, '#111'); // żelazny krzyż
+      for (const w of [-38, 38]) { disc(w, -14, 15, '#111'); disc(w, -14, 12, '#d8a830'); disc(w, -14, 10, '#34405c'); for (let k = 0; k < 4; k++) { const a = -clock / 8 + k * Math.PI / 2; r(w + Math.cos(a) * 7 - 1, -15 + Math.sin(a) * 7, 3, 3, '#d8a830'); } disc(w, -14, 3, '#d8a830'); }
     }
     if (b.kind === 'trocki') { // pociąg pancerny
       r(-66, -48, 132, 38, '#111'); r(-64, -46, 128, 34, '#4c5c40'); r(-64, -46, 128, 4, '#74886c'); for (let i = -58; i < 62; i += 12) r(i, -40, 2, 2, '#2c3824'); r(-78, -36, 20, 8, '#111'); r(-76, -34, 18, 4, '#888'); r(-44, -34, 16, 6, '#111'); r(22, -34, 16, 6, '#111');

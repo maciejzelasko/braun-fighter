@@ -11,7 +11,7 @@ const STAGES = [
   { at: 1340, foes: ['posel', 'sledczy', 'sledczy', 'sledczy', 'eurokrata', 'posel'] },
   { at: 1780, foes: ['marszalek', 'eurokrata', 'posel', 'eurokrata'] },
 ] },
-  { name: 'POŚCIG ZA KOLUMNĄ', hint: 'SKACZ [L], PIANĄ SZYBUJ [I], ODBIJAJ TECZKI [J]', mode: 'poscig' },
+  { name: 'POŚCIG ZA BISMARCKIEM', hint: 'SKACZ [L], PIANĄ SZYBUJ [I], ODBIJAJ TECZKI [J]', mode: 'poscig' },
   { name: 'CENTRALA ZUS', hint: 'BIJ, GDY OKIENKO JEST OTWARTE', mode: 'walka', scene: 'archiwum',
     bins: [[330, 200], [800, 206], [1250, 198], [1700, 204]], waves: [
       { at: 60, foes: ['urzednik', 'urzednik', 'ksef'] },
@@ -95,7 +95,7 @@ const GAMES = [
   { path: 'breakout', name: 'ZBIJANIE PODATKÓW', stage: 9, par: 150, levels: ['PIERWSZY PIT', 'MUR Z FAKTUR', 'SZACHOWNICA', 'SKŁADKA ZUS', 'HANDEL EMISJAMI', 'PRZEPISY NIE DO RUSZENIA', 'TWIERDZA', 'SKARBIEC FISKUSA', 'PLAN PIĘCIOLETNI', 'KAPITAŁ', 'WIEŻA BABEL'] },
   { path: 'queue', name: 'KOLEJKA DO OKIENKA', stage: 10, par: 70, levels: ['POCZTA', 'URZĄD GMINY', 'WYDZIAŁ KOMUNIKACJI', 'URZĄD SKARBOWY', 'MINISTERSTWO KOLEJEK', 'KOLEJKA PO WSZYSTKO', 'BIURO POLITYCZNE'] },
   { path: 'endless', name: 'BIJATYKA BEZ KOŃCA', stage: ENDLESS, levels: [] },
-  { path: 'chase', name: 'POŚCIG', stage: 1, par: 75, levels: ['KOLUMNA RZĄDOWA', 'ZUS NA KÓŁKACH', 'WALEC MARSZAŁKA', 'POCIĄG PANCERNY'] },
+  { path: 'chase', name: 'POŚCIG', stage: 1, par: 75, levels: ['KARETA BISMARCKA', 'ZUS NA KÓŁKACH', 'WALEC MARSZAŁKA', 'POCIĄG PANCERNY'] },
   { path: 'flight', name: 'LOT', stage: 4, par: 75, levels: ['STO KONKRETÓW', 'ZIELONY ŁAD', 'FISKUS W CHMURACH', 'FEDERACJA', 'GWIAZDA ŚMIERCI'] },
 ];
 // Adres -> { game, stage, level } albo null (menu); unlocked: najdalszy dostępny poziom każdej gry. Zablokowany albo brakujący numer cofa do niego.
@@ -155,6 +155,7 @@ const KINDS = {
   marks: { boss: true, hp: 200, speed: 0.65, dmg: 12, reach: 58, windup: 30, score: 2500, armor: true, eager: true, blind: 25 },
   lenin: { boss: true, hp: 200, speed: 0.6, dmg: 15, reach: 62, windup: 30, score: 3000, armor: true, eager: true, blind: 12 },
   trocki: { boss: true, hp: 170, speed: 0.9, dmg: 11, reach: 56, windup: 24, score: 2500, armor: true, eager: true, blind: 25 },
+  bismarck: { boss: true, hp: 240, speed: 0.7, dmg: 13, reach: 60, windup: 28, score: 3000, armor: true, blind: 25 }, // jeździ w pościgu
   spinelli: { boss: true, hp: 210, speed: 0.7, dmg: 13, reach: 60, windup: 28, score: 3000, armor: true, eager: true, blind: 25 },
   luter: { boss: true, hp: 240, speed: 0.7, dmg: 12, reach: 60, windup: 28, score: 3000, armor: true, eager: true, blind: 25 },
   babel: { boss: true, hp: 300, speed: 0.4, dmg: 14, reach: 78, windup: 34, score: 4000, armor: true, eager: true, blind: 12 },
