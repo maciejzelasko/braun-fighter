@@ -55,7 +55,7 @@ function drawHelmet(c, x, y) {
 const STONE = { coat: '#84848c', coat2: '#a8a8b0', pants: '#74747c', pants2: '#94949c', shoe: '#5c5c64', skin: '#a0a0a8', tie: '#6c6c74', beardCol: '#6c6c74' };
 const VARIANTS = {
   hero: [{}, { coat: '#4c5468', coat2: '#7c86a0', pants: '#3c4252', pants2: '#5c6478', skin: '#e4ac84', tie: '#eceaf2', wasy: '#ece8e0', muszka: '#c81c28', weapon: 'karabela' }, // 1: Korwin
-    { coat: '#6c5838', coat2: '#a08c60', pants: '#4c4434', pants2: '#6c644c', skin: '#e0a880', tie: '#2c4c6c', hair: '#c8c8c8', wasy: '#c8c8c8', glasses: true, weapon: 'ksiega' }], // 2: mędrzec Michalkiewicz
+    { wide: 30, coat: '#222a38', coat2: '#4c586c', pants: '#1e2430', pants2: '#384252', skin: '#eca688', shirt: '#b8d4f4', tie: '#c01c30', pucka: '#b09470', weapon: 'ksiega' }], // 2: mędrzec Michalkiewicz
   kollataj: [{ robe: true }, { coat: '#24408c', coat2: '#5878c8', weapon: 'mlotek' }], // zależy, kto przeżył
   lenin: [STONE, {}], // pomnik i człowiek
   // kluby posła obrotowego; barwy zmyślone, bez odniesienia do prawdziwych partii
@@ -147,7 +147,7 @@ function drawBody(c, L, p) {
   leg(p.front, 3, false);
   if (L.robe) { const s = (p.front[0] - p.back[0]) * 5; poly([at(-1.15, 0.2), at(1.1, 0.2), [hip[0] + 17 + s, FY - 9], [hip[0] - 18 - s, FY - 9]], L.coat); line([[hip[0] + 3, hip[1]], [hip[0] + 5 + s / 2, FY - 12]], 1.5, L.coat2); } // toga do ziemi
   poly([at(-0.9, 1), at(0.8, 1), at(1.1, 0.5), at(1.05, -0.25), at(-1.15, -0.3), at(-1.1, 0.5)], L.coat);
-  poly([at(0.05, 1), at(0.85, 1), at(0.95, 0.75), at(0.75, 0.3)], '#eceaf2');
+  poly([at(0.05, 1), at(0.85, 1), at(0.95, 0.75), at(0.75, 0.3)], L.shirt || '#eceaf2');
   poly([at(0.4, 1), at(0.7, 1), at(0.85, 0.55), at(0.72, 0.3), at(0.55, 0.55)], L.tie);
   line([at(0, 0.98), at(0.65, 0.3), at(0.7, -0.2)], 1.4, L.coat2);
   if (L.helmet) { // kurtka zapięta pod szyję, pasy odblaskowe
@@ -177,6 +177,14 @@ function drawBody(c, L, p) {
     if (L.wasy) { // łysina z siwym wieńcem, wąsy, goła broda
       r(-12, -19, 5, 10, L.wasy); r(-7, -21, 3, 3, L.wasy); r(-2, -28, 7, 2, '#f8d4b4'); r(4, -19, 8, 2, L.wasy);
       r(2, -11, 13, 4, L.wasy); r(1, -9, 4, 4, L.wasy); r(12, -9, 4, 3, L.wasy); r(3, -8, 11, 1, '#b8b0a4');
+    }
+    if (L.pucka) { // okrągła, gładko ogolona twarz: zakola, pucołowaty policzek, podbródek, uśmiech
+      c.fillStyle = L.skin; c.beginPath(); c.roundRect(hx - 14, hy - 17, 30, 21, [8, 8, 10, 10]); c.fill();
+      r(-12, -28, 6, 14, L.pucka); r(-9, -31, 9, 4, L.pucka); r(-1, -31, 6, 1, L.pucka); r(1, -28, 7, 2, '#fcd0b8'); // zaczesane na boki, wysokie czoło
+      r(-7, -19, 5, 8, '#c87858'); r(-6, -18, 3, 6, L.skin);
+      r(4, -20, 8, 2, '#a07858'); r(5, -17, 7, 2, '#fff'); r(8, -17, 2, 2, '#5878a0'); r(4, -15, 8, 1, '#c87858'); // zmrużone oko
+      r(12, -15, 5, 5, L.skin); r(13, -16, 3, 7, L.skin); r(12, -9, 4, 1, '#c87858'); r(5, -12, 5, 3, '#f09078');
+      r(4, -6, 9, 2, '#8c3830'); r(3, -8, 2, 2, '#8c3830'); r(-2, 0, 13, 1, '#c87858');
     }
     if (L.beard) {
       const col = L.beardCol || L.hair;
