@@ -162,6 +162,10 @@ for (const jump of [false, true]) {
   LEVELS.forEach((_, l) => LEVELS.forEach((_, m) => { if (l >> 1 !== m >> 1) for (const k of cast(l)) assert(!cast(m).has(k), `${k}: poziomy ${l + 1} i ${m + 1}`); }));
 }
 { const quips = fs.readFileSync(`${__dirname}/game.js`, 'utf8').split('const QUIPS = {')[1].split('\n};')[0]; for (const k in KINDS) assert(quips.includes(`\n  ${k}: [`), 'brak kwestii: ' + k); }
+// Głos: każda fraza ma plik, każdy etap z zapowiedzią istnieje.
+{ const code = fs.readFileSync(`${__dirname}/game.js`, 'utf8'), part = n => new Function('return {' + code.split(`const ${n} = {`)[1].split('\n};')[0] + '}')(), names = new Set([...STAGES.map(s => s.name), ...GAMES.flatMap(o => o.levels)]);
+  for (const k in part('VOICES')) assert(fs.existsSync(`${__dirname}/glos/${k}.mp3`), 'brak nagrania: ' + k);
+  for (const [k, list] of Object.entries(part('INTRO'))) { assert(k in part('VOICES')); for (const n of list) assert(names.has(n), 'nie ma etapu: ' + n); } }
 // Federalista zasłania się z przodu, z tyłu nie; lobbysta leczy kolegów.
 for (const face of [-1, 1]) { const f = Object.assign(fighter('federalista', 115, 222), { face, cd: 999 }), g = arena(f); f.state = 'hurt'; f.vx = 0; update(g, { ...NONE, hit: true }); run(g, 12); assert.equal(f.hp > 38, face === -1); }
 { const a = fighter('lobbysta', 400, 222), b = Object.assign(fighter('swierszcz', 440, 190), { hp: 5 }), g = arena(a, b); g.player.safe = 9999; run(g, 160); assert(b.hp > 5); }

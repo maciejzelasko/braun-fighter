@@ -310,6 +310,11 @@ function wrapText(s, max) {
   for (const w of s.split(' ')) { if ((lines.at(-1) + w).length > max && lines.at(-1)) lines.push(''); lines[lines.length - 1] += (lines.at(-1) ? ' ' : '') + w; }
   return lines;
 }
+function drawSaid() {
+  const lines = wrapText('„' + tr(said) + '”', 50), h = lines.length * 12 + 14, y = hintT > 0 ? 116 : 60; // pod podpowiedzią etapu albo pod paskami
+  ctx.fillStyle = '#08060cd0'; ctx.fillRect(40, y, W - 80, h); ctx.fillStyle = '#ffd840'; ctx.fillRect(40, y, W - 80, 1);
+  lines.forEach((s, i) => text(ctx, s, W / 2, y + 2 + i * 12, '#fff', 9, 'center')); text(ctx, 'GRZEGORZ BRAUN, SEJM 2024', W / 2, y - 11 + h, '#c8c0d0', 7, 'center');
+}
 function drawNote() {
   ctx.fillStyle = '#17131c'; ctx.fillRect(0, 0, W, H); ctx.drawImage(near, 500, 0, W, H, 0, 0, W, H); shade(0.86);
   text(ctx, 'ZASTRZEŻENIE', W / 2, 34, '#ffd840', 24, 'center');
