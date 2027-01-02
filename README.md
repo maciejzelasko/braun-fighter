@@ -10,7 +10,7 @@ Sztuczki: cios tuż przed trafieniem wroga to kontra; dwa szybkie wciśnięcia s
 
 Etapy: Ulica Urzędów (bijatyka), Pościg za Bismarckiem (bieg z przeszkodami), Centrala ZUS, Płonący Budżet (gaszenie na czas), Lot nad Przepisami (strzelanka), Skarbiec Fiskusa oraz Obrady bez Końca (fale na rekord). Po każdym etapie wybierasz ulepszenie. Postęp zapisuje się w przeglądarce.
 
-Gry do wyboru w menu, każda ma swój adres z numerem poziomu: `#/campaign/1`…`17`, `#/platformer/1`…`16`, `#/3d/1`…`7` (labirynt widziany z oczu), `#/breakout/1`…`11` (arkanoid z podatkami), `#/queue/1`…`7` (wąż: kolejka do okienka), `#/chase/1`…`6`, `#/flight/1`…`7`, `#/endless`, `#/castle` i `#/contra/1`…`4`. Poziom, którego jeszcze nie odblokowano, cofa do najdalszego dostępnego. Za poziom są do trzech gwiazdek: za ukończenie, za co najmniej połowę życia i za czas.
+Gry do wyboru w menu, każda ma swój adres z numerem poziomu: `#/campaign/1`…`17`, `#/platformer/1`…`16`, `#/3d/1`…`7` (labirynt widziany z oczu), `#/breakout/1`…`11` (arkanoid z podatkami), `#/queue/1`…`7` (wąż: kolejka do okienka), `#/chase/1`…`6`, `#/flight/1`…`7`, `#/endless`, `#/castle`, `#/contra/1`…`4`, `#/tanks/1`…`9`, `#/hunt/1`…`8`, `#/ring/1`…`8` i `#/taxpayers/1`…`10`. Poziom, którego jeszcze nie odblokowano, cofa do najdalszego dostępnego. Za poziom są do trzech gwiazdek: za ukończenie, za co najmniej połowę życia i za czas.
 
 Mysz: w 3D obraca widok (lewy przycisk bije, prawy pieni, środkowy lub spacja strzela laserem, WASD chodzi), w arkanoidzie prowadzi paletkę (klik w chwili odbicia podbija monetę, która przelatuje przez klocki), w locie prowadzi bohatera. Esc puszcza mysz i włącza pauzę.
 
@@ -21,6 +21,16 @@ W 3D strzałki w bok obracają, A i D to krok w bok. W platformówce co dwa pozi
 Zamek Eurokołchozu (`#/castle`) to metroidvania dla duetu: 28 połączonych komnat, a `E` w każdej chwili zmienia Brauna na Korwina. Każdy ma osobne życie, a ten, który czeka, odpoczywa. Gdy jeden padnie, wchodzi drugi. Braun ma pianę, laser i cios z góry, Korwin dłuższą szablę, muszkę, odbicie od ścian i skok w powietrzu; wślizg umieją obaj. Taśmy tnie tylko szabla, ściany rozbija tylko gaśnica. Sześciu szefów pilnuje sześciu mocy, a moce otwierają drogę do Wieży Babel. W komnatach z zasadzką wyjścia otwierają się po walce. Hydrant zapisuje grę. Mędrzec Michalkiewicz ulepsza bohaterów za monety i mówi, dokąd iść. Blokady same podpowiadają, czego wymagają, a `!` na mapie (w pauzie) to następny cel.
 
 Kontra (`#/contra`) to strzelanka w biegu. Wybierasz Brauna z gaśnicą albo Korwina z garłaczem, drugi walczy u boku. `J` trzymany strzela, strzałki celują w ośmiu kierunkach, `S` kładzie na ziemię. Z latających paczek wypadają bronie. Pokonani ładują pasek salwy (`K`), która kasuje wrogie pociski. Gdy twój bohater padnie, przejmujesz partnera, a tamten wraca po 15 sekundach. Samo trzymanie strzału nie wystarcza: tarczę trzeba obejść albo przeskoczyć, na kruczka prawnego się położyć, przed moździerzem uciekać, a bramę otwiera zestrzelony bezpiecznik. Zasadzki zatrzymują ekran do pokonania wszystkich fal. Kanały mają gejzery, a dachy kruszący się grunt.
+
+Wóz bojowy (`#/tanks`): Braun w wozie strażackim rozbija kolumny ZUS, KSeF, ETS, VAT i SAFE na dziewięciu planszach. `J` strzela, `K` to laser, który przecina beton. Zbieranie kolumny od ogona daje zwrot podatku i ulepszenia, a uderzenie w czoło rozprasza ją od razu, ale uciekinierzy wracają z odsetkami. Po drodze czekają pociąg pancerny ZUS i Twierdza SAFE na kredyt.
+
+Polowanie na dyrektywy (`#/hunt`): celuj myszą albo strzałkami i strącaj laserem z zasłoniętego oka papiery, zanim dolecą do okienka i wejdą w życie. Oko ma mało ładunków, więc liczy się celność. Każdy przepis lata inaczej: polecony trzeba dobić, paragrafy zbijać po kolei, a dym ETS zdusić pianą. Bociana z listem od babci, paczkę z kiełbasą i zwrot podatku przepuść.
+
+Ring idei (`#/ring`): osiem pojedynków z wielkimi karykaturami idei, od Bismarcka po Kołłątaja. Lewo i prawo to unik, dół to blok, `J` cios w korpus, góra z `J` w głowę, `K` laser za gwiazdkę, `I` piana. Czytaj zapowiedź, zrób unik albo blok i kontruj w błysku, bo walenie na oślep trafia w gardę. Każdy rywal ma własną zasadę: widmo przenika, pomnik kruszy tylko piana, a rewolucja wstaje jeszcze raz.
+
+Podatnicy (`#/taxpayers`): gra logiczna. Z urzędu wysypuje się tłum i idzie prosto przed siebie, a ty przydzielasz zadania (kopacz, taran, budowniczy, strajk, protest, wspinaczka), żeby dość osób doszło do wolności. Cyfry albo `E` wybierają zadanie, klik lub `J` przydziela, `L` przyspiesza. Braun pomaga z balkonu laserem i pianą, a mędrzec Michalkiewicz podpowiada.
+
+Nowa mała gra to jeden plik z obiektem `MINI.<tryb>` (logika i rysowanie), a jej bot i testy leżą w `boty/`.
 
 W tle pojawiają się dwaj pomocnicy, raz na poziom i bez walki: Włodzimierz Skalik przelatuje awionetką w locie i zrzuca baterię, a Roman Fritz mija pościg ciężarówką z paczkami i rzuca kiełbasę. Każdy mówi wtedy jedno swoje zdanie z Sejmu, a odpowiada mu Korwin albo Braun. Nie da się nimi grać.
 

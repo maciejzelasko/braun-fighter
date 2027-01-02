@@ -327,7 +327,7 @@ function drawQueue() {
 
 // --- menu: kafelki z kadrem z każdej gry ---
 const MENU = GAMES.filter(o => !o.hidden);
-const TILES = MENU.map((_, i) => ({ x: 158 + (i % 2) * 160, y: 38 + (i >> 1) * 37, w: 156, h: 35 }));
+const TILES = MENU.map((_, i) => ({ x: 158 + (i % 2) * 160, y: 36 + (i >> 1) * 27, w: 156, h: 25 }));
 const levelText = () => g.levels > 1 || g.level ? tr('POZIOM ') + (g.level + 1) + '/' + GAMES[gameSel].levels.length + '   ' : '';
 const TRUD_BOX = { x: 6, y: 226, w: 142, h: 18 };
 const STAGE_BOX = i => { const gap = Math.min(24, 214 / GAMES[gameSel].levels.length); return { x: Math.round(262 + i * gap), y: 227, w: Math.round(gap) - 3, h: 16 }; };
@@ -348,6 +348,7 @@ function makeThumbs() {
     [6, 1, 120, 120, g => { g.player.x = 230; g.foes = ['posel', 'lad'].map((k, i) => Object.assign(fighter(k, [170, 300][i], 222), { face: i ? -1 : 1 })); }],
     [1, 200, 30, 130], [4, 260, 30, 90], [22, 1, 120, 120, g => { enterRoom(g, CASTLE.find(r => r.id === 'mauzoleum'), 300); g.plat.things.find(o => o.boss).x = 400; }],
     [23, 46, 50, 120, g => { g.kontra.pick = false; g.player.x = 150; g.kontra.duo[1].x = 100; addFoe(g.kontra, 'r', 290, 216, { awake: true }); for (const h of g.kontra.duo) h.arm = 'rozprysk'; }],
+    ...MENU.filter(o => MINI[STAGES[o.stage ?? 0].mode]).map(o => [o.stage, ...MINI[STAGES[o.stage].mode].thumb]),
   ];
   thumbs = shots.map(([stage, ticks, x, y, setup], i) => {
     g = newGame(stage); mode = 'play'; hintT = 0;
@@ -386,9 +387,9 @@ function drawTitle() {
   TILES.forEach((b, i) => {
     const on = i === gameSel;
     ctx.fillStyle = on ? '#ffd840' : '#3c3844'; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = on ? '#8c1428' : '#1c1a22'; ctx.fillRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4);
-    ctx.drawImage(thumbs[i], b.x + 2, b.y + 2, 55, 31);
-    const lines = wrapText(tr(GAMES[i].name), 13);
-    lines.forEach((l, n) => text(ctx, l, b.x + 106, b.y + 10 - (lines.length - 1) * 6 + n * 12, on ? '#ffd840' : '#e8e4f0', 8, 'center'));
+    ctx.drawImage(thumbs[i], b.x + 2, b.y + 2, 37, 21);
+    const lines = wrapText(tr(GAMES[i].name), 16);
+    lines.forEach((l, n) => text(ctx, l, b.x + 97, b.y + 7 - (lines.length - 1) * 5 + n * 10, on ? '#ffd840' : '#e8e4f0', 8, 'center'));
   });
   const { levels, stage } = GAMES[gameSel];
   if (levels.length) {

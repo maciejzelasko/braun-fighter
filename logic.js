@@ -123,6 +123,14 @@ const STAGES = [
       { at: 980, foes: ['parytet', 'nowomowa', 'parytet', 'nowomowa', 'parytet'] },
       { at: 1440, foes: ['kollontaj', 'nowomowa'] },
     ] },
+  // --- czolgi ---
+  { name: 'WÓZ BOJOWY', hint: 'STRZAŁ [J], LASER [K]. OD OGONA: ZWROT PODATKU. OD CZOŁA: ROZSYPKA', mode: 'czolgi' },
+  // --- kaczki ---
+  { name: 'POLOWANIE NA DYREKTYWY', hint: 'CELUJ: MYSZ LUB STRZAŁKI, STRZAŁ: KLIK [J], PIANA: PRAWY PRZYCISK [I]', mode: 'kaczki' },
+  // --- ring ---
+  { name: 'RING IDEI', hint: 'UNIK STRZAŁKAMI, BLOK [S], KORPUS [J], GŁOWA [W]+[J]', mode: 'ring' },
+  // --- lemingi ---
+  { name: 'PODATNICY', hint: 'WYBIERZ ZADANIE I KLIKNIJ PODATNIKA. [L] PRZYSPIESZA', mode: 'lemingi' },
 ];
 const ENDLESS = 6, CAMPAIGN = [0, 1, 2, 3, 4, 5, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 24]; // etapy kampanii po kolei
 // Gry do wyboru w menu; path to adres po #/, levels to nazwy poziomów (w kampanii poziomem jest etap).
@@ -137,6 +145,14 @@ const GAMES = [
   { path: 'flight', name: 'LOT', stage: 4, par: 125, levels: ['STO KONKRETÓW', 'ZIELONY ŁAD', 'FISKUS W CHMURACH', 'FEDERACJA', 'GWIAZDA ŚMIERCI', 'WIEŻA W CHMURACH', 'SZCZYT W DAVOS'] },
   { path: 'castle', name: 'ZAMEK EUROKOŁCHOZU', stage: 22, par: 1500, levels: ['SZEŚĆ MOCY, SIEDMIU BOSSÓW'] },
   { path: 'contra', name: 'KONTRA', stage: 23, par: 110, levels: ['DŻUNGLA PRZEPISÓW', 'KANAŁY FISKUSA', 'DACHY INFLACJI', 'GNIAZDO PLANISTÓW'] },
+  // --- czolgi ---
+  { path: 'tanks', name: 'WÓZ BOJOWY', stage: 25, par: 120, levels: ['OBWODNICA', 'MOST SKŁADKOWY', 'SERWEROWNIA', 'BOCZNICA ZUS', 'HUTA EMISJI', 'LODOWISKO FAKTUR', 'PUSZCZA DYREKTYW', 'PLAC DEFILAD', 'TWIERDZA SAFE'] },
+  // --- kaczki ---
+  { path: 'hunt', name: 'POLOWANIE NA DYREKTYWY', stage: 26, par: 90, levels: ['ŚWIT NAD MIEDZĄ', 'GOŁĘBIE NAD STOLICĄ', 'MAGAZYN AKT', 'FARMA WIATRAKÓW', 'BRUKSELA NOCĄ', 'DRUKARNIA PRZEPISÓW', 'BURZA NAD URZĘDEM', 'WIELKA DYREKTYWA'] },
+  // --- ring ---
+  { path: 'ring', name: 'RING IDEI', stage: 27, par: 90, levels: ['ŻELAZNY NAROŻNIK', 'WIDMO W RINGU', 'TEZA ZA TEZĄ', 'RUNDA DEKRETÓW', 'FEDERACJA W NAROŻNIKU', 'GRANITOWA SZCZĘKA', 'REWOLUCJA NIE KLĘKA', 'WIELKA KUŹNICA'] },
+  // --- lemingi ---
+  { path: 'taxpayers', name: 'PODATNICY', stage: 28, par: 180, levels: ['PIERWSZY WNIOSEK', 'CEGŁA I BETON', 'MOST Z SEGREGATORÓW', 'MIĘKKIE LĄDOWANIE', 'CO DRUGI DO ZUS', 'BRAMA KSEF', 'TAŚMA I WINDA', 'SZANOWNY PAN KONTROLER', 'CHMURA ETS', 'OSTATNIA PROSTA'] },
   { path: 'korwin', name: 'TAJNA MISJA', stage: 18, par: 110, hidden: true, levels: ['WOLNY RYNEK'] }, // ukryte zawsze na końcu
 ];
 // Adres -> { game, stage, level } albo null (menu); unlocked: najdalszy dostępny poziom każdej gry. Zablokowany albo brakujący numer cofa do niego.
@@ -308,6 +324,10 @@ function fighter(kind, x, y) {
   return { kind, x, y, z: 0, vx: 0, vz: 0, face: 1, hp, maxHp: hp, state: 'idle', t: 0, combo: 0, queued: false, cd: 40, safe: 0, flash: 0, walk: 0, variant: 0, side: 1, warp: 100, clock: 0, crack: 0 };
 }
 
+// Małe gry w osobnych plikach: { init(g), step(g, inp), draw(), hud?(), thumb: [klatki, x, y, setup?], cursor? }; stan trzymają w g[nazwa trybu].
+const MINI = {};
+const miniOf = g => MINI[STAGES[g.stage].mode];
+const initMode = g => (miniOf(g)?.init || MODE_INIT[STAGES[g.stage].mode])?.(g);
 const MODE_INIT = { kontra: g => initKontra(g), zamek: g => initCastle(g), platforma: g => initPlat(g), labirynt: g => initMaze(g), cegly: g => initBricks(g), kolejka: g => initQueue(g), poscig: g => initRide(g), lot: g => initRide(g) };
 // Koniec poziomu: chwila na wybuchy, potem następny poziom albo wygrana.
 function clearLevel(g) { if (!g.cleared) { g.cleared = 70; g.events.push({ type: 'cleared' }); } }
@@ -316,7 +336,7 @@ function nextLevel(g) {
   if (g.level + 1 >= g.levels) return finish(g);
   g.level++; g.boss = null; g.levelT = g.t;
   Object.assign(p, { hp: Math.min(p.maxHp, p.hp + 40), z: 0, vx: 0, vy: 0, vz: 0, push: 0, safe: 60, flash: 0 });
-  MODE_INIT[STAGES[g.stage].mode](g);
+  initMode(g);
   g.events.push({ type: 'level' });
 }
 
@@ -328,7 +348,7 @@ function newGame(stage = 0, picks = [], score = 0, level = 0, levels = 1, diff =
   g.player.variant = s.hero || 0;
   g.player.hp = g.player.maxHp = 100 + 25 * perks.pancerz + (s.hero ? 50 : 0);
   if (s.budget) Object.assign(g, { budget: 100, time: s.time, nextFire: 60, nextFoe: 200, bossOut: false });
-  MODE_INIT[s.mode]?.(g);
+  initMode(g);
   return g;
 }
 
@@ -833,6 +853,7 @@ function update(g, inp) {
   if (g.state !== 'play') { g.endT++; return; }
   if (g.cleared) { if (--g.cleared === 0) nextLevel(g); return; }
   if (g.hot) { g.foam = 100; if (--g.hot === 0) g.events.push({ type: 'suitoff' }); }
+  if (miniOf(g)) return miniOf(g).step(g, inp);
   if (g.plat) return stepPlat(g, inp);
   if (g.maze) return stepMaze(g, inp);
   if (g.bricks) return stepBricks(g, inp);

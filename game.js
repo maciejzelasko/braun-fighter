@@ -55,6 +55,7 @@ addEventListener('keydown', e => {
   if (mode === 'title' && (typed = (typed + (e.key || '')).slice(-6).toUpperCase()) === 'KORWIN') { typed = ''; go('#/korwin'); return; } // tajna misja
   if (mode === 'title' && /^Digit\d$/.test(e.code)) levelSel[gameSel] = Math.min(unlockedOf(gameSel), (e.code[5] + 9) % 10);
   if (mode === 'title' && (e.code === 'KeyT' || k === 'swap')) { save.diff = (save.diff + 1) % TRUD.length; store(); }
+  if (mode === 'play' && /^Digit\d$/.test(e.code)) pressed.num = +e.code[5];
   if (mode === 'perk' && dir) perkSel = (perkSel + dir + PERKS.length) % PERKS.length;
   if (mode === 'perk' && /^Digit[1-4]$/.test(e.code)) { perkSel = +e.code[5] - 1; takePerk(); return; }
   if (e.code === 'Escape' && (mode === 'pause' || (mode === 'play' && g.state !== 'play'))) go('');
@@ -84,6 +85,7 @@ addEventListener('mousedown', e => {
   if (mode === 'pause') { mode = 'play'; grab(); return; }
   if (g.state !== 'play') { if (g.endT > 40) afterEnd(); return; }
   if (g.maze && !locked()) { grab(); if (view.requestPointerLock && !loose) return; }
+  if (e.target === view) mouse = { x: e.offsetX * W / view.clientWidth, y: e.offsetY * H / view.clientHeight };
   const k = BUTTONS[e.button]; if (k) held[k] = pressed[k] = true;
 });
 addEventListener('mouseup', e => { const k = BUTTONS[e.button]; if (k) held[k] = false; });
@@ -95,7 +97,7 @@ for (const type of ['mousemove', 'click']) view.addEventListener(type, e => {
   const x = e.offsetX * W / view.clientWidth, y = e.offsetY * H / view.clientHeight, hit = mode === 'title' ? TILES.findIndex(b => inBox(b, x, y)) : -1;
   const box = mode === 'title' ? GAMES[gameSel].levels.findIndex((_, i) => i <= unlockedOf(gameSel) && inBox(STAGE_BOX(i), x, y)) : -1;
   const trud = mode === 'title' && inBox(TRUD_BOX, x, y);
-  view.style.cursor = hit >= 0 || box >= 0 || trud ? 'pointer' : '';
+  view.style.cursor = hit >= 0 || box >= 0 || trud ? 'pointer' : mode === 'play' && g.state === 'play' && miniOf(g)?.cursor || '';
   if (hit >= 0) gameSel = hit;
   if (mode === 'play') mouse = { x, y };
   if (type === 'mousemove' || mode !== 'title') return;
@@ -183,15 +185,15 @@ const TALKS = {
 };
 let talkN = Math.floor(Math.random() * 3);
 const INTRO = {
-  ratuj: ['ULICA URZĘDÓW', 'NOCNA ZMIANA', 'POŚCIG ZA BISMARCKIEM', 'KARETA BISMARCKA', 'LOT NAD PRZEPISAMI', 'STO KONKRETÓW', 'OBRADY BEZ KOŃCA'],
-  domiar: ['CENTRALA ZUS', 'ZUS NA KÓŁKACH', 'SKŁADKA ZUS', 'PIERWSZY PIT', 'URZĄD SKARBOWY'],
-  podlosc: ['SKARBIEC FISKUSA', 'PŁONĄCY BUDŻET', 'ARCHIWUM PODATKOWE', 'FISKUS W CHMURACH', 'MUR Z FAKTUR'],
-  zielony: ['SZKLARNIA DYREKTYW', 'DACHY STOLICY', 'ZIELONY ŁAD', 'MINISTERSTWO KLIMATU', 'HANDEL EMISJAMI'],
-  kaze: ['FABRYKA PRZEPISÓW', 'PRZEPISY NIE DO RUSZENIA', 'FEDERACJA', 'BRUKSELSKA WIEŻA BABEL', 'WIEŻA BABEL', 'MOST VENTOTENE'],
+  ratuj: ['ULICA URZĘDÓW', 'NOCNA ZMIANA', 'POŚCIG ZA BISMARCKIEM', 'KARETA BISMARCKA', 'LOT NAD PRZEPISAMI', 'STO KONKRETÓW', 'OBRADY BEZ KOŃCA', 'ŚWIT NAD MIEDZĄ', 'OBWODNICA'],
+  domiar: ['CENTRALA ZUS', 'ZUS NA KÓŁKACH', 'SKŁADKA ZUS', 'PIERWSZY PIT', 'URZĄD SKARBOWY', 'MOST SKŁADKOWY', 'CO DRUGI DO ZUS'],
+  podlosc: ['SKARBIEC FISKUSA', 'PŁONĄCY BUDŻET', 'ARCHIWUM PODATKOWE', 'FISKUS W CHMURACH', 'MUR Z FAKTUR', 'MAGAZYN AKT', 'LODOWISKO FAKTUR'],
+  zielony: ['SZKLARNIA DYREKTYW', 'DACHY STOLICY', 'ZIELONY ŁAD', 'MINISTERSTWO KLIMATU', 'HANDEL EMISJAMI', 'FARMA WIATRAKÓW', 'HUTA EMISJI', 'CHMURA ETS'],
+  kaze: ['FABRYKA PRZEPISÓW', 'PRZEPISY NIE DO RUSZENIA', 'FEDERACJA', 'BRUKSELSKA WIEŻA BABEL', 'WIEŻA BABEL', 'MOST VENTOTENE', 'DRUKARNIA PRZEPISÓW', 'PUSZCZA DYREKTYW'],
   owce: ['WYSPA VENTOTENE'],
   dzuma: ['KWARANTANNA'],
-  donos: ['ŁUBIANKA', 'PODZIEMIA IZBY', 'URZĄD GMINY', 'WYDZIAŁ KOMUNIKACJI'],
-  programy: ['WIELKI RESET W DAVOS', 'KOLEJKA PO WSZYSTKO', 'BRUKSELSKA SODOMA'],
+  donos: ['ŁUBIANKA', 'PODZIEMIA IZBY', 'URZĄD GMINY', 'WYDZIAŁ KOMUNIKACJI', 'SERWEROWNIA', 'BRAMA KSEF', 'SZANOWNY PAN KONTROLER'],
+  programy: ['WIELKI RESET W DAVOS', 'KOLEJKA PO WSZYSTKO', 'BRUKSELSKA SODOMA', 'BRUKSELA NOCĄ', 'TWIERDZA SAFE'],
 };
 let clip = null, said = '', saidBy = '', bossSeen = false;
 const heard = new Set(), speaking = () => !!clip && !clip.paused && !clip.ended;
@@ -308,6 +310,8 @@ const QUIPS = {
   bismarck: ['KULTURKAMPF PRZEGRANY!'],
   drzwi: ['DRZWI ZREFORMOWANE!', 'TEZA OBALONA!'],
 };
+Object.assign(BOSSES, { sterowiec: 'STEROWIEC ZIELONY ŁAD', wielka: 'WIELKA DYREKTYWA' });
+Object.assign(BOSSES, { pociag: 'POCIĄG PANCERNY ZUS', twierdza: 'TWIERDZA SAFE' });
 const shout = (word, x, y, t, col = '#fff') => fx.push({ word, x: clamp(x, g.cam + 90, g.cam + W - 90), y, t, col, size: 10 });
 // Korwin mówi w dymkach; to parodia jego stylu, a nie cytaty.
 const KORWIN_LINES = ['WOLNY RYNEK WCHODZI!', 'PODATKI PRECZ, PROSZĘ PAŃSTWA!', 'CHCĄCEMU NIE DZIEJE SIĘ KRZYWDA!', 'NIE MA DARMOWYCH OBIADÓW!', 'PROSZĘ ODSUNĄĆ TE DOTACJE!', 'SOCJALIZM? NIE, DZIĘKUJĘ!', 'TO PROSTE JAK PODATEK POGŁÓWNY!', 'PAŃSTWO? JAK NAJMNIEJ!'];
@@ -409,6 +413,12 @@ const EVENTS = {
   over() {
     if (g.stage === ENDLESS) { const key = slot('best', g.diff); save[key] = Math.max(save[key] || 0, g.wave); store(); }
     tone(300, 50, 1, 'sawtooth', 0.2); },
+  // --- czolgi ---
+  napis(e) { shout(tr(e.text) + e.n, e.x, e.y, 70, e.col); },
+  // --- kaczki ---
+  kaczkiStrzal() { tone(1500, 260, 0.13, 'sawtooth', 0.11); noise(0.06, 3000, 0.08); shake = Math.max(shake, 2); },
+  // --- ring ---
+  // --- lemingi ---
 };
 
 // --- rysowanie ---
@@ -470,7 +480,8 @@ function drawHud() {
   if (suitShown()) drawHelmet(ctx, 9, 9);
   if (g.hot) { ctx.fillStyle = '#080808'; ctx.fillRect(6, 52, 38, 5); ctx.fillStyle = '#ffd840'; ctx.fillRect(7, 53, Math.round(36 * g.hot / HOT_TIME), 3); }
   bar(50, 13, 120, p.hp / p.maxHp, p.hp > 30 ? '#e8b830' : '#e03030'); text(ctx, 'ŻYCIE', 174, 8, '#fff', 8);
-  if (g.kontra) { const m = mateOf(g.kontra, p); bar(50, 27, 120, m.hp / m.maxHp, '#58a0d0', '#1c2430'); text(ctx, m.variant ? 'KORWIN' : 'BRAUN', 174, 22, '#a8d0f0', 8); const full = g.energy >= 100; bar(50, 41, 120, g.energy / 100, full ? (clock % 20 < 10 ? '#fff' : '#ff6040') : '#a04838', '#201418'); text(ctx, full ? 'SALWA [K]' : 'SALWA', 174, 36, full ? '#ffd840' : '#a09090', 8); if (m.out) text(ctx, tr('WRACA ZA ') + Math.ceil(m.out / 60), 110, 22, '#fff', 8, 'center'); text(ctx, levelText().trim() + '   ' + tr('BROŃ: ') + tr({ zwykla: p.variant ? 'GARŁACZ' : 'GAŚNICA', rozprysk: 'ROZPRYSK', seria: 'SERIA', laser: 'LASER', fala: 'FALA' }[p.arm]), W - 8, 24, '#fff', 8, 'right'); }
+  if (miniOf(g)) { text(ctx, levelText().trim(), W - 8, 24, '#fff', 8, 'right'); miniOf(g).hud?.(); }
+  else if (g.kontra) { const m = mateOf(g.kontra, p); bar(50, 27, 120, m.hp / m.maxHp, '#58a0d0', '#1c2430'); text(ctx, m.variant ? 'KORWIN' : 'BRAUN', 174, 22, '#a8d0f0', 8); const full = g.energy >= 100; bar(50, 41, 120, g.energy / 100, full ? (clock % 20 < 10 ? '#fff' : '#ff6040') : '#a04838', '#201418'); text(ctx, full ? 'SALWA [K]' : 'SALWA', 174, 36, full ? '#ffd840' : '#a09090', 8); if (m.out) text(ctx, tr('WRACA ZA ') + Math.ceil(m.out / 60), 110, 22, '#fff', 8, 'center'); text(ctx, levelText().trim() + '   ' + tr('BROŃ: ') + tr({ zwykla: p.variant ? 'GARŁACZ' : 'GAŚNICA', rozprysk: 'ROZPRYSK', seria: 'SERIA', laser: 'LASER', fala: 'FALA' }[p.arm]), W - 8, 24, '#fff', 8, 'right'); }
   else { const beam = !g.castle || p.variant || able(g, 'laser'); if (beam) bar(50, 27, 120, g.energy / 100, ready ? '#ff3030' : '#803038', '#201418'); if (beam) text(ctx, p.variant ? 'MUSZKA' : 'LASER', 174, 22, ready ? '#ff8070' : '#a09090', 8);
   if (ride && g.ride.fly) { const n = g.hot ? 2 : g.ride.power; bar(50, 41, 120, (n + 1) / 3, '#f2c230', '#201c10'); text(ctx, 'STRUMIEŃ', 174, 36, '#f8e0a0', 8); }
   if (g.castle) { const m = 1 - p.variant, hp = g.castle.hp[m]; bar(50, 55, 120, hp / p.maxHp, hp < BACK ? '#806070' : '#58a0d0', '#1c2430'); text(ctx, '[E] ' + (m ? 'KORWIN' : 'BRAUN'), 174, 50, '#a8d0f0', 8); }
@@ -522,7 +533,8 @@ function draw() {
   const cam = Math.round(g.cam);
   ctx.save();
   if (shake > 0 && !calm) ctx.translate(Math.round((Math.random() - 0.5) * shake), Math.round((Math.random() - 0.5) * shake));
-  if (g.ride) drawRide();
+  if (miniOf(g)) miniOf(g).draw();
+  else if (g.ride) drawRide();
   else if (g.plat) drawPlat();
   else if (g.kontra) drawKontra();
   else if (g.maze) drawMaze();
@@ -575,7 +587,7 @@ function tick() {
   clock++;
   if (mode === 'play') {
     const on = k => held[k] || pressed[k] ? 1 : 0;
-    update(g, { x: on('right') - on('left'), y: on('down') - on('up'), hit: !!pressed.hit, hitHeld: !!on('hit'), laser: !!pressed.laser, jump: !!pressed.jump, foam: !!on('foam'), jumpHeld: !!(on('jump') || on('up')), upTap: !!pressed.up, swap: !!pressed.swap,
+    update(g, { x: on('right') - on('left'), y: on('down') - on('up'), hit: !!pressed.hit, hitHeld: !!on('hit'), laser: !!pressed.laser, jump: !!pressed.jump, foam: !!on('foam'), jumpHeld: !!(on('jump') || on('up')), upTap: !!pressed.up, swap: !!pressed.swap, num: pressed.num || 0,
       mouse, look, turn: (held.ArrowRight ? 1 : 0) - (held.ArrowLeft ? 1 : 0), side: (held.KeyD ? 1 : 0) - (held.KeyA ? 1 : 0) });
     look = 0;
     if (locked() && (!g.maze || g.state !== 'play')) document.exitPointerLock();

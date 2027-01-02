@@ -2,10 +2,11 @@
 const assert = require('node:assert');
 const fs = require('node:fs');
 // Pliki gry to zwykłe skrypty przeglądarki ze wspólnym zakresem, więc sklejam je tak samo.
-const src = ['logic.js', 'ride.js', 'plat.js', 'zamek.js', 'kontra.js', 'maze.js', 'arcade.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
-const { newGame, addFoe, hitFoe, guards, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, W, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate, damage, CASTLE, MOCE, roomOf, roomAt, enterRoom, loadCastle, snapshot, doorOpen, useDoor, able, WALKERS, brain, hurtHero, hurtArcade } = new Function(`${src}; return { newGame, addFoe, hitFoe, guards, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, W, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate, damage, CASTLE, MOCE, roomOf, roomAt, enterRoom, loadCastle, snapshot, doorOpen, useDoor, able, WALKERS, brain, hurtHero, hurtArcade };`)();
+const src = ['logic.js', 'ride.js', 'plat.js', 'zamek.js', 'kontra.js', 'maze.js', 'arcade.js', 'czolgi.js', 'kaczki.js', 'ring.js', 'lemingi.js', 'boty/czolgi.js', 'boty/kaczki.js', 'boty/ring.js', 'boty/lemingi.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n'); // boty/: bot i testy małej gry, we wspólnym zakresie z grą
 const NONE = { x: 0, y: 0, hit: false, laser: false, jump: false, foam: false };
 const run = (g, n, inp = NONE) => { while (n--) update(g, inp); };
+const { MINI_TESTY, czolgiBot, kaczkiBot, ringBot, lemingiBot, newGame, addFoe, hitFoe, guards, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, W, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate, damage, CASTLE, MOCE, roomOf, roomAt, enterRoom, loadCastle, snapshot, doorOpen, useDoor, able, WALKERS, brain, hurtHero, hurtArcade } = new Function('assert', 'NONE', 'run', `${src}; return { MINI_TESTY: [czolgiTesty, kaczkiTesty, ringTesty, lemingiTesty], czolgiBot, kaczkiBot, ringBot, lemingiBot, newGame, addFoe, hitFoe, guards, update, fighter, LASER_COST, STAGES, ENDLESS, CAMPAIGN, parseRoute, routeOf, clearLevel, LEVELS, FLOORS, buildFloor, WALLS, OFFICES, RIDE_BOSS, KINDS, GAMES, queueBlocked, hitBrick, addBox, mazeGuide, COMBO_WAVE, hitRideBoss, addThing, starsFor, ROWS, TILE, W, CRITTERS, tileAt, isSolid, stepPlat, H, nextGate, damage, CASTLE, MOCE, roomOf, roomAt, enterRoom, loadCastle, snapshot, doorOpen, useDoor, able, WALKERS, brain, hurtHero, hurtArcade };`)(assert, NONE, run);
+for (const t of MINI_TESTY) t();
 const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes; return g; };
 
 // Język: polski tylko dla polskiej przeglądarki, a każdy napis w grze ma tłumaczenie.
@@ -14,8 +15,8 @@ const arena = (...foes) => { const g = newGame(); g.locked = true; g.foes = foes
   const lang = language => new Function('navigator', `${read('lang.js')}; return { LANG, EN, tr };`)({ language });
   for (const [l, want] of [['pl', 'pl'], ['pl-PL', 'pl'], ['en-US', 'en'], ['de', 'en'], [undefined, 'en']]) assert.equal(lang(l).LANG, want);
   assert.equal(lang('pl').tr('PAUZA'), 'PAUZA');
-  const { EN } = lang('en'), same = ['BRAUN', 'KORWIN', 'JANUSZ KORWIN-MIKKE', 'SKALIK', 'FRITZ', 'ZZZ', 'FIGHTER', 'LASER', 'ESC - MENU', 'ETS', 'ZUS', 'PIT', 'CIT', 'VAT', 'PCC', 'NFZ', 'CO2', 'ESG', 'SUP', 'JPK', 'BDO', 'WHT', 'WAS?', 'QUOI?', 'CHE?', 'LP', ...LEVELS];
-  const used = ['logic.js', 'ride.js', 'plat.js', 'zamek.js', 'kontra.js', 'maze.js', 'arcade.js', 'views.js', 'sprites.js', 'scenes.js', 'game.js'].flatMap(f => read(f).match(/'[^'\n]*'/g) || []).map(s => s.slice(1, -1)).filter(s => /\p{Lu}{2,}/u.test(s) && !/\p{Ll}{3}/u.test(s) && !/#|^[RNX ]+$/.test(s)); // bez kafli
+  const { EN } = lang('en'), same = ['BRAUN', 'KORWIN', 'JANUSZ KORWIN-MIKKE', 'SKALIK', 'FRITZ', 'ZZZ', 'FIGHTER', 'LASER', 'ESC - MENU', 'ETS', 'ZUS', 'PIT', 'CIT', 'VAT', 'PCC', 'NFZ', 'CO2', 'ESG', 'SUP', 'JPK', 'BDO', 'WHT', 'WAS?', 'QUOI?', 'CHE?', 'LP', ...LEVELS, 'KSEF', 'SAFE'];
+  const used = ['logic.js', 'ride.js', 'plat.js', 'zamek.js', 'kontra.js', 'maze.js', 'arcade.js', 'czolgi.js', 'kaczki.js', 'ring.js', 'lemingi.js', 'views.js', 'sprites.js', 'scenes.js', 'game.js'].flatMap(f => read(f).match(/'[^'\n]*'/g) || []).map(s => s.slice(1, -1)).filter(s => /\p{Lu}{2,}/u.test(s) && !/\p{Ll}{3}/u.test(s) && !/#|^[RNX ]+$/.test(s)); // bez kafli
   assert.deepEqual([...new Set(used)].filter(s => !(s in EN) && !same.includes(s)), []);
   assert.deepEqual(Object.keys(EN).filter(s => !used.includes(s)), [], 'zbędne tłumaczenia');
 }
@@ -672,7 +673,7 @@ function kontraBot(g) {
   const goal = k.arena ? g.cam + 130 + Math.sin(k.t / 60) * 50 : wall?.flank ? wall.x + wall.flank * 100 : fuse ? fuse.x : k.lock ? g.cam + W / 2 : wait ? p.x : p.x + 100;
   return { ...NONE, laser: g.energy >= 100 && (k.arena || k.lock || k.shots.filter(s => !s.own && Math.hypot(s.x - p.x, s.y - p.y) < 130).length > 2), ...brain(g, p, goal) };
 }
-const BOTS = { kontra: kontraBot, zamek: castleBot, cegly: brickBot, kolejka: queueBot, walka: brawlBot, poscig: chaseBot, lot: flightBot, platforma: platBot, labirynt: mazeBot };
+const BOTS = { kontra: kontraBot, zamek: castleBot, cegly: brickBot, kolejka: queueBot, walka: brawlBot, poscig: chaseBot, lot: flightBot, platforma: platBot, labirynt: mazeBot, czolgi: czolgiBot, kaczki: kaczkiBot, ring: ringBot, lemingi: lemingiBot };
 const picks = [2, 0, 2, 0, 2, 0, 2];
 // Argument: numer etapu (wszystkie jego poziomy) albo etap.poziom, np. 7.2
 const only = process.argv.slice(2);
